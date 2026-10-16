@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "850810594141",
+    "project_id": "kokohor",
+    "storage_bucket": "kokohor.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:850810594141:android:80a2f8c748ea1527fc7eb4",
+        "android_client_info": {
+          "package_name": "com.kokohor.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnjpuLm7HCKGHnKQBpmkHGa92YV5K92pY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
