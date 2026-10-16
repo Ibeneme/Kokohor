@@ -44,3 +44,21 @@ example
 src/kokohor-firebase-adminsdk-fbsvc-9c8f956a33.json
 src/kokohor-firebase-adminsdk-fbsvc-9c8f956a33.json
 src/kokohor-firebase-adminsdk-fbsvc-9c8f956a33.json
+
+# Secrets & Credentials
+.env
+.env.*
+src/*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks
+
+# Secrets & Credentials
+.env
+.env.*
+src/*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks
