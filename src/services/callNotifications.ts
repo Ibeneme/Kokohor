@@ -1,3 +1,4 @@
+import * as Notifications from "expo-notifications";
 import notifee, {
     AndroidImportance,
     AndroidCategory,
@@ -7,7 +8,7 @@ import notifee, {
 export const CALL_CHANNEL_ID = "com.kokohor.app.calls";
 
 /** Ring notifications auto-expire, so a missed call can never stay stuck. */
-export const RING_NOTIFICATION_TIMEOUT_MS = 45_000;
+export const RING_NOTIFICATION_TIMEOUT_MS = 40_000; // = server ring timeout
 
 /** A push older than this is a stale call and must not ring. */
 export const CALL_STALE_MS = 60_000;
@@ -20,6 +21,7 @@ export interface IncomingCallPayload {
     callerProfilePicture?: string;
     receiverName?: string;
     receiverProfilePicture?: string;
+    callType?: "audio" | "video" | string;
     sentAt?: number | string;
 }
 
@@ -55,7 +57,7 @@ export async function showIncomingCallNotification(p: IncomingCallPayload) {
 
         await notifee.displayNotification({
             id: String(p.roomId),
-            title: "Incoming Call",
+            title: p.callType === "video" ? "Incoming Video Call" : "Incoming Call",
             body: `${p.callerName || "Someone"} is calling...`,
             data: toStringMap(p),
             android: {
@@ -83,6 +85,46 @@ export async function showIncomingCallNotification(p: IncomingCallPayload) {
     }
 }
 
+const readCallData = (n: Notifications.Notification) => {
+    const c: any = n.request.content?.data ?? {};
+    const remote: any = (n.request.trigger as any)?.remoteMessage?.data ?? {};
+    let fromString: any = {};
+    const raw = c.dataString ?? remote.dataString;
+    if (typeof raw === "string") {
+        try { fromString = JSON.parse(raw); } catch { }
+    }
+    return { ...remote, ...fromString, ...c };
+};
+
+/**
+ * Removes call notifications that were drawn by the OS / expo-notifications
+ * (e.g. the server's FCM push). Our own notifee notification is cancelled by
+ * id, but these have other ids, so without this they stay on screen after the
+ * call was answered or ended ("two calls" / "stuck ringing").
+ */
+export async function dismissStrayCallNotifications(roomId?: string | null) {
+    try {
+        const presented = await Notifications.getPresentedNotificationsAsync();
+        const stray = presented.filter((n) => {
+            const d = readCallData(n);
+            const isCall =
+                d.type === "incoming_call" ||
+                d.type === "call_cancelled" ||
+                d.router === "/call/audio-call" ||
+                d.type === "/call/audio-call";
+            if (!isCall) return false;
+            return !roomId || !d.roomId || String(d.roomId) === String(roomId);
+        });
+        await Promise.all(
+            stray.map((n) =>
+                Notifications.dismissNotificationAsync(n.request.identifier)
+            )
+        );
+    } catch (e) {
+        console.warn("⚠️ [callNotifications] dismiss stray error:", e);
+    }
+}
+
 export async function cancelCallNotification(roomId?: string | null) {
     if (!roomId) return;
     try {
@@ -90,4 +132,5 @@ export async function cancelCallNotification(roomId?: string | null) {
     } catch (e) {
         console.warn("⚠️ [callNotifications] cancel error:", e);
     }
+    dismissStrayCallNotifications(roomId);
 }

@@ -1,7 +1,3 @@
-
-import "../src/services/Callbackground";
-import "expo-router/entry";
-
 import { useState, useCallback } from "react";
 import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { router, useFocusEffect } from "expo-router";

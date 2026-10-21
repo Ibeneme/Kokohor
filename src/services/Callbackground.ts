@@ -16,13 +16,18 @@ import {
 
 const CALL_PUSH_TASK = "KOKOHOR_CALL_PUSH_TASK";
 
+// A "call_cancelled" push can overtake the "incoming_call" push (Doze / slow
+// delivery). Remember cancels so a late ring for an already-ended call is dropped.
+const cancelledRooms = new Map<string, number>();
+
 // Set when "Accept" is pressed while the app is in the background.
 // The provider reads it when the app comes to the foreground.
-let pendingAcceptRoomId: string | null = null;
+let pendingAcceptData: Record<string, string> | null = null;
 
-export const consumePendingAccept = () => {
-    const r = pendingAcceptRoomId;
-    pendingAcceptRoomId = null;
+/** Returns the full payload of the call that was accepted in the background. */
+export const consumePendingAccept = (): Record<string, string> | null => {
+    const r = pendingAcceptData;
+    pendingAcceptData = null;
     return r;
 };
 
@@ -62,9 +67,15 @@ TaskManager.defineTask(CALL_PUSH_TASK, async ({ data, error }: any) => {
 
     if (payload?.type === "incoming_call" && payload?.roomId) {
         if (isStaleCall(payload)) return;
+        const cancelledAt = cancelledRooms.get(String(payload.roomId));
+        const sentAt = Number(payload.sentAt) || 0;
+        if (cancelledAt && sentAt <= cancelledAt) return; // already ended
         await showIncomingCallNotification(payload as IncomingCallPayload);
     } else if (payload?.type === "call_cancelled" && payload?.roomId) {
-        await cancelCallNotification(String(payload.roomId));
+        const rid = String(payload.roomId);
+        cancelledRooms.set(rid, Number(payload.sentAt) || Date.now());
+        setTimeout(() => cancelledRooms.delete(rid), 120_000);
+        await cancelCallNotification(rid);
     }
 });
 
@@ -85,6 +96,6 @@ notifee.onBackgroundEvent(async ({ type, detail }) => {
         });
     } else if (detail.pressAction?.id === "accept_call") {
         // App is being launched by the action; the provider finishes the accept.
-        pendingAcceptRoomId = roomId;
+        pendingAcceptData = d;
     }
 });

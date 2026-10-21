@@ -67,7 +67,6 @@ export default function CallBanner() {
   const isIncomingRinging =
     callStatus === "ringing" && callInfo && !callInfo.isCaller;
 
-  // Log component rendering & visibility state
   useEffect(() => {
     console.log("🎨 [CallBanner] Render state updated:", {
       shouldShow,
@@ -86,7 +85,6 @@ export default function CallBanner() {
     callInfo?.roomId,
   ]);
 
-  // Clear the missed-call timer when the call leaves the ringing state
   useEffect(() => {
     if (callStatus === "ringing") {
       console.log("⏰ [CallBanner] Starting missed-call timeout timer (60s)");
@@ -107,7 +105,6 @@ export default function CallBanner() {
     };
   }, [callStatus, endCall]);
 
-  // Slide the banner in / out
   useEffect(() => {
     console.log(
       `🎬 [CallBanner] Animating banner slide ${shouldShow ? "IN" : "OUT"}`
@@ -205,6 +202,7 @@ export default function CallBanner() {
         receiverName: callInfo.receiverName,
         receiverProfilePicture: callInfo.receiverProfilePicture ?? "",
         isCaller: String(callInfo.isCaller),
+        callType: callInfo.callType ?? "audio",
       },
     });
   };
@@ -253,7 +251,6 @@ export default function CallBanner() {
           onPress={handlePress}
           activeOpacity={0.92}
         >
-          {/* Avatar */}
           <View style={styles.avatarWrap}>
             <View
               style={[
@@ -282,7 +279,6 @@ export default function CallBanner() {
           </View>
 
           {isMinimized ? (
-            /* Minimized strip */
             <View style={styles.minimizedActions}>
               {!isIncomingRinging && (
                 <TouchableOpacity
@@ -321,7 +317,6 @@ export default function CallBanner() {
               </TouchableOpacity>
             </View>
           ) : (
-            /* Full banner */
             <>
               <View style={styles.textBlock}>
                 <AppText type="bold" style={styles.name} numberOfLines={1}>

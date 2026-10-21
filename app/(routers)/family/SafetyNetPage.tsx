@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, {
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 import {
   View,
   FlatList,
@@ -6,12 +12,14 @@ import {
   ActivityIndicator,
   StyleSheet,
   RefreshControl,
-  Alert,
   TextInput,
   ScrollView,
   Modal,
   Image,
   Platform,
+  Pressable,
+  Animated,
+  Dimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -37,6 +45,9 @@ import {
   Unlock,
   PlayCircle,
   FileAudio,
+  CheckCircle,
+  AlertCircle,
+  Edit3,
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useDispatch, useSelector } from "react-redux";
@@ -45,8 +56,123 @@ import {
   getFamilySafetyNets,
   getAssignedSafetyNets,
   createSafetyNet,
+  updateSafetyNet,
   deleteSafetyNet,
 } from "@/src/redux/slices/safetyNet";
+import { fetchUserProfile } from "@/src/redux/slices/userSlice";
+import SecurityPasscodeScreen from "./security-passcode";
+
+const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+
+// ---------- BOTTOM MODAL ----------
+
+type ModalType = "success" | "error" | "info";
+
+interface BottomModalProps {
+  visible: boolean;
+  type?: ModalType;
+  title: string;
+  message: string;
+  primaryLabel?: string;
+  onPrimary?: () => void;
+  secondaryLabel?: string;
+  onSecondary?: () => void;
+  onClose: () => void;
+}
+
+const BottomModal: React.FC<BottomModalProps> = ({
+  visible,
+  type = "info",
+  title,
+  message,
+  primaryLabel = "OK",
+  onPrimary,
+  secondaryLabel,
+  onSecondary,
+  onClose,
+}) => {
+  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.spring(slideAnim, {
+        toValue: 0,
+        useNativeDriver: true,
+        tension: 65,
+        friction: 11,
+      }).start();
+    } else {
+      Animated.timing(slideAnim, {
+        toValue: SCREEN_HEIGHT,
+        duration: 220,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [visible, slideAnim]);
+
+  const iconColor =
+    type === "success" ? "#10B981" : type === "error" ? "#EF4444" : "#6B7280";
+  const Icon = type === "success" ? CheckCircle : AlertCircle;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      onRequestClose={onClose}
+    >
+      <Pressable style={styles.modalBackdrop} onPress={onClose}>
+        <Animated.View
+          style={[
+            styles.modalSheet,
+            { transform: [{ translateY: slideAnim }] },
+          ]}
+        >
+          <Pressable>
+            <View style={styles.modalHandle} />
+            <View style={styles.modalIconWrap}>
+              <Icon size={36} color={iconColor} />
+            </View>
+            <AppText type="bold" style={styles.sheetTitle}>
+              {title}
+            </AppText>
+            <AppText style={styles.modalMessage}>{message}</AppText>
+            <TouchableOpacity
+              style={[
+                styles.modalPrimaryBtn,
+                type === "error" && styles.modalPrimaryBtnError,
+                type === "success" && styles.modalPrimaryBtnSuccess,
+              ]}
+              onPress={() => {
+                onPrimary?.();
+                onClose();
+              }}
+            >
+              <AppText type="bold" style={styles.modalPrimaryBtnText}>
+                {primaryLabel}
+              </AppText>
+            </TouchableOpacity>
+            {secondaryLabel && (
+              <TouchableOpacity
+                style={styles.modalSecondaryBtn}
+                onPress={() => {
+                  onSecondary?.();
+                  onClose();
+                }}
+              >
+                <AppText style={styles.modalSecondaryBtnText}>
+                  {secondaryLabel}
+                </AppText>
+              </TouchableOpacity>
+            )}
+          </Pressable>
+        </Animated.View>
+      </Pressable>
+    </Modal>
+  );
+};
+
+// ---------- MAIN PAGE ----------
 
 const SafetyNetPage = () => {
   const router = useRouter();
@@ -65,16 +191,18 @@ const SafetyNetPage = () => {
     }
   }, [currentMembers]);
 
-  // Only data from Redux – loading / isSubmitting are local
   const { safetyNets = [], assignedNets = [] } = useSelector(
     (state: RootState) => state.safetyNet
   );
   const { user } = useSelector((state: RootState) => state.user);
 
-  // Local loading states
+  // ==========================================
+  // 1. ALL HOOKS DECLARED UP TOP (before any conditional return)
+  // ==========================================
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const [profileChecked, setProfileChecked] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const [activeTab, setActiveTab] = useState<"created" | "assigned">("created");
   const [modalVisible, setModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -83,6 +211,9 @@ const SafetyNetPage = () => {
   const [date, setDate] = useState(new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [pickerMode, setPickerMode] = useState<"date" | "time">("date");
+
+  // Edit State
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   // Delete confirmation
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -96,8 +227,25 @@ const SafetyNetPage = () => {
   const [images, setImages] = useState<any[]>([]);
   const [audios, setAudios] = useState<any[]>([]);
   const [videos, setVideos] = useState<any[]>([]);
-  const [isEditable, setIsEditable] = useState<boolean>(true); // NEW: Editable vs Non-Editable Option State
+  const [isEditable, setIsEditable] = useState<boolean>(true);
 
+  // Bottom modal state
+  const [bottomModalVisible, setBottomModalVisible] = useState(false);
+  const [bottomModalConfig, setBottomModalConfig] = useState<{
+    type: ModalType;
+    title: string;
+    message: string;
+    primaryLabel?: string;
+    onPrimary?: () => void;
+    secondaryLabel?: string;
+    onSecondary?: () => void;
+  }>({
+    type: "info",
+    title: "",
+    message: "",
+  });
+
+  // Derived state (useMemo hooks)
   const filteredMembers = useMemo(() => {
     return familyMembers.filter((m: any) =>
       `${m.firstName} ${m.lastName}`
@@ -115,6 +263,10 @@ const SafetyNetPage = () => {
     return `${selectedUsers.length} Member(s) Selected`;
   }, [selectedUsers]);
 
+  useEffect(() => {
+    dispatch(fetchUserProfile()).finally(() => setProfileChecked(true));
+  }, [dispatch]);
+
   const fetchData = useCallback(async () => {
     if (!familyId) return;
     setLoading(true);
@@ -124,7 +276,7 @@ const SafetyNetPage = () => {
         dispatch(getAssignedSafetyNets(familyId)).unwrap(),
       ]);
     } catch (e) {
-      // optional: handle error
+      // optional
     } finally {
       setLoading(false);
     }
@@ -140,10 +292,76 @@ const SafetyNetPage = () => {
     setRefreshing(false);
   }, [fetchData]);
 
+  // ==========================================
+  // 2. CONDITIONAL RETURNS PLACED AFTER ALL HOOKS
+  // ==========================================
+
+  if (!profileChecked) {
+    return (
+      <SafeAreaView
+        style={[
+          styles.container,
+          { justifyContent: "center", alignItems: "center" },
+        ]}
+      >
+        <ActivityIndicator size="large" color="#10B981" />
+      </SafeAreaView>
+    );
+  }
+
+  if (!isUnlocked) {
+    return (
+      <SecurityPasscodeScreen
+        onSuccessUnlock={() => setIsUnlocked(true)}
+        onCancel={() => router.back()}
+      />
+    );
+  }
+
+  // ==========================================
+  // 3. REST OF COMPONENT LOGIC & RENDER
+  // ==========================================
+  const showBottomModal = (config: typeof bottomModalConfig) => {
+    setBottomModalConfig(config);
+    setBottomModalVisible(true);
+  };
+
+  const openCreateModal = () => {
+    resetForm();
+    setModalVisible(true);
+  };
+
+  const openEditModal = (item: any) => {
+    if (!item.isEditable) {
+      showBottomModal({
+        type: "error",
+        title: "Not Editable",
+        message: "This vault is locked and cannot be modified.",
+      });
+      return;
+    }
+    setEditingId(item._id);
+    setTitle(item.title || "");
+    setDescription(item.description || "");
+    setDate(new Date(item.triggerDate));
+    setSelectedUsers(
+      item.assignedUsers
+        ? item.assignedUsers.map((u: any) =>
+            typeof u === "string" ? u : u._id
+          )
+        : []
+    );
+    setIsEditable(item.isEditable ?? true);
+    setImages([]);
+    setAudios([]);
+    setVideos([]);
+    setModalVisible(true);
+  };
+
   const onChangeDate = (event: any, selectedDate?: Date) => {
     if (Platform.OS === "android") setShowPicker(false);
     if (selectedDate) {
-      if (selectedDate < new Date()) {
+      if (selectedDate < new Date() && !editingId) {
         setDate(new Date());
       } else {
         setDate(selectedDate);
@@ -164,7 +382,11 @@ const SafetyNetPage = () => {
 
   const pickImage = async () => {
     if (images.length >= 4) {
-      Alert.alert("Limit Reached", "You can only select up to 4 images.");
+      showBottomModal({
+        type: "error",
+        title: "Limit Reached",
+        message: "You can only select up to 4 images.",
+      });
       return;
     }
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -180,7 +402,11 @@ const SafetyNetPage = () => {
 
   const pickVideo = async () => {
     if (videos.length >= 4) {
-      Alert.alert("Limit Reached", "You can only select up to 4 videos.");
+      showBottomModal({
+        type: "error",
+        title: "Limit Reached",
+        message: "You can only select up to 4 videos.",
+      });
       return;
     }
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -194,7 +420,11 @@ const SafetyNetPage = () => {
 
   const pickAudio = async () => {
     if (audios.length >= 4) {
-      Alert.alert("Limit Reached", "You can only select up to 4 audio files.");
+      showBottomModal({
+        type: "error",
+        title: "Limit Reached",
+        message: "You can only select up to 4 audio files.",
+      });
       return;
     }
     let result = await DocumentPicker.getDocumentAsync({
@@ -215,19 +445,63 @@ const SafetyNetPage = () => {
       setAudios((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleCreate = async () => {
-    if (!title || selectedUsers.length === 0) {
-      Alert.alert("Error", "Please provide a title and select beneficiaries.");
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setDate(new Date());
+    setSelectedUsers([]);
+    setImages([]);
+    setAudios([]);
+    setVideos([]);
+    setIsEditable(true);
+    setEditingId(null);
+  };
+
+  const handleSave = async () => {
+    // Comprehensive Validation Checks
+    if (!title.trim()) {
+      setModalVisible(false);
+      showBottomModal({
+        type: "error",
+        title: "Validation Error",
+        message: "Please enter a title for the vault.",
+      });
       return;
     }
-    if (date <= new Date()) {
-      Alert.alert("Invalid Date", "Trigger date must be in the future.");
+
+    if (!description.trim()) {
+      setModalVisible(false);
+      showBottomModal({
+        type: "error",
+        title: "Validation Error",
+        message: "Please provide a description or legacy message.",
+      });
+      return;
+    }
+
+    if (!selectedUsers || selectedUsers.length === 0) {
+      setModalVisible(false);
+      showBottomModal({
+        type: "error",
+        title: "Validation Error",
+        message: "Please select at least one beneficiary.",
+      });
+      return;
+    }
+
+    if (date <= new Date() && !editingId) {
+      setModalVisible(false);
+      showBottomModal({
+        type: "error",
+        title: "Validation Error",
+        message: "Trigger date and time must be in the future.",
+      });
       return;
     }
 
     const formData = new FormData();
-    formData.append("title", title);
-    formData.append("description", description);
+    formData.append("title", title.trim());
+    formData.append("description", description.trim());
     formData.append("triggerDate", date.toISOString());
     formData.append("assignedUsers", JSON.stringify(selectedUsers));
     formData.append("isEditable", String(isEditable));
@@ -240,6 +514,7 @@ const SafetyNetPage = () => {
         name: `img_${i}.jpg`,
       });
     });
+
     audios.forEach((aud, i) => {
       // @ts-ignore
       formData.append("audios", {
@@ -248,6 +523,7 @@ const SafetyNetPage = () => {
         name: aud.name || `aud_${i}.mp3`,
       });
     });
+
     videos.forEach((vid, i) => {
       // @ts-ignore
       formData.append("videos", {
@@ -259,37 +535,49 @@ const SafetyNetPage = () => {
 
     setIsSubmitting(true);
     try {
-      await dispatch(
-        createSafetyNet({ familyId: familyId!, formData })
-      ).unwrap();
+      if (editingId) {
+        await dispatch(updateSafetyNet({ id: editingId, formData })).unwrap();
+      } else {
+        await dispatch(
+          createSafetyNet({ familyId: familyId!, formData })
+        ).unwrap();
+      }
+
       setModalVisible(false);
+      setUserSelectorVisible(false);
       resetForm();
-      Alert.alert("Success", "Safety Net Vault Secured.");
+      fetchData();
+      showBottomModal({
+        type: "success",
+        title: editingId ? "Vault Updated" : "Vault Secured",
+        message: editingId
+          ? "Changes saved successfully."
+          : "Safety Net Vault created successfully.",
+      });
     } catch (err: any) {
-      Alert.alert("Error", err);
+      setModalVisible(false);
+      setUserSelectorVisible(false);
+
+      const errorMessage =
+        typeof err === "string"
+          ? err
+          : err?.message || err || "Failed to save vault.";
+
+      showBottomModal({
+        type: "error",
+        title: "Error",
+        message: errorMessage,
+      });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const resetForm = () => {
-    setTitle("");
-    setDescription("");
-    setDate(new Date());
-    setSelectedUsers([]);
-    setImages([]);
-    setAudios([]);
-    setVideos([]);
-    setIsEditable(true);
-  };
-
-  // Open confirm modal
   const openDeleteModal = (id: string) => {
     setItemToDelete(id);
     setDeleteModalVisible(true);
   };
 
-  // Confirm delete
   const confirmDelete = async () => {
     if (!itemToDelete) return;
     setIsDeleting(true);
@@ -298,8 +586,22 @@ const SafetyNetPage = () => {
       setDeleteModalVisible(false);
       setItemToDelete(null);
       fetchData();
+      showBottomModal({
+        type: "success",
+        title: "Removed",
+        message: "Vault has been removed from your view.",
+      });
     } catch (err: any) {
-      Alert.alert("Error", err || "Failed to delete vault");
+      setDeleteModalVisible(false);
+      const errorMessage =
+        typeof err === "string"
+          ? err
+          : err?.message || err || "Failed to remove vault";
+      showBottomModal({
+        type: "error",
+        title: "Error",
+        message: errorMessage,
+      });
     } finally {
       setIsDeleting(false);
     }
@@ -309,20 +611,18 @@ const SafetyNetPage = () => {
     const isReleased = new Date(item.triggerDate) <= new Date();
     const creator = item.createdBy;
     const isOwner = creator ? creator._id === user?._id : false;
-
-    // Allow delete for owner (created tab) OR for receiver (assigned tab)
     const canDelete =
       (isOwner && activeTab === "created") || activeTab === "assigned";
 
     return (
       <TouchableOpacity
         activeOpacity={0.7}
-        onPress={() =>
+        onPress={() => {
           router.push({
             pathname: "/family/safety-net-details",
             params: { item: JSON.stringify(item) },
-          })
-        }
+          });
+        }}
         style={styles.netCard}
       >
         <View style={styles.netHeader}>
@@ -341,17 +641,31 @@ const SafetyNetPage = () => {
           <AppText type="bold" style={styles.netTitle}>
             {item.title}
           </AppText>
-
           {canDelete && (
-            <TouchableOpacity
-              onPress={(e) => {
-                e.stopPropagation?.();
-                openDeleteModal(item._id);
-              }}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            <View
+              style={{ flexDirection: "row", gap: 12, alignItems: "center" }}
             >
-              <Trash2 size={18} color="#EF4444" />
-            </TouchableOpacity>
+              {isOwner && item.isEditable && (
+                <TouchableOpacity
+                  onPress={(e) => {
+                    e.stopPropagation?.();
+                    openEditModal(item);
+                  }}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Edit3 size={18} color="#3B82F6" />
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation?.();
+                  openDeleteModal(item._id);
+                }}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Trash2 size={18} color="#EF4444" />
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 
@@ -389,6 +703,7 @@ const SafetyNetPage = () => {
               </AppText>
             </View>
           </View>
+
           <View style={styles.mediaCountRow}>
             <View style={styles.mediaTag}>
               <ImageIcon size={10} color="#6B7280" />
@@ -491,29 +806,28 @@ const SafetyNetPage = () => {
       )}
 
       {activeTab === "created" && (
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => setModalVisible(true)}
-        >
+        <TouchableOpacity style={styles.fab} onPress={openCreateModal}>
           <Plus size={28} color="#FFF" />
         </TouchableOpacity>
       )}
 
-      {/* CREATE MODAL */}
+      {/* CREATE / EDIT MODAL */}
       <Modal
         visible={modalVisible}
         animationType="slide"
         presentationStyle="pageSheet"
+        onRequestClose={() => setModalVisible(false)}
       >
         <SafeAreaView style={{ flex: 1, backgroundColor: "#FFF" }}>
           <View style={styles.modalHeader}>
             <AppText type="bold" style={styles.modalTitle}>
-              Setup New Vault
+              {editingId ? "Edit Vault" : "Setup New Vault"}
             </AppText>
             <TouchableOpacity onPress={() => setModalVisible(false)}>
               <X size={24} color="#000" />
             </TouchableOpacity>
           </View>
+
           <ScrollView
             showsVerticalScrollIndicator={false}
             style={{ padding: 20 }}
@@ -528,7 +842,7 @@ const SafetyNetPage = () => {
             />
 
             <AppText style={styles.label}>
-              Description (Instructions/Legacy Message)
+              Description (Instructions/Legacy Message) *
             </AppText>
             <TextInput
               style={[styles.input, { height: 120, textAlignVertical: "top" }]}
@@ -596,7 +910,6 @@ const SafetyNetPage = () => {
                   Can be modified as long as it has not been triggered.
                 </AppText>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={[styles.modeCard, !isEditable && styles.activeModeCard]}
                 onPress={() => setIsEditable(false)}
@@ -723,23 +1036,29 @@ const SafetyNetPage = () => {
 
             <TouchableOpacity
               style={styles.submitBtn}
-              onPress={handleCreate}
+              onPress={handleSave}
               disabled={isSubmitting}
             >
               {isSubmitting ? (
                 <ActivityIndicator color="#FFF" />
               ) : (
                 <AppText type="bold" style={{ color: "#FFF", fontSize: 16 }}>
-                  Secure Vault
+                  {editingId ? "Update Vault" : "Secure Vault"}
                 </AppText>
               )}
             </TouchableOpacity>
+
             <View style={{ height: 50 }} />
           </ScrollView>
         </SafeAreaView>
 
         {/* User selector modal */}
-        <Modal visible={userSelectorVisible} animationType="fade" transparent>
+        <Modal
+          visible={userSelectorVisible}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setUserSelectorVisible(false)}
+        >
           <View style={styles.dropdownOverlay}>
             <SafeAreaView style={styles.dropdownContent}>
               <View style={styles.dropdownHeader}>
@@ -750,6 +1069,7 @@ const SafetyNetPage = () => {
                   <X size={24} color="#000" />
                 </TouchableOpacity>
               </View>
+
               <View style={styles.searchContainer}>
                 <Search size={18} color="#9CA3AF" />
                 <TextInput
@@ -760,6 +1080,7 @@ const SafetyNetPage = () => {
                   placeholderTextColor="#9CA3AF"
                 />
               </View>
+
               <FlatList
                 data={filteredMembers}
                 keyExtractor={(item) => item._id}
@@ -781,6 +1102,7 @@ const SafetyNetPage = () => {
                 )}
                 contentContainerStyle={{ paddingHorizontal: 20 }}
               />
+
               <TouchableOpacity
                 style={styles.doneBtn}
                 onPress={() => setUserSelectorVisible(false)}
@@ -794,7 +1116,7 @@ const SafetyNetPage = () => {
         </Modal>
       </Modal>
 
-      {/* DELETE CONFIRMATION MODAL */}
+      {/* DELETE CONFIRMATION */}
       <Modal
         visible={deleteModalVisible}
         transparent
@@ -812,13 +1134,11 @@ const SafetyNetPage = () => {
               <Trash2 size={28} color="#EF4444" />
             </View>
             <AppText type="bold" style={styles.deleteTitle}>
-              Delete Vault?
+              Remove From View?
             </AppText>
             <AppText style={styles.deleteMessage}>
-              This action cannot be undone. The vault and all its media will be
-              permanently removed.
+              This will remove this vault from your personal list only.
             </AppText>
-
             <View style={styles.deleteActions}>
               <TouchableOpacity
                 style={styles.cancelBtn}
@@ -832,7 +1152,6 @@ const SafetyNetPage = () => {
                   Cancel
                 </AppText>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={styles.confirmDeleteBtn}
                 onPress={confirmDelete}
@@ -842,7 +1161,7 @@ const SafetyNetPage = () => {
                   <ActivityIndicator color="#FFF" size="small" />
                 ) : (
                   <AppText type="bold" style={{ color: "#FFF" }}>
-                    Delete
+                    Remove
                   </AppText>
                 )}
               </TouchableOpacity>
@@ -850,11 +1169,89 @@ const SafetyNetPage = () => {
           </View>
         </View>
       </Modal>
+
+      {/* GLOBAL BOTTOM MODAL */}
+      <BottomModal
+        visible={bottomModalVisible}
+        type={bottomModalConfig.type}
+        title={bottomModalConfig.title}
+        message={bottomModalConfig.message}
+        primaryLabel={bottomModalConfig.primaryLabel}
+        onPrimary={bottomModalConfig.onPrimary}
+        secondaryLabel={bottomModalConfig.secondaryLabel}
+        onSecondary={bottomModalConfig.onSecondary}
+        onClose={() => setBottomModalVisible(false)}
+      />
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  // ---------- BOTTOM MODAL ----------
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "flex-end",
+  },
+  modalSheet: {
+    backgroundColor: "#FFF",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === "ios" ? 40 : 28,
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#D1D5DB",
+    alignSelf: "center",
+    marginBottom: 20,
+  },
+  modalIconWrap: {
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  sheetTitle: {
+    fontSize: 20,
+    color: "#111827",
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  modalMessage: {
+    fontSize: 15,
+    color: "#6B7280",
+    textAlign: "center",
+    lineHeight: 22,
+    marginBottom: 24,
+  },
+  modalPrimaryBtn: {
+    backgroundColor: "#10B981",
+    paddingVertical: 16,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  modalPrimaryBtnSuccess: {
+    backgroundColor: "#10B981",
+  },
+  modalPrimaryBtnError: {
+    backgroundColor: "#EF4444",
+  },
+  modalPrimaryBtnText: {
+    color: "#FFF",
+    fontSize: 16,
+  },
+  modalSecondaryBtn: {
+    marginTop: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  modalSecondaryBtnText: {
+    color: "#6B7280",
+    fontSize: 15,
+  },
+  // ---------- PAGE STYLES ----------
   container: { flex: 1, backgroundColor: "#F9FAFB" },
   header: {
     flexDirection: "row",
@@ -1173,8 +1570,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
   },
-
-  // Delete modal styles
+  // Delete modal
   deleteOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
