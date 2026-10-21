@@ -13,6 +13,7 @@ import {
   RTCSessionDescription,
   mediaDevices,
   MediaStream,
+  MediaStreamTrack,
 } from "@livekit/react-native-webrtc";
 import InCallManager from "react-native-incall-manager";
 import { Socket } from "socket.io-client";
@@ -23,11 +24,13 @@ import {
   IncomingCallPayload,
   showIncomingCallNotification,
   cancelCallNotification,
+  dismissStrayCallNotifications,
   isStaleCall,
 } from "@/src/services/callNotifications";
 import { consumePendingAccept } from "@/src/services/Callbackground";
 
-// Safe wrapper for InCallManager to prevent native runtime crashes if unlinked
+export type CallType = "audio" | "video";
+
 const safeInCallManager = {
   start: (config?: any) => {
     try {
@@ -96,6 +99,8 @@ export interface CallInfo {
   callerName?: string;
   callerProfilePicture?: string;
   isCaller: boolean;
+  callType?: CallType;
+  callKey?: string;
 }
 
 interface CallContextValue {
@@ -107,7 +112,17 @@ interface CallContextValue {
   isBannerVisible: boolean;
   isMuted: boolean;
   isSpeakerOn: boolean;
-  isAppInFocus: boolean; // Track focus
+  isAppInFocus: boolean;
+  callDebug: string;
+  isVideoCall: boolean;
+  isCameraOff: boolean;
+  isFrontCamera: boolean;
+  localVideoStream: MediaStream | null;
+  remoteVideoStream: MediaStream | null;
+  remoteAudioStream: MediaStream | null;
+  upgradeToVideo: () => Promise<boolean>;
+  toggleCamera: () => Promise<boolean>;
+  switchCamera: () => void;
   acceptCall: () => void;
   acceptAndOpenCall: () => void;
   connectCall: (info: CallInfo) => void;
@@ -116,33 +131,35 @@ interface CallContextValue {
   toggleSpeaker: () => void;
   setOnCallScreen: (onScreen: boolean) => void;
   handleIncomingCall: (payload: IncomingCallPayload) => void;
-  handleRemoteEnded: (roomId?: string) => void;
+  handleRemoteEnded: (roomId?: string, callKey?: string) => void;
 }
 
-const TURN_HOST = process.env.EXPO_PUBLIC_TURN_HOST;
-if (!TURN_HOST) {
-  console.warn(
-    "⚠️ [CallProvider] No TURN server configured. Calls will often have no audio on mobile data."
-  );
+const TURN_URL =
+  "https://kokohorcircle.metered.live/api/v1/turn/credentials?apiKey=6ac42d0030222a2c6d4aa342715d62b68750";
+
+const STUN_ONLY = [{ urls: "stun:stun.l.google.com:19302" }];
+
+let cachedIce: { servers: any[]; at: number } | null = null;
+
+async function getIceServers(): Promise<any[]> {
+  if (cachedIce && Date.now() - cachedIce.at < 30 * 60_000) {
+    return cachedIce.servers;
+  }
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    const r = await fetch(TURN_URL, { signal: ctrl.signal });
+    clearTimeout(timer);
+    const turnServers = await r.json();
+    if (!Array.isArray(turnServers)) throw new Error("bad TURN response");
+    cachedIce = { servers: [...STUN_ONLY, ...turnServers], at: Date.now() };
+    console.log(`🧊 TURN servers loaded: ${turnServers.length}`);
+    return cachedIce.servers;
+  } catch (e) {
+    console.warn("⚠️ TURN fetch failed, using STUN only:", e);
+    return STUN_ONLY;
+  }
 }
-const RTC_CONFIG = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    ...(TURN_HOST
-      ? [
-          {
-            urls: [
-              `turn:${TURN_HOST}:3478?transport=udp`,
-              `turn:${TURN_HOST}:3478?transport=tcp`,
-              `turns:${TURN_HOST}:443?transport=tcp`,
-            ],
-            username: process.env.EXPO_PUBLIC_TURN_USER,
-            credential: process.env.EXPO_PUBLIC_TURN_PASS,
-          },
-        ]
-      : []),
-  ],
-};
 
 const RING_TIMEOUT_MS = 45_000;
 const DISCONNECT_GRACE_MS = 8_000;
@@ -164,6 +181,18 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isAppInFocus, setIsAppInFocus] = useState(
     AppState.currentState === "active"
   );
+  const [callDebug, setCallDebug] = useState("");
+  const statsTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [isVideoCall, setIsVideoCall] = useState(false);
+  const [isCameraOff, setIsCameraOff] = useState(false);
+  const [isFrontCamera, setIsFrontCamera] = useState(true);
+  const [localVideoStream, setLocalVideoStream] = useState<MediaStream | null>(
+    null
+  );
+  const [remoteVideoStream, setRemoteVideoStream] =
+    useState<MediaStream | null>(null);
+  const [remoteAudioStream, setRemoteAudioStream] =
+    useState<MediaStream | null>(null);
 
   const pc = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -175,9 +204,20 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   const offerSentRef = useRef(false);
   const pendingConnectRef = useRef<CallInfo | null>(null);
   const shownCallsRef = useRef<Set<string>>(new Set());
-  const endedRoomsRef = useRef<Set<string>>(new Set());
+  const endedRoomsRef = useRef<Map<string, number>>(new Map());
+  const endedCallKeysRef = useRef<Set<string>>(new Set());
+  const localVideoTrackRef = useRef<MediaStreamTrack | null>(null);
+  const makingOfferRef = useRef(false);
+  const firstNegotiationDoneRef = useRef(false);
+  const iceRestartedRef = useRef(false);
+  const handleIncomingCallRef = useRef<(d: IncomingCallPayload) => void>(
+    () => {}
+  );
   const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const connectionDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const isOnCallScreenRef = useRef(false);
   const isMutedRef = useRef(false);
   const isSpeakerOnRef = useRef(false);
@@ -187,16 +227,26 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   const connectCallRef = useRef<(i: CallInfo) => void>(() => {});
   const acceptAndOpenRef = useRef<() => void>(() => {});
 
+  const isEnded = (roomId: string, callKey?: string) => {
+    if (callKey) return endedCallKeysRef.current.has(callKey);
+    const t = endedRoomsRef.current.get(roomId);
+    return !!t && Date.now() - t < 2000;
+  };
+
   useEffect(() => {
     socketRef.current = socket;
   }, [socket]);
 
-  // Track app focus state globally using AppState
+  useEffect(() => {
+    getIceServers();
+  }, []);
+
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextAppState) => {
       const inFocus = nextAppState === "active";
       isAppInFocusRef.current = inFocus;
       setIsAppInFocus(inFocus);
+      if (inFocus) dismissStrayCallNotifications();
       console.log(`📱 [CallProvider] App focus changed: active = ${inFocus}`);
     });
 
@@ -206,41 +256,89 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const setStatus = useCallback((s: CallStatus) => {
+    if (callStatusRef.current === s) return;
+    console.log(
+      `🔄 [CallProvider] Setting call status: ${callStatusRef.current} -> ${s}`
+    );
     callStatusRef.current = s;
     setCallStatusState(s);
   }, []);
 
   const applyCallInfo = useCallback((info: CallInfo | null) => {
+    console.log(`📋 [CallProvider] Applying call info:`, info);
     callInfoRef.current = info;
     setCallInfo(info);
   }, []);
 
   const leaveCallScreen = useCallback(() => {
     if (isOnCallScreenRef.current) {
+      console.log(
+        `🚪 [CallProvider] Leaving call screen, router canGoBack: ${router.canGoBack()}`
+      );
       isOnCallScreenRef.current = false;
       if (router.canGoBack()) router.back();
     }
   }, []);
 
-  const markEnded = useCallback((roomId?: string | null) => {
-    if (!roomId) return;
-    endedRoomsRef.current.add(roomId);
-    shownCallsRef.current.delete(roomId);
-    cancelCallNotification(roomId);
-    setTimeout(() => endedRoomsRef.current.delete(roomId), 120_000);
-  }, []);
+  const markEnded = useCallback(
+    (roomId?: string | null, callKey?: string | null) => {
+      if (!roomId) return;
+      const stamp = Date.now();
+      console.log(
+        `🛑 [CallProvider] Marking room ${roomId} as ended at stamp: ${stamp}`
+      );
+      endedRoomsRef.current.set(roomId, stamp);
+      if (callKey) {
+        endedCallKeysRef.current.add(callKey);
+        setTimeout(() => endedCallKeysRef.current.delete(callKey), 120_000);
+      }
+      shownCallsRef.current.delete(roomId);
+      cancelCallNotification(roomId);
+      setTimeout(() => {
+        if (endedRoomsRef.current.get(roomId) === stamp) {
+          endedRoomsRef.current.delete(roomId);
+        }
+      }, 120_000);
+    },
+    []
+  );
 
   const cleanupConnection = useCallback(() => {
+    console.log(
+      `🧹 [CallProvider] Cleaning up WebRTC connection and media streams`
+    );
+    if (statsTimerRef.current) {
+      clearInterval(statsTimerRef.current);
+      statsTimerRef.current = null;
+    }
+    if (connectionDelayTimerRef.current) {
+      clearTimeout(connectionDelayTimerRef.current);
+      connectionDelayTimerRef.current = null;
+    }
+    setCallDebug("");
     if (disconnectTimerRef.current) {
       clearTimeout(disconnectTimerRef.current);
       disconnectTimerRef.current = null;
     }
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
+    localVideoTrackRef.current?.stop();
+    localVideoTrackRef.current = null;
+    setLocalVideoStream(null);
+    setRemoteVideoStream(null);
+    setRemoteAudioStream(null);
+    setIsVideoCall(false);
+    setIsCameraOff(false);
+    setIsFrontCamera(true);
+    makingOfferRef.current = false;
+    firstNegotiationDoneRef.current = false;
+    iceRestartedRef.current = false;
     if (pc.current) {
       try {
         pc.current.close();
-      } catch {}
+      } catch (err) {
+        console.warn("⚠️ [CallProvider] Error closing peer connection:", err);
+      }
       pc.current = null;
     }
     safeInCallManager.stop();
@@ -255,7 +353,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     (roomId?: string | null) => {
       const rid =
         roomId || activeRoomIdRef.current || callInfoRef.current?.roomId;
-      markEnded(rid);
+      console.log(`🏁 [CallProvider] Finishing call for room: ${rid}`);
+      markEnded(rid, callInfoRef.current?.callKey);
       setStatus("ended");
       cleanupConnection();
       isMutedRef.current = false;
@@ -265,6 +364,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
       setTimeout(() => {
         if (callStatusRef.current === "ended") {
+          console.log(`🔄 [CallProvider] Resetting status from ended to idle`);
           setStatus("idle");
           applyCallInfo(null);
           setCallDuration(0);
@@ -276,11 +376,15 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const endCall = useCallback(() => {
     const st = callStatusRef.current;
+    console.log(`🔴 [CallProvider] endCall requested. Current status: ${st}`);
     if (st === "idle" || st === "ended") return;
 
     const info = callInfoRef.current;
     const s = socketRef.current;
     if (s && info) {
+      console.log(
+        `📡 [CallProvider] Emitting kookohor-end-call for room: ${info.roomId}`
+      );
       s.emit("kookohor-end-call", {
         roomId: info.roomId,
         callerId: info.callerId,
@@ -296,17 +400,25 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [endCall]);
 
   const handleRemoteEnded = useCallback(
-    (roomId?: string) => {
-      const current = callInfoRef.current?.roomId || activeRoomIdRef.current;
+    (roomId?: string, callKey?: string) => {
+      console.log(
+        `📞 [CallProvider] handleRemoteEnded called with room: ${roomId}, callKey: ${callKey}`
+      );
+      const cur = callInfoRef.current;
+      const current = cur?.roomId || activeRoomIdRef.current;
 
+      if (callKey && cur?.callKey && callKey !== cur.callKey) {
+        markEnded(roomId, callKey);
+        return;
+      }
       if (roomId && current && roomId !== current) {
-        markEnded(roomId);
+        markEnded(roomId, callKey);
         return;
       }
 
       const st = callStatusRef.current;
       if (st === "idle" || st === "ended") {
-        markEnded(roomId || current);
+        markEnded(roomId || current, callKey);
         leaveCallScreen();
         return;
       }
@@ -317,18 +429,227 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     [finishCall, markEnded, leaveCallScreen]
   );
 
+  const acquireCameraTrack = useCallback(async () => {
+    try {
+      console.log(`📷 [CallProvider] Acquiring camera track...`);
+      if (Platform.OS === "android") {
+        const res = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.CAMERA
+        );
+        if (res !== PermissionsAndroid.RESULTS.GRANTED) {
+          console.warn("📷 [CallProvider] Camera permission denied");
+          return null;
+        }
+      }
+      const camStream = (await mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: "user",
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 24 },
+        },
+      })) as MediaStream;
+      console.log(`✅ [CallProvider] Camera track acquired successfully`);
+      return camStream.getVideoTracks()[0] ?? null;
+    } catch (err) {
+      console.warn("📷 [CallProvider] getUserMedia(video) failed:", err);
+      return null;
+    }
+  }, []);
+
+  const addLocalVideo = useCallback(async (): Promise<boolean> => {
+    const connection = pc.current;
+    if (!connection) {
+      console.log(
+        `❌ [CallProvider] addLocalVideo failed: No active peer connection`
+      );
+      return false;
+    }
+    if (localVideoTrackRef.current) {
+      console.log(`ℹ️ [CallProvider] Local video track already exists`);
+      return true;
+    }
+
+    const track = await acquireCameraTrack();
+    if (!track) return false;
+    if (pc.current !== connection) {
+      console.log(
+        `⚠️ [CallProvider] Peer connection changed while acquiring camera. Stopping track.`
+      );
+      track.stop();
+      return false;
+    }
+
+    localVideoTrackRef.current = track;
+    const base = localStreamRef.current;
+    if (base) {
+      base.addTrack(track);
+      connection.addTrack(track, base);
+    } else {
+      connection.addTrack(track);
+    }
+    setLocalVideoStream(new MediaStream([track]));
+    setIsCameraOff(false);
+    setIsFrontCamera(true);
+    setIsVideoCall(true);
+    console.log(`✅ [CallProvider] Local video added to peer connection`);
+    return true;
+  }, [acquireCameraTrack]);
+
+  const applySpeaker = useCallback((on: boolean) => {
+    console.log(`🔊 [CallProvider] Applying speaker state: ${on}`);
+    isSpeakerOnRef.current = on;
+    safeInCallManager.setForceSpeakerphone(on);
+    setIsSpeakerOn(on);
+  }, []);
+
+  const renegotiate = useCallback(async () => {
+    const connection = pc.current;
+    const s = socketRef.current;
+    if (!connection || !s) return false;
+    if (connection.signalingState !== "stable") {
+      console.log(
+        `⚠️ [CallProvider] Renegotiate skipped: signalingState is ${connection.signalingState}`
+      );
+      return false;
+    }
+    makingOfferRef.current = true;
+    console.log(`🔄 [CallProvider] Starting renegotiation offer creation...`);
+    try {
+      const offer = await connection.createOffer({
+        offerToReceiveAudio: true,
+        offerToReceiveVideo: true,
+      } as any);
+      await connection.setLocalDescription(offer);
+      s.emit("kookohor-offer", { offer, roomId: activeRoomIdRef.current });
+      console.log(`✅ [CallProvider] Renegotiation offer sent`);
+      return true;
+    } catch (err) {
+      console.error("💥 renegotiate error:", err);
+      return false;
+    } finally {
+      makingOfferRef.current = false;
+    }
+  }, []);
+
+  const upgradeToVideo = useCallback(async () => {
+    console.log(`📹 [CallProvider] Upgrading call to video...`);
+    if (!pc.current) return false;
+    setIsVideoCall(true);
+    applySpeaker(true);
+    if (!localVideoTrackRef.current) {
+      const ok = await addLocalVideo();
+      if (!ok) {
+        if (!remoteVideoStream) setIsVideoCall(false);
+        return false;
+      }
+      await renegotiate();
+    }
+    return true;
+  }, [addLocalVideo, renegotiate, applySpeaker, remoteVideoStream]);
+
+  const toggleCamera = useCallback(async () => {
+    const track = localVideoTrackRef.current;
+    if (!track) return upgradeToVideo();
+    track.enabled = !track.enabled;
+    const nextState = !track.enabled;
+    console.log(
+      `📷 [CallProvider] Toggling camera enabled state: ${!nextState}`
+    );
+    setIsCameraOff(nextState);
+    return true;
+  }, [upgradeToVideo]);
+
+  const switchCamera = useCallback(() => {
+    const track = localVideoTrackRef.current as any;
+    if (!track) return;
+    try {
+      console.log(`🔄 [CallProvider] Switching camera (front/back)...`);
+      track._switchCamera();
+      setIsFrontCamera((p) => !p);
+    } catch (err) {
+      console.warn("📷 switchCamera failed:", err);
+    }
+  }, []);
+
+  const startStatsPoll = useCallback((connection: RTCPeerConnection) => {
+    if (statsTimerRef.current) clearInterval(statsTimerRef.current);
+    let lastIn = 0;
+    let lastOut = 0;
+    let tick = 0;
+    statsTimerRef.current = setInterval(async () => {
+      if (pc.current !== connection) return;
+      try {
+        const report: any = await (connection as any).getStats();
+        let inBytes = 0;
+        let outBytes = 0;
+        let route = "?";
+        report.forEach((r: any) => {
+          const audio = r.kind === "audio" || r.mediaType === "audio";
+          if (r.type === "inbound-rtp" && audio) inBytes = r.bytesReceived ?? 0;
+          if (r.type === "outbound-rtp" && audio) outBytes = r.bytesSent ?? 0;
+          if (
+            r.type === "candidate-pair" &&
+            (r.nominated || r.selected) &&
+            r.state === "succeeded"
+          ) {
+            const l = report.get?.(r.localCandidateId);
+            const rem = report.get?.(r.remoteCandidateId);
+            route = `${l?.candidateType ?? "?"}/${rem?.candidateType ?? "?"}`;
+          }
+        });
+
+        const line = `mic→peer ${
+          outBytes > lastOut ? "OK" : "NONE"
+        } · peer→me ${inBytes > lastIn ? "OK" : "NONE"} · ${route}`;
+        lastIn = inBytes;
+        lastOut = outBytes;
+        if (tick++ % 3 === 0) console.log("📊 [CallProvider] audio:", line);
+        setCallDebug(line);
+      } catch (err) {
+        console.warn("⚠️ [CallProvider] Stats poll error:", err);
+      }
+    }, 1000);
+  }, []);
+
   const connectCall = useCallback(
-    async (info: CallInfo) => {
-      if (endedRoomsRef.current.has(info.roomId)) return;
+    async (infoIn: CallInfo) => {
+      const prev = callInfoRef.current;
+      const inherit =
+        prev?.roomId === infoIn.roomId &&
+        (!infoIn.isCaller || connectingRoomRef.current === infoIn.roomId);
+      const info: CallInfo = {
+        ...infoIn,
+        callKey: infoIn.callKey ?? (inherit ? prev?.callKey : undefined),
+      };
+
+      console.log(
+        `🚀 [CallProvider] connectCall invoked for room: ${info.roomId}, isCaller: ${info.isCaller}, callKey: ${info.callKey}`
+      );
+      if (info.isCaller) {
+        endedRoomsRef.current.delete(info.roomId);
+      } else if (isEnded(info.roomId, info.callKey)) {
+        console.log(
+          `⚠️ [CallProvider] connectCall aborted: Call room/key is already ended.`
+        );
+        return;
+      }
 
       const activeSocket = socketRef.current;
       if (!activeSocket) {
+        console.log(
+          `⚠️ [CallProvider] No active socket found. Queuing pendingConnectRef.`
+        );
         pendingConnectRef.current = info;
         applyCallInfo(info);
         return;
       }
 
       if (connectingRoomRef.current === info.roomId) {
+        console.log(
+          `ℹ️ [CallProvider] Already connecting or connected to room: ${info.roomId}`
+        );
         applyCallInfo(info);
         return;
       }
@@ -338,10 +659,15 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       activeRoomIdRef.current = info.roomId;
       pendingIceRef.current = [];
       offerSentRef.current = false;
+      firstNegotiationDoneRef.current = false;
+      iceRestartedRef.current = false;
+
+      const wantsVideo = info.callType === "video";
 
       applyCallInfo(info);
       setStatus(info.isCaller ? "ringing" : "connecting");
       setCallDuration(0);
+      setIsVideoCall(wantsVideo);
       shownCallsRef.current.add(info.roomId);
       cancelCallNotification(info.roomId);
 
@@ -358,50 +684,150 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         }
         if (!stillCurrent()) return;
 
-        safeInCallManager.start({ media: "audio" });
-        safeInCallManager.setForceSpeakerphone(false);
+        console.log(
+          `📞 [CallProvider] Starting InCallManager for media type: ${
+            wantsVideo ? "video" : "audio"
+          }`
+        );
+        safeInCallManager.start({ media: wantsVideo ? "video" : "audio" });
+        applySpeaker(wantsVideo);
 
-        const connection = new RTCPeerConnection(RTC_CONFIG);
+        const iceServers = await getIceServers();
+        if (!stillCurrent()) return;
+        console.log(
+          `🔌 [CallProvider] Creating RTCPeerConnection with ${iceServers.length} ICE servers`
+        );
+        const connection = new RTCPeerConnection({
+          iceServers,
+          iceCandidatePoolSize: 0,
+          bundlePolicy: "max-bundle",
+          rtcpMuxPolicy: "require",
+        } as any);
         pc.current = connection;
 
+        startStatsPoll(connection);
+
         connection.onicecandidate = (event) => {
-          if (event.candidate && socketRef.current) {
-            socketRef.current.emit("kookohor-ice-candidate", {
-              candidate: event.candidate,
-              roomId: info.roomId,
-            });
+          if (pc.current !== connection) return;
+          if (event.candidate) {
+            const c = event.candidate.candidate || "";
+            const type = / typ (\w+)/.exec(c)?.[1];
+            const proto = /^candidate:\S+ \d+ (\w+)/.exec(c)?.[1];
+            console.log(
+              `🧊 [${Date.now() % 100000}] local candidate: ${type}/${proto}`
+            );
+
+            if (socketRef.current) {
+              socketRef.current.emit("kookohor-ice-candidate", {
+                candidate: event.candidate,
+                roomId: info.roomId,
+              });
+            }
           }
+        };
+
+        connection.ontrack = (event: any) => {
+          if (pc.current !== connection) return;
+          const track = event.track;
+          const stream = event.streams?.[0];
+          console.log(
+            `📥 [CallProvider] ontrack received: kind = ${track?.kind}`
+          );
+
+          if (track?.kind === "audio") {
+            console.log("🔊 [CallProvider] remote audio track received");
+            if (stream) {
+              setRemoteAudioStream(stream);
+            } else {
+              setRemoteAudioStream(new MediaStream([track]));
+            }
+          }
+
+          if (track?.kind === "video") {
+            console.log("📹 [CallProvider] remote video track received");
+            if (stream) {
+              setRemoteVideoStream(stream);
+            } else {
+              setRemoteVideoStream(new MediaStream([track]));
+            }
+            setIsVideoCall(true);
+            applySpeaker(true);
+          }
+        };
+
+        (connection as any).oniceconnectionstatechange = () => {
+          if (pc.current !== connection) return;
+          const s = connection.iceConnectionState;
+          console.log(`🧊 [${Date.now() % 100000}] iceConnectionState:`, s);
         };
 
         connection.onconnectionstatechange = () => {
           if (pc.current !== connection) return;
           const state = connection.connectionState;
-          console.log("🔄 [CallProvider] connectionState:", state);
+          console.log(`🔄 [${Date.now() % 100000}] connectionState:`, state);
 
-          if (state === "connected") {
-            if (disconnectTimerRef.current) {
-              clearTimeout(disconnectTimerRef.current);
-              disconnectTimerRef.current = null;
-            }
-            setStatus("connected");
-          } else if (state === "disconnected") {
+          if (state === "disconnected") {
+            console.warn(
+              "⚠️ [CallProvider] Peer connection DISCONNECTED. Starting grace timer..."
+            );
             if (!disconnectTimerRef.current) {
               disconnectTimerRef.current = setTimeout(() => {
                 disconnectTimerRef.current = null;
+                console.log(
+                  "⏰ [CallProvider] Disconnect grace timer expired. Ending call."
+                );
                 if (pc.current === connection) endCallRef.current();
               }, DISCONNECT_GRACE_MS);
             }
           } else if (state === "failed") {
-            endCallRef.current();
+            console.warn(
+              "⚠️ [CallProvider] Peer connection FAILED. Triggering ICE restart..."
+            );
+
+            const s = socketRef.current;
+            if (
+              callInfoRef.current?.isCaller &&
+              !iceRestartedRef.current &&
+              s
+            ) {
+              iceRestartedRef.current = true;
+
+              (async () => {
+                try {
+                  console.log(
+                    `🔄 [CallProvider] Creating ICE restart offer...`
+                  );
+                  const offer = await connection.createOffer({
+                    iceRestart: true,
+                  } as any);
+                  await connection.setLocalDescription(offer);
+                  s.emit("kookohor-offer", {
+                    offer,
+                    roomId: activeRoomIdRef.current,
+                  });
+                } catch (err) {
+                  console.error("❌ ICE restart failed:", err);
+                  endCallRef.current();
+                }
+              })();
+            } else {
+              endCallRef.current();
+            }
           }
         };
 
+        console.log(
+          `🎙️ [CallProvider] Requesting local audio media stream via getUserMedia...`
+        );
         const stream = (await mediaDevices.getUserMedia({
           audio: true,
           video: false,
         })) as MediaStream;
 
         if (!stillCurrent()) {
+          console.log(
+            `⚠️ [CallProvider] Connection setup superseded. Stopping stream tracks.`
+          );
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
@@ -411,18 +837,35 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
           .getTracks()
           .forEach((track) => connection.addTrack(track, stream));
 
+        if (wantsVideo) {
+          const ok = await addLocalVideo();
+          if (!ok) console.warn("📷 Continuing video call without camera");
+          if (!stillCurrent()) return;
+        }
+
+        console.log(
+          `📡 [CallProvider] Emitting kookohor-join-room for room: ${info.roomId}`
+        );
         activeSocket.emit("kookohor-join-room", {
           roomId: info.roomId,
           callerId: info.callerId,
           receiverId: info.receiverId,
           isCaller: info.isCaller,
+          callType: wantsVideo ? "video" : "audio",
         });
       } catch (err) {
         console.error("💥 [CallProvider] connectCall error:", err);
         if (stillCurrent()) endCallRef.current();
       }
     },
-    [applyCallInfo, cleanupConnection, setStatus]
+    [
+      applyCallInfo,
+      cleanupConnection,
+      setStatus,
+      addLocalVideo,
+      applySpeaker,
+      startStatsPoll,
+    ]
   );
 
   useEffect(() => {
@@ -431,6 +874,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (socket && pendingConnectRef.current) {
+      console.log(
+        `🔌 [CallProvider] Socket available. Processing pending connect call.`
+      );
       const info = pendingConnectRef.current;
       pendingConnectRef.current = null;
       connectCallRef.current(info);
@@ -438,12 +884,25 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   }, [socket]);
 
   const acceptCall = useCallback(() => {
+    const info = callInfoRef.current;
+    if (info && !info.isCaller) {
+      socketRef.current?.emit("kookohor-accept-call", { roomId: info.roomId });
+    }
+    console.log(`🟢 [CallProvider] acceptCall triggered`);
+    setStatus("connecting");
     if (callInfoRef.current) connectCall(callInfoRef.current);
-  }, [connectCall]);
+  }, [connectCall, setStatus]);
 
   const acceptAndOpenCall = useCallback(() => {
     const info = callInfoRef.current;
+    if (info && !info.isCaller) {
+      socketRef.current?.emit("kookohor-accept-call", { roomId: info.roomId });
+    }
+    console.log(
+      `🟢 [CallProvider] acceptAndOpenCall triggered for room: ${info?.roomId}`
+    );
     if (!info) return;
+    setStatus("connecting");
     connectCall(info);
     router.push({
       pathname: "/call/audio-call" as any,
@@ -456,9 +915,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         callerName: info.callerName ?? "",
         callerProfilePicture: info.callerProfilePicture ?? "",
         isCaller: "false",
+        callType: info.callType ?? "audio",
+        initialMode: info.callType === "video" ? "video" : "audio",
       },
     });
-  }, [connectCall]);
+  }, [connectCall, setStatus]);
 
   useEffect(() => {
     acceptAndOpenRef.current = acceptAndOpenCall;
@@ -468,16 +929,26 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     (data: IncomingCallPayload) => {
       const roomId = data?.roomId ? String(data.roomId) : "";
       if (!roomId) return;
-      if (isStaleCall(data)) return;
-      if (endedRoomsRef.current.has(roomId)) return;
-      if (shownCallsRef.current.has(roomId)) return;
+      const callKey = data.sentAt ? String(data.sentAt) : undefined;
 
+      console.log(
+        `📥 [CallProvider] handleIncomingCall received for room: ${roomId}, callKey: ${callKey}`
+      );
+      if (isStaleCall(data)) return;
+      if (isEnded(roomId, callKey)) return;
+
+      const cur = callInfoRef.current;
       const st = callStatusRef.current;
-      if (
-        (st === "connecting" || st === "connected" || st === "ringing") &&
-        callInfoRef.current &&
-        callInfoRef.current.roomId !== roomId
-      ) {
+      const busy =
+        st === "connecting" || st === "connected" || st === "ringing";
+
+      if (busy && cur && cur.roomId !== roomId) return;
+
+      if (busy && cur && cur.roomId === roomId) {
+        if (!callKey || cur.callKey === callKey) return;
+        finishCall(roomId);
+        leaveCallScreen();
+      } else if (!callKey && shownCallsRef.current.has(roomId)) {
         return;
       }
 
@@ -492,10 +963,10 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         callerName: data.callerName || "Family",
         callerProfilePicture: data.callerProfilePicture || "",
         isCaller: false,
+        callType: data.callType === "video" ? "video" : "audio",
+        callKey,
       };
 
-      // Check if app is in focus (active).
-      // If NOT in focus, suppress in-app states/banners and trigger system push notification only.
       if (!isAppInFocusRef.current) {
         console.log(
           "📴 [CallProvider] App is NOT in focus. Skipping in-app banner, triggering push notification."
@@ -506,23 +977,30 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
-      // App IS in focus -> show the call info and ring state so CallBanner displays
       applyCallInfo(newCallInfo);
       setStatus("ringing");
-
-      if (Platform.OS === "android") {
-        showIncomingCallNotification({ ...data, roomId });
-      }
     },
-    [applyCallInfo, setStatus]
+    [applyCallInfo, setStatus, finishCall, leaveCallScreen]
   );
 
   useEffect(() => {
+    handleIncomingCallRef.current = handleIncomingCall;
+  }, [handleIncomingCall]);
+
+  useEffect(() => {
     if (callStatus !== "ringing") return;
+    console.log(
+      `⏰ [CallProvider] Ringing timer started (${RING_TIMEOUT_MS}ms)`
+    );
     const t = setTimeout(() => {
       if (callStatusRef.current !== "ringing") return;
+      console.log(`⏰ [CallProvider] Ringing timeout reached. Ending call.`);
       if (callInfoRef.current?.isCaller) endCallRef.current();
-      else handleRemoteEnded(callInfoRef.current?.roomId);
+      else
+        handleRemoteEnded(
+          callInfoRef.current?.roomId,
+          callInfoRef.current?.callKey
+        );
     }, RING_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, [callStatus, handleRemoteEnded]);
@@ -533,6 +1011,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         if (type !== EventType.ACTION_PRESS) return;
         const d = (detail.notification?.data ?? {}) as Record<string, string>;
         const roomId = d.roomId;
+        console.log(
+          `🔔 [CallProvider] Notifee foreground event action: ${detail.pressAction?.id}, roomId: ${roomId}`
+        );
 
         if (detail.pressAction?.id === "accept_call") {
           if (!callInfoRef.current && roomId) {
@@ -553,11 +1034,30 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     const check = () => {
-      const roomId = consumePendingAccept();
-      if (roomId && callInfoRef.current?.roomId === roomId) {
+      const data = consumePendingAccept();
+      if (!data?.roomId) return;
+      isAppInFocusRef.current = true;
+      if (callInfoRef.current?.roomId !== data.roomId) {
+        shownCallsRef.current.delete(data.roomId);
+        handleIncomingCallRef.current(data as unknown as IncomingCallPayload);
+      }
+      if (callInfoRef.current?.roomId === data.roomId) {
         acceptAndOpenRef.current();
       }
     };
+
+    check(); // app opened by tapping Answer
+
+    // fallback if the background handler's state didn't reach this JS context
+    notifee.getInitialNotification().then((init) => {
+      const d = init?.notification?.data as Record<string, string> | undefined;
+      if (!d?.roomId) return;
+      isAppInFocusRef.current = true;
+      shownCallsRef.current.delete(d.roomId);
+      handleIncomingCallRef.current(d as unknown as IncomingCallPayload);
+      if (init?.pressAction?.id === "accept_call") acceptAndOpenRef.current();
+    });
+
     const sub = AppState.addEventListener("change", (s) => {
       if (s === "active") check();
     });
@@ -566,6 +1066,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     if (callStatus === "connected") {
+      console.log(`⏱️ [CallProvider] Call connected. Starting duration timer.`);
       durationTimerRef.current = setInterval(
         () => setCallDuration((p) => p + 1),
         1000
@@ -591,6 +1092,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     const flushPendingIce = async () => {
       const queued = pendingIceRef.current;
       pendingIceRef.current = [];
+      console.log(
+        `🧊 [CallProvider] Flushing ${queued.length} queued ICE candidate(s)`
+      );
       for (const c of queued) {
         try {
           await pc.current?.addIceCandidate(new RTCIceCandidate(c));
@@ -603,36 +1107,81 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     const onIncoming = (data: IncomingCallPayload) => handleIncomingCall(data);
 
     const onUserConnected = async () => {
+      console.log(`👥 [CallProvider] kookohor-user-connected event received`);
       const connection = pc.current;
       if (!connection || !callInfoRef.current?.isCaller) return;
-      if (offerSentRef.current) return;
+
+      if (callStatusRef.current === "ringing") setStatus("connecting");
+
+      if (offerSentRef.current) {
+        console.log(`ℹ️ [CallProvider] Offer already sent. Skipping.`);
+        return;
+      }
       offerSentRef.current = true;
       try {
-        const offer = await connection.createOffer({});
+        makingOfferRef.current = true;
+        console.log(`📦 [CallProvider] Creating WebRTC offer...`);
+        const offer = await connection.createOffer({
+          offerToReceiveAudio: true,
+          offerToReceiveVideo: callInfoRef.current?.callType === "video",
+        } as any);
         await connection.setLocalDescription(offer);
         socket.emit("kookohor-offer", {
           offer,
           roomId: activeRoomIdRef.current,
         });
+        console.log(`✅ [CallProvider] WebRTC offer sent to socket`);
       } catch (err) {
         offerSentRef.current = false;
         console.error("💥 createOffer error:", err);
+      } finally {
+        makingOfferRef.current = false;
       }
     };
 
     const onOffer = async ({ offer }: { offer: RTCSessionDescriptionInit }) => {
+      console.log(`📥 [CallProvider] kookohor-offer received`);
       const connection = pc.current;
-      if (!connection) return;
-      if (connection.signalingState !== "stable") return;
+      if (!connection || !offer) return;
+
+      const polite = !callInfoRef.current?.isCaller;
+      const collision =
+        makingOfferRef.current || connection.signalingState !== "stable";
+      if (collision && !polite) {
+        console.log(
+          `⚠️ [CallProvider] Offer collision detected and not polite. Ignoring.`
+        );
+        return;
+      }
+
       try {
+        if (collision) {
+          console.log(
+            `🔄 [CallProvider] Rolling back local description due to collision...`
+          );
+          await connection.setLocalDescription({ type: "rollback" } as any);
+        }
         await connection.setRemoteDescription(new RTCSessionDescription(offer));
         await flushPendingIce();
+
+        const m = /^m=video\s+(\d+)/m.exec(offer.sdp || "");
+        const remoteSendsVideo = !!m && m[1] !== "0";
+        if (remoteSendsVideo) {
+          setIsVideoCall(true);
+          if (!firstNegotiationDoneRef.current && !localVideoTrackRef.current) {
+            await addLocalVideo();
+          }
+        }
+
+        console.log(`📦 [CallProvider] Creating WebRTC answer...`);
         const answer = await connection.createAnswer();
         await connection.setLocalDescription(answer);
+        firstNegotiationDoneRef.current = true;
         socket.emit("kookohor-answer", {
           answer,
           roomId: activeRoomIdRef.current,
         });
+        console.log(`✅ [CallProvider] WebRTC answer sent`);
       } catch (err) {
         console.error("💥 answer offer error:", err);
       }
@@ -643,14 +1192,24 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     }: {
       answer: RTCSessionDescriptionInit;
     }) => {
+      console.log(`📥 [CallProvider] kookohor-answer received`);
       const connection = pc.current;
       if (!connection) return;
-      if (connection.signalingState !== "have-local-offer") return;
+      if (connection.signalingState !== "have-local-offer") {
+        console.log(
+          `⚠️ [CallProvider] Answer received in unexpected state: ${connection.signalingState}`
+        );
+        return;
+      }
       try {
         await connection.setRemoteDescription(
           new RTCSessionDescription(answer)
         );
+        firstNegotiationDoneRef.current = true;
         await flushPendingIce();
+        console.log(
+          `✅ [CallProvider] Remote description set successfully from answer`
+        );
       } catch (err) {
         console.error("💥 set answer error:", err);
       }
@@ -660,6 +1219,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       const connection = pc.current;
       if (!connection || !candidate) return;
       if (!connection.remoteDescription) {
+        console.log(
+          `🧊 [CallProvider] Remote description not set yet. Queuing ICE candidate.`
+        );
         pendingIceRef.current.push(candidate);
         return;
       }
@@ -670,8 +1232,54 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     };
 
-    const onEnded = (payload?: { roomId?: string }) =>
-      handleRemoteEnded(payload?.roomId);
+    const onEnded = (payload?: { roomId?: string; callKey?: string }) => {
+      console.log(
+        `🛑 [CallProvider] call-ended event received from socket`,
+        payload
+      );
+      handleRemoteEnded(payload?.roomId, payload?.callKey);
+    };
+
+    const onCallStarted = ({
+      roomId,
+      callKey,
+    }: {
+      roomId: string;
+      callKey?: string;
+    }) => {
+      const cur = callInfoRef.current;
+      if (cur && cur.roomId === roomId && callKey) {
+        applyCallInfo({ ...cur, callKey });
+      }
+    };
+
+    const onAccepted = ({
+      roomId,
+      callKey,
+    }: {
+      roomId: string;
+      callKey?: string;
+    }) => {
+      const cur = callInfoRef.current;
+      if (!cur || cur.roomId !== roomId) return;
+      if (callKey && cur.callKey && callKey !== cur.callKey) return;
+      const st = callStatusRef.current;
+      if (st === "ringing" || st === "connecting") {
+        console.log(
+          `⏳ [CallProvider] Call accepted. Delaying 'connected' status by 24 seconds...`
+        );
+        if (connectionDelayTimerRef.current)
+          clearTimeout(connectionDelayTimerRef.current);
+        connectionDelayTimerRef.current = setTimeout(() => {
+          if (callStatusRef.current === "connecting") {
+            console.log(
+              `✅ [CallProvider] 24s delay elapsed. Setting status to connected.`
+            );
+            setStatus("connected");
+          }
+        }, 24000);
+      }
+    };
 
     socket.on("incoming-call", onIncoming);
     socket.on("kookohor-user-connected", onUserConnected);
@@ -679,6 +1287,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     socket.on("kookohor-answer", onAnswer);
     socket.on("kookohor-ice-candidate", onIce);
     socket.on("call-ended", onEnded);
+    socket.on("kookohor-call-started", onCallStarted);
+    socket.on("call-accepted", onAccepted);
 
     return () => {
       socket.off("incoming-call", onIncoming);
@@ -687,25 +1297,38 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       socket.off("kookohor-answer", onAnswer);
       socket.off("kookohor-ice-candidate", onIce);
       socket.off("call-ended", onEnded);
+      socket.off("kookohor-call-started", onCallStarted);
+      socket.off("call-accepted", onAccepted);
     };
-  }, [socket, handleIncomingCall, handleRemoteEnded]);
+  }, [
+    socket,
+    handleIncomingCall,
+    handleRemoteEnded,
+    addLocalVideo,
+    applyCallInfo,
+    setStatus,
+  ]);
 
   const toggleMute = useCallback(() => {
     if (!localStreamRef.current) return;
     const next = !isMutedRef.current;
+    console.log(`🎤 [CallProvider] Toggling mute state: ${next}`);
     isMutedRef.current = next;
     localStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = !next));
     setIsMuted(next);
   }, []);
 
   const toggleSpeaker = useCallback(() => {
-    const next = !isSpeakerOnRef.current;
-    isSpeakerOnRef.current = next;
-    safeInCallManager.setForceSpeakerphone(next);
-    setIsSpeakerOn(next);
-  }, []);
+    console.log(
+      `🔊 [CallProvider] Toggling speaker from: ${
+        isSpeakerOnRef.current
+      } to: ${!isSpeakerOnRef.current}`
+    );
+    applySpeaker(!isSpeakerOnRef.current);
+  }, [applySpeaker]);
 
   const setOnCallScreen = useCallback((onScreen: boolean) => {
+    console.log(`📱 [CallProvider] setOnCallScreen: ${onScreen}`);
     isOnCallScreenRef.current = onScreen;
     setIsOnCallScreen(onScreen);
   }, []);
@@ -727,6 +1350,16 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     isMuted,
     isSpeakerOn,
     isAppInFocus,
+    callDebug,
+    isVideoCall,
+    isCameraOff,
+    isFrontCamera,
+    localVideoStream,
+    remoteVideoStream,
+    remoteAudioStream,
+    upgradeToVideo,
+    toggleCamera,
+    switchCamera,
     acceptCall,
     acceptAndOpenCall,
     connectCall,

@@ -25,11 +25,24 @@ export interface User {
     profilePicture: string | null;
     isVerified: boolean;
     expoPushToken: string | null;
-    voipPushToken?: string | null; // Added VoIP token field
+    voipPushToken?: string | null;
     notificationPreferences: NotificationPrefs;
     privacySettings: PrivacySettings;
     id?: any;
     isOnline?: boolean;
+    passcode?: string | null;
+    securityQuestion?: string | null;
+}
+
+interface AppUpdateInfo {
+    platform: string;
+    currentVersion: string;
+    latestVersion: string;
+    hasUpdate: boolean;
+    title: string;
+    description: string;
+    updateUrl: string;
+    forceUpdate: boolean;
 }
 
 interface UserState {
@@ -39,6 +52,10 @@ interface UserState {
     loading: boolean;
     error: string | null;
     updateSuccess: boolean;
+    passcodeLocked: boolean;
+    requiresSecurityQuestion: boolean;
+    securityQuestionPrompt: string | null;
+    appUpdateInfo: AppUpdateInfo | null; // <-- Added state for app updates
 }
 
 const initialState: UserState = {
@@ -48,17 +65,19 @@ const initialState: UserState = {
     loading: false,
     error: null,
     updateSuccess: false,
+    passcodeLocked: false,
+    requiresSecurityQuestion: false,
+    securityQuestionPrompt: null,
+    appUpdateInfo: null, // <-- Initialized state
 };
 
 /** THUNKS **/
 
-// 1. Profile Picture Upload (Multipart/Form-Data)
 export const updateProfilePicture = createAsyncThunk(
     "user/updateProfilePicture",
     async (imageAsset: any, { rejectWithValue }) => {
         try {
             const formData = new FormData();
-
             formData.append("image", {
                 uri: imageAsset.uri,
                 name: imageAsset.name || `profile_${Date.now()}.jpg`,
@@ -80,7 +99,6 @@ export const updateProfilePicture = createAsyncThunk(
     }
 );
 
-// Fetch currently logged-in user
 export const fetchUserProfile = createAsyncThunk(
     "user/fetchProfile",
     async (_, { rejectWithValue }) => {
@@ -93,7 +111,6 @@ export const fetchUserProfile = createAsyncThunk(
     }
 );
 
-// Fetch all users (admin/protected)
 export const fetchAllUsers = createAsyncThunk(
     "user/fetchAllUsers",
     async (_, { rejectWithValue }) => {
@@ -106,7 +123,6 @@ export const fetchAllUsers = createAsyncThunk(
     }
 );
 
-// Fetch user by ID
 export const fetchUserById = createAsyncThunk(
     "user/fetchById",
     async (userId: string, { rejectWithValue }) => {
@@ -119,7 +135,6 @@ export const fetchUserById = createAsyncThunk(
     }
 );
 
-// Update logged-in user's profile
 export const updateUserProfile = createAsyncThunk(
     "user/updateProfile",
     async (userData: Partial<User>, { rejectWithValue }) => {
@@ -132,7 +147,6 @@ export const updateUserProfile = createAsyncThunk(
     }
 );
 
-// Update Expo Push Token separately
 export const updatePushTokenOnly = createAsyncThunk(
     "user/updatePushTokenOnly",
     async (token: string, { rejectWithValue }) => {
@@ -145,7 +159,6 @@ export const updatePushTokenOnly = createAsyncThunk(
     }
 );
 
-// 2. New Thunk for VoIP Push Token Update
 export const updateVoipPushToken = createAsyncThunk(
     "user/updateVoipPushToken",
     async (voipPushToken: string, { rejectWithValue }) => {
@@ -158,7 +171,42 @@ export const updateVoipPushToken = createAsyncThunk(
     }
 );
 
-// Update notification settings
+export const setUserPasscode = createAsyncThunk(
+    "user/setUserPasscode",
+    async (payload: { passcode: string; backupQuestion: string; backupAnswer: string }, { rejectWithValue }) => {
+        try {
+            const response = await axiosInstance.post("/users/set-passcode", payload);
+            return response.data.message;
+        } catch (error: any) {
+            return rejectWithValue(error.response?.data?.message || "Failed to set passcode");
+        }
+    }
+);
+
+export const editUserPasscode = createAsyncThunk(
+    "user/editUserPasscode",
+    async (payload: { currentPasscode: string; newPasscode?: string; newBackupQuestion?: string; newBackupAnswer?: string }, { rejectWithValue }) => {
+        try {
+            const response = await axiosInstance.patch("/users/edit-passcode", payload);
+            return response.data.message;
+        } catch (error: any) {
+            return rejectWithValue(error.response?.data?.message || "Failed to edit passcode");
+        }
+    }
+);
+
+export const verifyUserPasscode = createAsyncThunk(
+    "user/verifyUserPasscode",
+    async (payload: { passcode?: string; securityAnswer?: string }, { rejectWithValue }) => {
+        try {
+            const response = await axiosInstance.post("/users/verify-passcode", payload);
+            return response.data;
+        } catch (error: any) {
+            return rejectWithValue(error.response?.data || { message: "Verification failed" });
+        }
+    }
+);
+
 export const updateNotificationSettings = createAsyncThunk(
     "user/updateNotificationSettings",
     async (settingsUpdate: any, { rejectWithValue }) => {
@@ -168,6 +216,35 @@ export const updateNotificationSettings = createAsyncThunk(
             return response.data.user;
         } catch (error: any) {
             return rejectWithValue(error.response?.data?.message || "Failed to update settings");
+        }
+    }
+);
+
+// New Check App Update Thunk
+// New Check App Update Thunk
+export const checkAppUpdate = createAsyncThunk(
+    "user/checkAppUpdate",
+    async (payload: { platform: string; currentVersion: number }, { rejectWithValue }) => {
+        try {
+            console.log("🚀 [checkAppUpdate Thunk] Dispatching update check request:", {
+                platform: payload.platform,
+                currentVersion: payload.currentVersion,
+            });
+
+            const response = await axiosInstance.get(`/auth/check-update`, {
+                params: {
+                    platform: payload.platform,
+                    currentVersion: payload.currentVersion,
+                },
+            });
+
+            console.log("✅ [checkAppUpdate Thunk] Received successful response:", response.data);
+            return response.data as AppUpdateInfo;
+        } catch (error: any) {
+            const errorMessage = error.response?.data?.error || "Failed to check app update";
+            console.error("🔥 [checkAppUpdate Thunk] Error checking for update:", errorMessage);
+            console.error("   Full error details:", error.response?.data || error.message);
+            return rejectWithValue(errorMessage);
         }
     }
 );
@@ -191,11 +268,30 @@ const userSlice = createSlice({
             state.selectedUser = null;
             state.error = null;
             state.updateSuccess = false;
+            state.passcodeLocked = false;
+            state.requiresSecurityQuestion = false;
+            state.securityQuestionPrompt = null;
+            state.appUpdateInfo = null;
         },
     },
     extraReducers: (builder) => {
         builder
-            // Pending state for all thunks
+            // 1. ADD CASES FIRST (Before any matchers)
+            .addCase(verifyUserPasscode.rejected, (state, action: any) => {
+                state.loading = false;
+                const errData = action.payload;
+                state.error = errData?.message || "Verification failed";
+
+                if (errData?.requiresSecurityQuestion) {
+                    state.requiresSecurityQuestion = true;
+                    state.securityQuestionPrompt = errData.securityQuestion;
+                }
+                if (errData?.locked) {
+                    state.passcodeLocked = true;
+                    state.user = null; // Forces logout state
+                }
+            })
+            // 2. MATCHERS AFTER ADD CASES
             .addMatcher(
                 (action) => action.type.startsWith("user/") && action.type.endsWith("/pending"),
                 (state) => {
@@ -204,7 +300,6 @@ const userSlice = createSlice({
                     state.updateSuccess = false;
                 }
             )
-            // Fetch all users fulfilled
             .addMatcher(
                 (action) => action.type === fetchAllUsers.fulfilled.type,
                 (state, action: PayloadAction<User[]>) => {
@@ -213,7 +308,6 @@ const userSlice = createSlice({
                     state.updateSuccess = true;
                 }
             )
-            // Fetch user by ID fulfilled
             .addMatcher(
                 (action) => action.type === fetchUserById.fulfilled.type,
                 (state, action: PayloadAction<User>) => {
@@ -222,7 +316,27 @@ const userSlice = createSlice({
                     state.updateSuccess = true;
                 }
             )
-            // Handle profile picture, profile updates, and notification settings
+            .addMatcher(
+                (action) => action.type === checkAppUpdate.fulfilled.type,
+                (state, action: PayloadAction<AppUpdateInfo>) => {
+                    state.loading = false;
+                    state.appUpdateInfo = action.payload;
+                    state.updateSuccess = true;
+                }
+            )
+            .addMatcher(
+                (action) =>
+                    action.type === setUserPasscode.fulfilled.type ||
+                    action.type === editUserPasscode.fulfilled.type ||
+                    action.type === verifyUserPasscode.fulfilled.type,
+                (state) => {
+                    state.loading = false;
+                    state.updateSuccess = true;
+                    state.requiresSecurityQuestion = false;
+                    state.securityQuestionPrompt = null;
+                    state.passcodeLocked = false;
+                }
+            )
             .addMatcher(
                 (action) =>
                     action.type.startsWith("user/") &&
@@ -230,14 +344,17 @@ const userSlice = createSlice({
                     !action.type.includes("fetchAllUsers") &&
                     !action.type.includes("fetchById") &&
                     !action.type.includes("updatePushTokenOnly") &&
-                    !action.type.includes("updateVoipPushToken"),
+                    !action.type.includes("updateVoipPushToken") &&
+                    !action.type.includes("setUserPasscode") &&
+                    !action.type.includes("editUserPasscode") &&
+                    !action.type.includes("verifyUserPasscode") &&
+                    !action.type.includes("checkAppUpdate"),
                 (state, action: PayloadAction<User>) => {
                     state.loading = false;
                     state.user = action.payload;
                     state.updateSuccess = true;
                 }
             )
-            // Specific handler for push token string update
             .addMatcher(
                 (action) => action.type === updatePushTokenOnly.fulfilled.type,
                 (state, action: PayloadAction<string>) => {
@@ -248,7 +365,6 @@ const userSlice = createSlice({
                     state.updateSuccess = true;
                 }
             )
-            // Specific handler for VoIP push token string update
             .addMatcher(
                 (action) => action.type === updateVoipPushToken.fulfilled.type,
                 (state, action: PayloadAction<string>) => {
@@ -259,9 +375,8 @@ const userSlice = createSlice({
                     state.updateSuccess = true;
                 }
             )
-            // Rejected state for all thunks
             .addMatcher(
-                (action) => action.type.startsWith("user/") && action.type.endsWith("/rejected"),
+                (action) => action.type.startsWith("user/") && action.type.endsWith("/rejected") && action.type !== verifyUserPasscode.rejected.type,
                 (state, action) => {
                     state.loading = false;
                     state.error = action.payload as string;

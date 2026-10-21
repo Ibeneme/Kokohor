@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   Animated,
   BackHandler,
-  Dimensions,
+  Alert,
 } from "react-native";
 import { Image } from "expo-image";
 import {
@@ -21,7 +21,11 @@ import {
   PhoneOff,
   ChevronDown,
   Clock,
+  Video,
+  VideoOff,
+  SwitchCamera,
 } from "lucide-react-native";
+import { RTCView } from "@livekit/react-native-webrtc";
 import { AppText } from "@/src/ui/AppText";
 import { useCall } from "@/src/contexts/CallProvider";
 
@@ -51,7 +55,15 @@ export default function CallScreen() {
     isSpeakerOn,
     toggleMute,
     toggleSpeaker,
-    socket,
+    callDebug,
+    isVideoCall,
+    isCameraOff,
+    isFrontCamera,
+    localVideoStream,
+    remoteVideoStream,
+    upgradeToVideo,
+    toggleCamera,
+    switchCamera,
   } = useCall();
 
   const {
@@ -64,6 +76,7 @@ export default function CallScreen() {
     callerProfilePicture,
     isCaller: isCallerParam,
     initialMode,
+    callType: callTypeParam,
   } = useLocalSearchParams<{
     roomId: string;
     callerId: string;
@@ -74,9 +87,9 @@ export default function CallScreen() {
     callerProfilePicture?: string;
     isCaller?: string;
     initialMode?: string;
+    callType?: string;
   }>();
 
-  // Determine if this user is the caller using route params or falling back to callInfo
   const activeRoomId = roomId || callInfo?.roomId;
   const activeCallerId = callerId || callInfo?.callerId;
   const activeReceiverId = receiverId || callInfo?.receiverId;
@@ -86,18 +99,68 @@ export default function CallScreen() {
       ? isCallerParam === "true"
       : callInfo?.isCaller ?? false;
 
-  const [isVideoMode, setIsVideoMode] = useState(initialMode === "video");
+  const isVideoMode = isVideoCall;
+  const requestedCallType: "audio" | "video" =
+    callTypeParam === "video" || initialMode === "video"
+      ? "video"
+      : callInfo?.callType ?? "audio";
   const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  // 🔍 Console log state changes
+  useEffect(() => {
+    console.log("📊 [CallScreen State Update]", {
+      callStatus,
+      isVideoMode,
+      isMuted,
+      isSpeakerOn,
+      isCameraOff,
+      isFrontCamera,
+      callDuration,
+      hasLocalStream: !!localVideoStream,
+      hasRemoteStream: !!remoteVideoStream,
+    });
+  }, [
+    callStatus,
+    isVideoMode,
+    isMuted,
+    isSpeakerOn,
+    isCameraOff,
+    isFrontCamera,
+    callDuration,
+    localVideoStream,
+    remoteVideoStream,
+  ]);
 
   useFocusEffect(
     useCallback(() => {
+      console.log(
+        "👁️ [CallScreen] Screen focused -> Setting onCallScreen to true"
+      );
       setOnCallScreen(true);
-      return () => setOnCallScreen(false);
+      return () => {
+        console.log(
+          "👁️ [CallScreen] Screen unfocused -> Setting onCallScreen to false"
+        );
+        setOnCallScreen(false);
+      };
     }, [setOnCallScreen])
   );
 
   useEffect(() => {
-    if (!activeRoomId || !activeCallerId || !activeReceiverId) return;
+    console.log("🔗 [CallScreen] connectCall effect triggered with params:", {
+      activeRoomId,
+      activeCallerId,
+      activeReceiverId,
+      isCaller,
+      requestedCallType,
+    });
+
+    if (!activeRoomId || !activeCallerId || !activeReceiverId) {
+      console.log(
+        "⚠️ [CallScreen] Missing required call IDs, skipping connectCall."
+      );
+      return;
+    }
 
     connectCall({
       roomId: activeRoomId,
@@ -110,26 +173,36 @@ export default function CallScreen() {
       callerProfilePicture:
         callerProfilePicture || callInfo?.callerProfilePicture,
       isCaller,
+      callType: isCaller
+        ? requestedCallType
+        : callInfo?.callType ?? requestedCallType,
     });
   }, [activeRoomId, activeCallerId, activeReceiverId]);
 
-  // Synchronize mode switching through socket events from remote peer
-  useEffect(() => {
-    if (!socket) return;
+  const handleUpgradeToVideo = useCallback(async () => {
+    console.log("📹 [CallScreen] User pressed upgradeToVideo");
+    const ok = await upgradeToVideo();
+    console.log("📹 [CallScreen] upgradeToVideo result:", ok);
+    if (!ok) {
+      Alert.alert(
+        "Camera unavailable",
+        "Allow camera access for Kokohor in your phone settings to start video."
+      );
+    }
+  }, [upgradeToVideo]);
 
-    const handleSwitchToVideo = () => setIsVideoMode(true);
-    const handleSwitchToAudio = () => setIsVideoMode(false);
+  const handleToggleCamera = useCallback(async () => {
+    console.log("📷 [CallScreen] User pressed handleToggleCamera");
+    const ok = await toggleCamera();
+    console.log("📷 [CallScreen] toggleCamera result:", ok);
+    if (!ok) {
+      Alert.alert(
+        "Camera unavailable",
+        "Allow camera access for Kokohor in your phone settings to use video."
+      );
+    }
+  }, [toggleCamera]);
 
-    socket.on("peer-switched-to-video", handleSwitchToVideo);
-    socket.on("peer-switched-to-audio", handleSwitchToAudio);
-
-    return () => {
-      socket.off("peer-switched-to-video", handleSwitchToVideo);
-      socket.off("peer-switched-to-audio", handleSwitchToAudio);
-    };
-  }, [socket]);
-
-  // Pulse animation for ringing/connecting state
   useEffect(() => {
     if (callStatus === "ringing" || callStatus === "connecting") {
       Animated.loop(
@@ -152,16 +225,19 @@ export default function CallScreen() {
   }, [callStatus, pulseAnim]);
 
   const handleMinimize = useCallback(() => {
+    console.log("⬇️ [CallScreen] User minimized call screen");
     router.back();
   }, [router]);
 
   const handleEndCall = useCallback(() => {
+    console.log("📞❌ [CallScreen] User pressed endCall");
     endCall();
   }, [endCall]);
 
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        console.log("🔙 [CallScreen] Hardware back button pressed");
         handleMinimize();
         return true;
       });
@@ -175,7 +251,6 @@ export default function CallScreen() {
     return `${mins < 10 ? "0" : ""}${mins}:${secs < 10 ? "0" : ""}${secs}`;
   };
 
-  // Dynamically resolve caller and receiver identities based on role
   const remoteName = isCaller
     ? receiverName || callInfo?.receiverName || "User"
     : callerName || callInfo?.callerName || "Caller";
@@ -195,9 +270,15 @@ export default function CallScreen() {
   return (
     <View style={styles.container}>
       {isVideoMode ? (
-        // ==================== VIDEO CALL MODE UI ====================
         <View style={styles.videoContainer}>
-          {remotePicture ? (
+          {remoteVideoStream ? (
+            <RTCView
+              streamURL={remoteVideoStream.toURL()}
+              style={styles.absoluteBackground}
+              objectFit="cover"
+              zOrder={0}
+            />
+          ) : remotePicture ? (
             <Image
               source={{ uri: remotePicture }}
               style={styles.absoluteBackground}
@@ -207,21 +288,31 @@ export default function CallScreen() {
             <View style={[styles.absoluteBackground, styles.fallbackBg]} />
           )}
 
-          {/* Local Camera Preview Thumbnail */}
           <View style={styles.localVideoPreview}>
-            {localPicture ? (
-              <Image
-                source={{ uri: localPicture }}
+            {localVideoStream && !isCameraOff ? (
+              <RTCView
+                streamURL={localVideoStream.toURL()}
                 style={styles.previewImage}
-                contentFit="cover"
+                objectFit="cover"
+                mirror={isFrontCamera}
+                zOrder={1}
               />
             ) : (
               <View style={styles.previewFallback} />
             )}
-            <AppText style={styles.previewText}>{localName} (You)</AppText>
+            <AppText style={styles.previewText}>
+              {localVideoStream
+                ? isCameraOff
+                  ? "Camera off"
+                  : `${localName} (You)`
+                : "Camera off"}
+            </AppText>
           </View>
 
-          <View style={styles.overlay} />
+          <View
+            pointerEvents="none"
+            style={remoteVideoStream ? styles.overlayLight : styles.overlay}
+          />
 
           <SafeAreaView style={styles.safeArea}>
             <View
@@ -251,7 +342,6 @@ export default function CallScreen() {
               <View style={{ width: 36 }} />
             </View>
 
-            {/* Controls */}
             <View
               style={[
                 styles.controlsContainer,
@@ -261,7 +351,13 @@ export default function CallScreen() {
               <View style={styles.controlsRow}>
                 <TouchableOpacity
                   style={styles.controlItem}
-                  onPress={toggleSpeaker}
+                  onPress={() => {
+                    console.log(
+                      "🔊 [CallScreen] Toggled Speaker, current:",
+                      isSpeakerOn
+                    );
+                    toggleSpeaker();
+                  }}
                   activeOpacity={0.8}
                 >
                   <View
@@ -281,7 +377,13 @@ export default function CallScreen() {
 
                 <TouchableOpacity
                   style={styles.controlItem}
-                  onPress={toggleMute}
+                  onPress={() => {
+                    console.log(
+                      "🎤 [CallScreen] Toggled Mute, current:",
+                      isMuted
+                    );
+                    toggleMute();
+                  }}
                   activeOpacity={0.8}
                 >
                   <View
@@ -303,6 +405,49 @@ export default function CallScreen() {
 
                 <TouchableOpacity
                   style={styles.controlItem}
+                  onPress={handleToggleCamera}
+                  activeOpacity={0.8}
+                  disabled={callStatus === "ended"}
+                >
+                  <View
+                    style={[
+                      styles.controlCircle,
+                      isCameraOff && styles.controlCircleActiveRed,
+                    ]}
+                  >
+                    {isCameraOff || !localVideoStream ? (
+                      <VideoOff size={24} color={COLORS.white} />
+                    ) : (
+                      <Video size={24} color={COLORS.white} />
+                    )}
+                  </View>
+                  <AppText style={styles.btnLabel}>
+                    {isCameraOff || !localVideoStream ? "Camera on" : "Camera"}
+                  </AppText>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.controlItem}
+                  onPress={() => {
+                    console.log("🔄 [CallScreen] Toggled Switch Camera");
+                    switchCamera();
+                  }}
+                  activeOpacity={0.8}
+                  disabled={!localVideoStream}
+                >
+                  <View
+                    style={[
+                      styles.controlCircle,
+                      !localVideoStream && { opacity: 0.4 },
+                    ]}
+                  >
+                    <SwitchCamera size={24} color={COLORS.white} />
+                  </View>
+                  <AppText style={styles.btnLabel}>Flip</AppText>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.controlItem}
                   onPress={handleEndCall}
                   activeOpacity={0.85}
                 >
@@ -316,7 +461,6 @@ export default function CallScreen() {
           </SafeAreaView>
         </View>
       ) : (
-        // ==================== AUDIO CALL MODE UI ====================
         <View style={styles.audioContainer}>
           {remotePicture ? (
             <Image
@@ -344,7 +488,6 @@ export default function CallScreen() {
               <View style={{ width: 36 }} />
             </View>
 
-            {/* Call Center Info */}
             <View style={styles.statusSection}>
               <AppText type="bold" style={styles.remoteNameTextAudio}>
                 {remoteName}
@@ -355,6 +498,9 @@ export default function CallScreen() {
                 {callStatus === "connected" && "Connected"}
                 {callStatus === "ended" && "Call Ended"}
               </AppText>
+              {!!process.env.EXPO_PUBLIC_CALL_DEBUG && !!callDebug && (
+                <AppText style={styles.debugText}>{callDebug}</AppText>
+              )}
               <View style={styles.durationCard}>
                 <Clock size={15} color={COLORS.white} />
                 <AppText style={styles.durationTimerText}>
@@ -365,7 +511,6 @@ export default function CallScreen() {
               </View>
             </View>
 
-            {/* Bottom Controls */}
             <View
               style={[
                 styles.controlsContainer,
@@ -375,7 +520,13 @@ export default function CallScreen() {
               <View style={styles.controlsRow}>
                 <TouchableOpacity
                   style={styles.controlItem}
-                  onPress={toggleSpeaker}
+                  onPress={() => {
+                    console.log(
+                      "🔊 [CallScreen] Toggled Speaker (Audio mode), current:",
+                      isSpeakerOn
+                    );
+                    toggleSpeaker();
+                  }}
                   activeOpacity={0.8}
                   disabled={callStatus === "ended"}
                 >
@@ -396,7 +547,13 @@ export default function CallScreen() {
 
                 <TouchableOpacity
                   style={styles.controlItem}
-                  onPress={toggleMute}
+                  onPress={() => {
+                    console.log(
+                      "🎤 [CallScreen] Toggled Mute (Audio mode), current:",
+                      isMuted
+                    );
+                    toggleMute();
+                  }}
                   activeOpacity={0.8}
                   disabled={callStatus === "ended"}
                 >
@@ -415,6 +572,23 @@ export default function CallScreen() {
                   <AppText style={styles.btnLabel}>
                     {isMuted ? "Muted" : "Mute"}
                   </AppText>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.controlItem}
+                  onPress={handleUpgradeToVideo}
+                  activeOpacity={0.8}
+                  disabled={callStatus !== "connected"}
+                >
+                  <View
+                    style={[
+                      styles.controlCircle,
+                      callStatus !== "connected" && { opacity: 0.4 },
+                    ]}
+                  >
+                    <Video size={24} color={COLORS.white} />
+                  </View>
+                  <AppText style={styles.btnLabel}>Video</AppText>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -460,6 +634,11 @@ const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0, 0, 0, 0.45)",
+    zIndex: 0,
+  },
+  overlayLight: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0, 0, 0, 0.15)",
     zIndex: 0,
   },
   safeArea: {
@@ -508,6 +687,10 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.85)",
     fontWeight: "500",
   },
+  debugText: {
+    color: "rgba(255,255,255,0.7)",
+    fontSize: 11,
+  },
   durationCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -532,6 +715,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
+    flexWrap: "wrap",
+    rowGap: 16,
   },
   controlItem: {
     alignItems: "center",

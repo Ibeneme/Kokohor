@@ -55,6 +55,9 @@ const initialState: SafetyNetState = {
 // --- Async Thunks ---
 
 // 1. Create Safety Net
+// --- Async Thunks ---
+
+// 1. Create Safety Net
 export const createSafetyNet = createAsyncThunk(
   "safetyNet/create",
   async (
@@ -62,7 +65,6 @@ export const createSafetyNet = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
-      console.log(formData, 'formData')
       const response = await axiosInstance.post(
         `/safety-net/${familyId}`,
         formData,
@@ -70,8 +72,9 @@ export const createSafetyNet = createAsyncThunk(
       );
       return response.data.safetyNet;
     } catch (error: any) {
+      // Pass exact message from backend response if available
       return rejectWithValue(
-        error.response?.data?.message || "Failed to create"
+        error.response?.data?.message || error.message || "Failed to create"
       );
     }
   }
@@ -88,7 +91,7 @@ export const getFamilySafetyNets = createAsyncThunk(
       return response.data;
     } catch (error: any) {
       return rejectWithValue(
-        error.response?.data?.message || "Failed to fetch"
+        error.response?.data?.message || error.message || "Failed to fetch"
       );
     }
   }
@@ -105,13 +108,13 @@ export const getAssignedSafetyNets = createAsyncThunk(
       return response.data;
     } catch (error: any) {
       return rejectWithValue(
-        error.response?.data?.message || "Failed to fetch shared vaults"
+        error.response?.data?.message || error.message || "Failed to fetch shared vaults"
       );
     }
   }
 );
 
-// --- 4. NEW: Get Safety Net By ID ---
+// 4. Get Safety Net By ID
 export const getSafetyNetById = createAsyncThunk(
   "safetyNet/getById",
   async (id: string, { rejectWithValue }) => {
@@ -120,7 +123,7 @@ export const getSafetyNetById = createAsyncThunk(
       return response.data;
     } catch (error: any) {
       return rejectWithValue(
-        error.response?.data?.message || "Failed to load vault"
+        error.response?.data?.message || error.message || "Failed to load vault"
       );
     }
   }
@@ -130,14 +133,19 @@ export const getSafetyNetById = createAsyncThunk(
 export const updateSafetyNet = createAsyncThunk(
   "safetyNet/update",
   async (
-    { id, data }: { id: string; data: Partial<SafetyNet> },
+    { id, formData }: { id: string; formData: FormData },
     { rejectWithValue }
   ) => {
     try {
-      const response = await axiosInstance.put(`/safety-net/${id}`, data);
+      const response = await axiosInstance.put(`/safety-net/${id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
       return response.data.safetyNet;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || "Update failed");
+      // Passes the real server error message (e.g. "Cannot edit this vault because its trigger time has passed.")
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Update failed"
+      );
     }
   }
 );
@@ -150,11 +158,12 @@ export const deleteSafetyNet = createAsyncThunk(
       await axiosInstance.delete(`/safety-net/${id}`);
       return id;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || "Delete failed");
+      return rejectWithValue(
+        error.response?.data?.message || error.message || "Delete failed"
+      );
     }
   }
 );
-
 // --- Slice ---
 
 const safetyNetSlice = createSlice({

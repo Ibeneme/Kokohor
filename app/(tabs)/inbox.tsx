@@ -8,6 +8,7 @@ import {
   RefreshControl,
   TextInput,
   Animated,
+  Modal,
 } from "react-native";
 import { useSelector } from "react-redux";
 import { RootState } from "@/src/redux/store";
@@ -24,6 +25,7 @@ import {
   PhoneMissed,
   PhoneIncoming,
   PhoneOutgoing,
+  AlertTriangle,
 } from "lucide-react-native";
 
 export interface Conversation {
@@ -164,7 +166,6 @@ const InboxScreen = () => {
   const { socket } = useSocket();
   const { user } = useSelector((state: RootState) => state.user);
 
-  console.warn(user?.isOnline, "isOnlineisOnline");
   const [activeTab, setActiveTab] = useState<TabType>("messages");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [filteredConversations, setFilteredConversations] = useState<
@@ -177,6 +178,12 @@ const InboxScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isFilterActive, setIsFilterActive] = useState(false);
+
+  // Beta Call Warning Modal States
+  const [showBetaModal, setShowBetaModal] = useState(false);
+  const [pendingCallItem, setPendingCallItem] = useState<CallLogItem | null>(
+    null
+  );
 
   const fetchConversations = useCallback(() => {
     if (socket && user?._id) {
@@ -388,7 +395,6 @@ const InboxScreen = () => {
     setIsFilterActive(false);
   };
 
-  // 🔑 Now also passes senderProfilePicture
   const openChat = (
     roomUuid: string,
     otherId: string,
@@ -405,7 +411,8 @@ const InboxScreen = () => {
         receiverId: otherId,
         receiverName: otherName,
         receiverProfilePicture: otherProfilePicture || "",
-        senderProfilePicture: user?.profilePicture || user?.profilePicture || "",
+        senderProfilePicture:
+          user?.profilePicture || user?.profilePicture || "",
         isOnline: isOnline ? "true" : "false",
       },
     });
@@ -421,24 +428,30 @@ const InboxScreen = () => {
     );
   };
 
+  // Intercept the dial press with the beta warning modal
   const handleDialPress = (item: CallLogItem) => {
-    if (!socket || !user?._id) return;
+    setPendingCallItem(item);
+    setShowBetaModal(true);
+  };
+
+  // Proceed with the call after confirming the warning modal
+  const executeCall = () => {
+    if (!pendingCallItem || !socket || !user?._id) return;
+    const item = pendingCallItem;
+    setShowBetaModal(false);
+    setPendingCallItem(null);
+
     const roomId =
       item.roomId || [user._id, item.otherPersonId].sort().join("-");
-    socket.emit("kookohor-join-room", {
-      roomId,
-      callerId: item.callerId || user._id,
-      receiverId: item.receiverId || item.otherPersonId,
-    });
     router.push({
       pathname: "/call/audio-call" as any,
       params: {
-        roomId: item.roomId,
-        callerId: item.callerId,
-        receiverId: item.receiverId,
-        receiverName: item.receiverName,
-        receiverProfilePicture: item.receiverProfilePicture || "",
-        isCaller: item.isCaller || "true",
+        roomId,
+        callerId: user._id,
+        receiverId: item.otherPersonId,
+        receiverName: item.otherPersonName,
+        receiverProfilePicture: item.otherPersonProfilePicture || "",
+        isCaller: "true",
       },
     });
   };
@@ -736,6 +749,66 @@ const InboxScreen = () => {
           }
         />
       )}
+
+      {/* Beta Call Warning Bottom Modal */}
+      <Modal
+        visible={showBetaModal}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowBetaModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.bottomModalContainer}>
+            <View style={styles.modalIndicator} />
+            <View style={styles.warningIconCircle}>
+              <AlertTriangle size={48} color="#D97706" />
+            </View>
+            <View style={styles.modalHeaderRow}>
+              <AppText type="bold" style={styles.modalTitle}>
+                Calls are in Beta
+              </AppText>
+            </View>
+
+            <AppText style={styles.modalDescription}>
+              Voice and video calling features are currently in beta testing.
+              You may experience connection drops or other occasional issues
+              while calling{" "}
+              <AppText type="bold" style={{ color: COLORS.black }}>
+                {pendingCallItem?.otherPersonName || "this user"}
+              </AppText>
+              .
+            </AppText>
+
+            <TouchableOpacity
+              style={styles.continueButton}
+              onPress={executeCall}
+              activeOpacity={0.8}
+            >
+              <Phone
+                size={18}
+                color={COLORS.black}
+                style={{ marginRight: 8 }}
+              />
+              <AppText type="bold" style={styles.continueButtonText}>
+                Proceed to Call
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={() => {
+                setShowBetaModal(false);
+                setPendingCallItem(null);
+              }}
+              activeOpacity={0.8}
+            >
+              <AppText type="bold" style={styles.cancelButtonText}>
+                Cancel
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -855,7 +928,7 @@ const styles = StyleSheet.create({
   },
   scrollList: {
     paddingHorizontal: 16,
-    paddingBottom: 40,
+    paddingBottom: 120,
   },
   convCard: {
     flexDirection: "row",
@@ -1022,6 +1095,82 @@ const styles = StyleSheet.create({
     color: COLORS.textGrey,
     textAlign: "center",
     lineHeight: 18,
+  },
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    justifyContent: "flex-end",
+  },
+  bottomModalContainer: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 40,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  modalIndicator: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#E2E8F0",
+    marginBottom: 20,
+  },
+  modalHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  warningIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: "#FEF9C3",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 20,
+    color: COLORS.black,
+  },
+  modalDescription: {
+    fontSize: 14,
+    color: COLORS.textGrey,
+    textAlign: "center",
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  continueButton: {
+    width: "100%",
+    backgroundColor: COLORS.primary,
+    paddingVertical: 16,
+    borderRadius: 12,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  continueButtonText: {
+    fontSize: 16,
+    color: COLORS.black,
+  },
+  cancelButton: {
+    width: "100%",
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  cancelButtonText: {
+    fontSize: 15,
+    color: COLORS.textGrey,
+    marginBottom: 36,
   },
 });
 

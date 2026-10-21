@@ -42,6 +42,8 @@ import {
   CheckCheck,
   Clock,
   Phone,
+  Video,
+  AlertTriangle,
 } from "lucide-react-native";
 import {
   SafeAreaView,
@@ -218,6 +220,12 @@ const ChatScreen = () => {
   const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
   const [messageOptionsVisible, setMessageOptionsVisible] = useState(false);
 
+  // Beta Call Warning Modal States
+  const [showBetaModal, setShowBetaModal] = useState(false);
+  const [pendingCallType, setPendingCallType] = useState<"audio" | "video">(
+    "audio"
+  );
+
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isTypingRef = useRef(false);
   const typingDebounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -264,11 +272,9 @@ const ChatScreen = () => {
     });
   }, [socket, uuid, senderId]);
 
-  // 🔑 Always rejoin room + register user (safe to call multiple times)
   const ensureSocketAndJoin = useCallback(() => {
     if (!socket || !uuid) return false;
 
-    // Rejoin the room every time (server should handle duplicates)
     socket.emit("join_room", {
       uuid,
       fullName: senderName,
@@ -359,19 +365,15 @@ const ChatScreen = () => {
   useEffect(() => {
     if (!socket || !uuid) return;
 
-    // Initial join
     ensureSocketAndJoin();
     emitMarkMessagesRead();
 
-    // Rejoin automatically when socket reconnects
     const onConnect = () => {
-      console.log("🔄 Socket reconnected → rejoining room");
       ensureSocketAndJoin();
       emitMarkMessagesRead();
     };
 
     socket.on("connect", onConnect);
-    // Some versions of socket.io also emit "reconnect"
     socket.on("reconnect", onConnect);
 
     socket.on("load_messages", (history: any[]) => {
@@ -506,11 +508,48 @@ const ChatScreen = () => {
     isPeerOnline,
   ]);
 
+  // ---------- call interception ----------
+  const handleInitiateCall = (type: "audio" | "video") => {
+    setPendingCallType(type);
+    setShowBetaModal(true);
+  };
+
+  const executeCall = () => {
+    setShowBetaModal(false);
+    if (pendingCallType === "video") {
+      router.push({
+        pathname: "/call/audio-call",
+        params: {
+          roomId: uuid,
+          callerId: senderId,
+          receiverId,
+          receiverName,
+          receiverProfilePicture: receiverProfilePicture || "",
+          isCaller: "true",
+          callType: "video",
+          initialMode: "video",
+        },
+      });
+    } else {
+      router.push({
+        pathname: "/call/audio-call",
+        params: {
+          roomId: uuid,
+          callerId: senderId,
+          receiverId,
+          receiverName,
+          receiverProfilePicture: receiverProfilePicture || "",
+          isCaller: "true",
+          callType: "audio",
+        },
+      });
+    }
+  };
+
   // ---------- send / edit ----------
   const handleSendOrEditMessage = () => {
     if (!socket) return;
 
-    // 🔑 Always rejoin before sending
     ensureSocketAndJoin();
 
     emitStopTyping();
@@ -611,7 +650,6 @@ const ChatScreen = () => {
   const sendVoiceNote = async () => {
     if (!previewUri || !socket) return;
 
-    // 🔑 Always rejoin before sending
     ensureSocketAndJoin();
 
     const msgUuid = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -662,7 +700,6 @@ const ChatScreen = () => {
     });
     if (result.canceled || !result.assets?.[0]) return;
 
-    // 🔑 Always rejoin before sending
     ensureSocketAndJoin();
 
     const { uri, base64 } = result.assets[0];
@@ -997,20 +1034,14 @@ const ChatScreen = () => {
           </View>
         </TouchableOpacity>
         <TouchableOpacity
+          style={[styles.headerIconBtn, { marginRight: 6 }]}
+          onPress={() => handleInitiateCall("video")}
+        >
+          <Video size={22} color="#1E293B" />
+        </TouchableOpacity>
+        <TouchableOpacity
           style={styles.headerIconBtn}
-          onPress={() =>
-            router.push({
-              pathname: "/call/audio-call",
-              params: {
-                roomId: uuid,
-                callerId: senderId,
-                receiverId,
-                receiverName,
-                receiverProfilePicture: receiverProfilePicture || "",
-                isCaller: "true",
-              },
-            })
-          }
+          onPress={() => handleInitiateCall("audio")}
         >
           <Phone size={22} color="#1E293B" />
         </TouchableOpacity>
@@ -1035,7 +1066,7 @@ const ChatScreen = () => {
         <View
           style={[
             styles.bottomWrapper,
-            { paddingBottom: Math.max(insets.bottom, 10) },
+            { paddingBottom: Math.max(insets.bottom, 16) },
           ]}
         >
           {showOptions && (
@@ -1111,6 +1142,7 @@ const ChatScreen = () => {
                 <TextInput
                   style={styles.mainInput}
                   placeholder="Type something..."
+                  placeholderTextColor={GRAY}
                   value={editingMessageId ? editText : inputText}
                   onChangeText={handleInputChange}
                   multiline
@@ -1168,6 +1200,60 @@ const ChatScreen = () => {
           </View>
         </Pressable>
       </Modal>
+
+      {/* Beta Call Warning Bottom Modal */}
+      <Modal
+        visible={showBetaModal}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setShowBetaModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.bottomModalContainer}>
+            <View style={styles.modalIndicator} />
+            <View style={styles.warningIconCircle}>
+                <AlertTriangle size={32} color="#D97706" />
+              </View>
+            <View style={styles.modalHeaderRow}>
+         
+              <AppText type="bold" style={styles.modalTitle}>
+                Calls are in Beta
+              </AppText>
+            </View>
+
+            <AppText style={styles.modalDescription}>
+              Voice and video calling features are currently in beta testing.
+              You may experience connection drops or other occasional issues
+              while calling{" "}
+              <AppText type="bold" style={{ color: "#0F172A" }}>
+                {receiverName || "this user"}
+              </AppText>
+              .
+            </AppText>
+
+            <TouchableOpacity
+              style={styles.continueButton}
+              onPress={executeCall}
+              activeOpacity={0.8}
+            >
+              <Phone size={18} color="#0F172A" style={{ marginRight: 8 }} />
+              <AppText type="bold" style={styles.continueButtonText}>
+                Proceed to Call
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={() => setShowBetaModal(false)}
+              activeOpacity={0.8}
+            >
+              <AppText type="bold" style={styles.cancelButtonText}>
+                Cancel
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -1210,7 +1296,11 @@ const styles = StyleSheet.create({
   nameContainer: { marginLeft: 10 },
   receiverName: { fontSize: 16, color: "#1E293B" },
   onlineSub: { fontSize: 11 },
-  messagesList: { paddingHorizontal: 16, paddingVertical: 20 },
+  messagesList: {
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    paddingBottom: 100,
+  },
   daySeparatorRow: {
     alignItems: "center",
     marginVertical: 14,
@@ -1235,7 +1325,7 @@ const styles = StyleSheet.create({
   theirBubble: { backgroundColor: "#FFF", borderBottomLeftRadius: 4 },
   imageBubble: { padding: 4 },
   messageText: { fontSize: 15, lineHeight: 22 },
-  myText: { color: "#FFF" },
+  myText: { color: "#1E293B" },
   theirText: { color: "#1E293B" },
   bubbleFooter: {
     flexDirection: "row",
@@ -1303,6 +1393,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     fontSize: 15,
+    color: "#1E293B",
   },
   sendFab: {
     width: 40,
@@ -1425,6 +1516,82 @@ const styles = StyleSheet.create({
     height: 7,
     borderRadius: 3.5,
     backgroundColor: "#94A3B8",
+  },
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.6)",
+    justifyContent: "flex-end",
+  },
+  bottomModalContainer: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 12,
+    paddingBottom: 40,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  modalIndicator: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#E2E8F0",
+    marginBottom: 20,
+  },
+  modalHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  warningIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: "#FEF9C3",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  modalTitle: {
+    fontSize: 20,
+    color: "#0F172A",
+  },
+  modalDescription: {
+    fontSize: 14,
+    color: "#64748B",
+    textAlign: "center",
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  continueButton: {
+    width: "100%",
+    backgroundColor: PRIMARY_YELLOW,
+    paddingVertical: 16,
+    borderRadius: 12,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  continueButtonText: {
+    fontSize: 16,
+    color: "#0F172A",
+  },
+  cancelButton: {
+    width: "100%",
+    paddingVertical: 12,
+    alignItems: "center",
+    marginBottom: 32
+  },
+  cancelButtonText: {
+    fontSize: 15,
+    color: "#64748B",
   },
 });
 
