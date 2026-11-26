@@ -28,13 +28,24 @@ import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { fetchUserById } from "@/src/redux/slices/userSlice";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const { width } = Dimensions.get("window");
 
-const PRIMARY_GOLD = "#EAB308";
-const PRIMARY_GOLD_DARK = "#CA8A04";
-const SLATE_BG = "#F1F5F9";
+const buildPalette = (c: ThemeColors) => ({
+  PRIMARY_GOLD: c.primary,
+  PRIMARY_GOLD_DARK: c.primary,
+  SLATE_BG: c.background,
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const UserProfilePage = () => {
+  const { PRIMARY_GOLD } = usePalette();
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -109,13 +120,13 @@ const UserProfilePage = () => {
             onPress={() => router.back()}
             style={styles.headerBtn}
           >
-            <ChevronLeft size={24} color="#1E293B" />
+            <ChevronLeft size={24} color={tc.text} />
           </TouchableOpacity>
           <AppText type="bold" style={styles.headerTitle}>
             Profile Details
           </AppText>
           {/* <TouchableOpacity style={styles.headerBtn}>
-            <Share2 size={20} color="#1E293B" />
+            <Share2 size={20} color={tc.text} />
           </TouchableOpacity> */}
         </View>
 
@@ -140,7 +151,7 @@ const UserProfilePage = () => {
               </View>
               {profileData.isVerified && (
                 <View style={styles.verifiedBadge}>
-                  <CheckCircle2 size={18} color="#FFF" fill="#10B981" />
+                  <CheckCircle2 size={18} color="#FFF" fill={tc.success} />
                 </View>
               )}
             </View>
@@ -228,7 +239,7 @@ const UserProfilePage = () => {
           {/* System Footer */}
           <View style={styles.systemFooter}>
             <View style={styles.idBadge}>
-              <Info size={12} color="#94A3B8" />
+              <Info size={12} color={tc.placeholder} />
               <AppText style={styles.idLabel}>ID: {profileData._id}</AppText>
             </View>
           </View>
@@ -238,28 +249,34 @@ const UserProfilePage = () => {
   );
 };
 
-const DetailItem = ({ icon, label, value, isVerified, isLast }: any) => (
+const DetailItem = ({ icon, label, value, isVerified, isLast }: any) => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+  return (
   <View style={[styles.detailItem, isLast && { borderBottomWidth: 0 }]}>
     <View style={styles.detailIconContainer}>{icon}</View>
     <View style={styles.detailTextContent}>
       <AppText style={styles.detailLabel}>{label}</AppText>
       <AppText
         type="medium"
-        style={[styles.detailValue, isVerified && { color: "#10B981" }]}
+        style={[styles.detailValue, isVerified && { color: tc.success }]}
       >
         {value}
       </AppText>
     </View>
   </View>
 );
+};
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+const useStyles = makeThemedStyles((c) => {
+  const { PRIMARY_GOLD, PRIMARY_GOLD_DARK, SLATE_BG } = buildPalette(c);
+  return {
+  container: { flex: 1, backgroundColor: c.background },
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
   },
   header: {
     flexDirection: "row",
@@ -270,7 +287,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 14,
-    color: "#64748B",
+    color: c.textMuted,
     textTransform: "uppercase",
     letterSpacing: 1.5,
   },
@@ -278,11 +295,11 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: c.card,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: c.border,
   },
   heroSection: { alignItems: "center", paddingTop: 20, paddingHorizontal: 20 },
   avatarWrapper: { marginBottom: 20 },
@@ -290,7 +307,7 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 40,
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     shadowColor: "#000",
     shadowOpacity: 0.08,
     shadowRadius: 15,
@@ -311,16 +328,16 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: -5,
     right: -5,
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     borderRadius: 20,
     padding: 2,
   },
   nameHeader: { alignItems: "center", marginBottom: 5 },
-  userName: { fontSize: 26, color: "#0F172A", letterSpacing: -0.8 },
+  userName: { fontSize: 26, color: c.text, letterSpacing: -0.8 },
   statusPill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: c.successSoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -330,23 +347,23 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#22C55E",
+    backgroundColor: c.success,
     marginRight: 6,
   },
-  statusText: { fontSize: 11, color: "#166534", fontWeight: "700" },
+  statusText: { fontSize: 11, color: c.success, fontWeight: "700" },
   roleTag: {
     marginTop: 10,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: c.card,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: c.border,
   },
-  roleTagText: { fontSize: 13, color: "#64748B", fontWeight: "600" },
+  roleTagText: { fontSize: 13, color: c.textMuted, fontWeight: "600" },
   userBio: {
     fontSize: 15,
-    color: "#475569",
+    color: c.textSecondary,
     textAlign: "center",
     marginTop: 15,
     paddingHorizontal: 25,
@@ -365,21 +382,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#1E293B",
+    backgroundColor: c.text,
     paddingVertical: 16,
     borderRadius: 18,
     gap: 10,
   },
-  msgBtnText: { color: "#FFF", fontSize: 15 },
+  msgBtnText: { color: c.background, fontSize: 15 },
 
   detailsCard: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     marginHorizontal: 20,
     borderRadius: 28,
     padding: 20,
     marginTop: 35,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: c.border,
     shadowColor: "#000",
     shadowOpacity: 0.02,
     shadowRadius: 10,
@@ -390,13 +407,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#F8FAFC",
+    borderBottomColor: c.card,
   },
   detailIconContainer: {
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: c.primarySoft,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 16,
@@ -404,14 +421,14 @@ const styles = StyleSheet.create({
   detailTextContent: { flex: 1 },
   detailLabel: {
     fontSize: 11,
-    color: "#94A3B8",
+    color: c.placeholder,
     textTransform: "uppercase",
     fontWeight: "700",
     letterSpacing: 0.5,
   },
   detailValue: {
     fontSize: 15,
-    color: "#1E293B",
+    color: c.text,
     marginTop: 2,
     fontWeight: "500",
   },
@@ -420,13 +437,14 @@ const styles = StyleSheet.create({
   idBadge: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: c.card,
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 8,
     gap: 6,
   },
-  idLabel: { fontSize: 11, color: "#94A3B8", fontWeight: "600" },
+  idLabel: { fontSize: 11, color: c.placeholder, fontWeight: "600" },
+};
 });
 
 export default UserProfilePage;

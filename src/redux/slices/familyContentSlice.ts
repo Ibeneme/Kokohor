@@ -28,13 +28,19 @@ export interface FamilyContent {
     };
     likes: string[];
     comments: Comment[];
+    // Mirrors the server's FamilyContent.metadata bag (all optional).
     metadata?: {
-        role?: string;
-        dateOccurred?: string;
-        lessonLevel?: string;
-        parentMemberId?: string;
-        visibility?: "private" | "family" | "public";
+        visibility?: "private" | "family" | "personal" | "public";
+        eventDate?: string;
+        place?: string;
+        deadline?: string;
+        resolutionStatus?: string;
+        taskStatus?: string;
+        [key: string]: any;
     };
+    videoUrl?: string;
+    isOwner?: boolean;
+    isNew?: boolean;
     creator: {
         _id: string;
         firstName: string;
@@ -46,12 +52,15 @@ export interface FamilyContent {
 
 interface FamilyContentState {
     contents: FamilyContent[];
+    /** "familyId:type" the `contents` list was last loaded for. */
+    loadedKey: string | null;
     loading: boolean;
     error: string | null;
 }
 
 const initialState: FamilyContentState = {
     contents: [],
+    loadedKey: null,
     loading: false,
     error: null,
 };
@@ -65,73 +74,69 @@ export const fetchFamilyContent = createAsyncThunk(
             const res = await axiosInstance.get(`/family-content/family/${familyId}/${type}`);
             return res.data.contents;
         } catch (error: any) {
-            return rejectWithValue(error.response?.data?.message || "Failed to load content");
+            return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to load content");
         }
     }
 );
+
+// Builds the multipart body shared by create/update. `images` entries are
+// `{ uri, isRemote? }` — only local (newly picked) images are uploaded;
+// remote ones are already on the server.
+function buildContentFormData(payload: Record<string, any>) {
+    const formData = new FormData();
+    Object.keys(payload).forEach((key) => {
+        const value = payload[key];
+        if (key === "images") {
+            (value || []).forEach((img: any) => {
+                if (!img || img.isRemote || !img.uri) return;
+                const uriParts = String(img.uri).split("/");
+                const fileName = uriParts[uriParts.length - 1] || `image-${Date.now()}.jpg`;
+                const ext = (fileName.split(".").pop() || "jpg").toLowerCase();
+                formData.append("images", {
+                    uri: img.uri,
+                    name: fileName.includes(".") ? fileName : `${fileName}.jpg`,
+                    type: img.mimeType || `image/${ext === "jpg" ? "jpeg" : ext}`,
+                } as any);
+            });
+        } else if (key === "metadata" || key === "existingImages") {
+            formData.append(key, JSON.stringify(value ?? (key === "metadata" ? {} : [])));
+        } else if (value !== undefined && value !== null) {
+            formData.append(key, String(value));
+        }
+    });
+    return formData;
+}
 
 export const createFamilyContent = createAsyncThunk(
     "familyContent/create",
     async (payload: any, { rejectWithValue }) => {
         try {
-            const formData = new FormData();
-
-            Object.keys(payload).forEach((key) => {
-                if (key === "images" && payload.images) {
-                    payload.images.forEach((img: any, idx: number) => {
-                        if (!img.isRemote) {
-                            // only send new images
-                            const uriParts = img.uri.split("/");
-                            const fileName = uriParts[uriParts.length - 1];
-                            const fileType = fileName.split(".").pop();
-
-                            formData.append("images", {
-                                uri: img.uri,
-                                name: fileName,
-                                type: `image/${fileType || "jpg"}`,
-                            } as any);
-                        }
-                    });
-                } else if (key === "metadata") {
-                    formData.append("metadata", JSON.stringify(payload.metadata));
-                } else if (payload[key] !== undefined) {
-                    formData.append(key, payload[key]);
-                }
-            });
-
-            const res = await axiosInstance.post("/family-content", formData, {
+            const res = await axiosInstance.post("/family-content", buildContentFormData(payload), {
                 headers: { "Content-Type": "multipart/form-data" },
             });
-
             return res.data.content;
         } catch (error: any) {
             return rejectWithValue(
-                error.response?.data?.message || "Failed to create content"
+                error?.data?.message || error.response?.data?.message || "Failed to create content"
             );
         }
     }
 );
 
+/**
+ * `existingImages` (optional): URLs of already-uploaded images to keep —
+ * anything not listed is removed server-side. Omit it to leave images as-is.
+ */
 export const updateFamilyContent = createAsyncThunk(
     "familyContent/update",
     async ({ id, ...payload }: any, { rejectWithValue }) => {
         try {
-            const formData = new FormData();
-            Object.keys(payload).forEach(key => {
-                if (key === 'images' && payload.images) {
-                    payload.images.forEach((img: any) => formData.append("images", img));
-                } else if (key === 'metadata') {
-                    formData.append("metadata", JSON.stringify(payload.metadata));
-                } else if (payload[key] !== undefined) {
-                    formData.append(key, payload[key]);
-                }
-            });
-            const res = await axiosInstance.put(`/family-content/${id}`, formData, {
+            const res = await axiosInstance.put(`/family-content/${id}`, buildContentFormData(payload), {
                 headers: { "Content-Type": "multipart/form-data" },
             });
             return res.data.content;
         } catch (error: any) {
-            return rejectWithValue(error.response?.data?.message || "Failed to update content");
+            return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to update content");
         }
     }
 );
@@ -143,7 +148,7 @@ export const deleteFamilyContent = createAsyncThunk(
             await axiosInstance.delete(`/family-content/${id}`);
             return id;
         } catch (error: any) {
-            return rejectWithValue(error.response?.data?.message || "Failed to delete content");
+            return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to delete content");
         }
     }
 );
@@ -155,7 +160,7 @@ export const likeFamilyContent = createAsyncThunk(
             const res = await axiosInstance.post(`/family-content/content-content/${id}/like`);
             return { id, likes: res.data.likes };
         } catch (error: any) {
-            return rejectWithValue(error.response?.data?.message || "Action failed");
+            return rejectWithValue(error?.data?.message || error.response?.data?.message || "Action failed");
         }
     }
 );
@@ -167,7 +172,7 @@ export const addFamilyContentComment = createAsyncThunk(
             const res = await axiosInstance.post(`/family-content/content-content/${id}/comment`, { text });
             return { id, comment: res.data.comment };
         } catch (error: any) {
-            return rejectWithValue(error.response?.data?.message || "Failed to add comment");
+            return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to add comment");
         }
     }
 );
@@ -192,24 +197,30 @@ const familyContentSlice = createSlice({
     },
     extraReducers: (builder) => {
         builder
-            .addCase(fetchFamilyContent.pending, (state) => {
+            .addCase(fetchFamilyContent.pending, (state, action) => {
                 state.loading = true;
                 state.error = null;
+                const key = `${action.meta.arg.familyId}:${action.meta.arg.type}`;
+                // Switching to another module: drop the previous module's list
+                // so it never flashes under the wrong title.
+                if (state.loadedKey !== key) state.contents = [];
             })
             .addCase(fetchFamilyContent.fulfilled, (state, action) => {
                 state.loading = false;
-                state.contents = action.payload;
+                state.contents = action.payload || [];
+                state.loadedKey = `${action.meta.arg.familyId}:${action.meta.arg.type}`;
             })
             .addCase(fetchFamilyContent.rejected, (state, action) => {
                 state.loading = false;
                 state.error = action.payload as string;
             })
             .addCase(createFamilyContent.fulfilled, (state, action) => {
-                state.contents.unshift(action.payload);
+                if (action.payload) state.contents.unshift(action.payload);
             })
             .addCase(updateFamilyContent.fulfilled, (state, action) => {
+                if (!action.payload) return;
                 const index = state.contents.findIndex((c) => c._id === action.payload._id);
-                if (index !== -1) state.contents[index] = action.payload;
+                if (index !== -1) state.contents[index] = { ...state.contents[index], ...action.payload };
             })
             .addCase(deleteFamilyContent.fulfilled, (state, action) => {
                 state.contents = state.contents.filter((c) => c._id !== action.payload);

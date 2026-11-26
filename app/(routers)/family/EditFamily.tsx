@@ -3,7 +3,6 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  TextInput,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -14,6 +13,7 @@ import {
   Image,
   ScrollView,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
@@ -26,6 +26,7 @@ import {
   Trash2,
   UserPlus,
   Crown,
+  Camera,
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import {
@@ -34,24 +35,39 @@ import {
   getFamilyById,
   transferOwnership,
   removeUser, // ← single remove endpoint
+  updateFamilyPhoto,
+  removeFamilyPhoto,
 } from "@/src/redux/slices/familySlice";
+import * as ImagePicker from "expo-image-picker";
+import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import { AppDispatch, RootState } from "@/src/redux/store";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const { height } = Dimensions.get("window");
 
-const COLORS = {
-  primary: "#FACC15",
-  black: "#111827",
-  background: "#F4F5F7",
-  surface: "#FFFFFF",
-  border: "#E5E7EB",
-  textGrey: "#6B7280",
-  muted: "#9CA3AF",
-  danger: "#EF4444",
-  success: "#10B981",
-};
+const buildPalette = (c: ThemeColors) => ({
+  COLORS: {
+    primary: c.primary,
+    black: c.text,
+    background: c.background,
+    surface: c.card,
+    border: c.border,
+    textGrey: c.textMuted,
+    muted: c.placeholder,
+    danger: c.danger,
+    success: c.success,
+  },
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const EditFamily = () => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const { familyId } = useLocalSearchParams<{ familyId: string }>();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -59,6 +75,8 @@ const EditFamily = () => {
   const { user } = useSelector((state: RootState) => state.user);
 
   const [familyName, setFamilyName] = useState("");
+  const [familyPhoto, setFamilyPhoto] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [originalName, setOriginalName] = useState("");
   const [isOwner, setIsOwner] = useState(false);
   const [memberCount, setMemberCount] = useState(0);
@@ -109,6 +127,7 @@ const EditFamily = () => {
         const family = res.family;
 
         setFamilyName(family?.familyName || "");
+        setFamilyPhoto(family?.familyPhoto || "");
         setOriginalName(family?.familyName || "");
         setIsOwner(!!res.isOwner);
         setMemberCount(family?.members?.length || 0);
@@ -122,6 +141,52 @@ const EditFamily = () => {
     };
     load();
   }, [familyId]);
+
+  const pickFamilyPhoto = async () => {
+    if (!familyId) return;
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      showToast("Allow photo access to choose a family photo");
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (res.canceled || !res.assets?.[0]) return;
+    const asset = res.assets[0];
+    const previous = familyPhoto;
+    setFamilyPhoto(asset.uri); // instant preview
+    setPhotoBusy(true);
+    try {
+      const out = await dispatch(
+        updateFamilyPhoto({ familyId, uri: asset.uri, mimeType: asset.mimeType || undefined })
+      ).unwrap();
+      setFamilyPhoto(out.familyPhoto);
+      showToast("Family photo updated");
+    } catch {
+      setFamilyPhoto(previous);
+      showToast("Couldn't update the photo. Try again.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const clearFamilyPhoto = async () => {
+    if (!familyId) return;
+    setPhotoBusy(true);
+    try {
+      await dispatch(removeFamilyPhoto(familyId)).unwrap();
+      setFamilyPhoto("");
+      showToast("Family photo removed");
+    } catch {
+      showToast("Couldn't remove the photo.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   // Members who are NOT already owners
   const transferableMembers = members.filter((m) => {
@@ -362,6 +427,55 @@ const EditFamily = () => {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
+          {/* Family photo */}
+          <View style={[styles.card, { alignItems: "center" }]}>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              disabled={!isOwner || photoBusy}
+              onPress={pickFamilyPhoto}
+            >
+              <FamilyAvatar name={familyName} photo={familyPhoto} seed={familyId} size={96} />
+              {isOwner && (
+                <View
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    bottom: 0,
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    backgroundColor: COLORS.primary,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderWidth: 2,
+                    borderColor: tc.card,
+                  }}
+                >
+                  {photoBusy ? (
+                    <ActivityIndicator size="small" color={tc.primaryText} />
+                  ) : (
+                    <Camera size={15} color={tc.primaryText} />
+                  )}
+                </View>
+              )}
+            </TouchableOpacity>
+            <AppText type="bold" style={[styles.cardTitle, { marginTop: 12 }]}>
+              Family photo
+            </AppText>
+            <AppText style={{ color: COLORS.textGrey, fontSize: 13, marginTop: 4, textAlign: "center" }}>
+              {isOwner
+                ? "Shown on your family's chat, profile and invites."
+                : "Only the family owner can change the photo."}
+            </AppText>
+            {isOwner && !!familyPhoto && !photoBusy && (
+              <TouchableOpacity onPress={clearFamilyPhoto} style={{ marginTop: 10 }}>
+                <AppText type="bold" style={{ color: COLORS.danger, fontSize: 13 }}>
+                  Remove photo
+                </AppText>
+              </TouchableOpacity>
+            )}
+          </View>
+
           {/* Edit Name */}
           {isOwner && (
             <View style={styles.card}>
@@ -409,8 +523,8 @@ const EditFamily = () => {
           {isOwner && owners.length > 0 && (
             <View style={[styles.card, { marginTop: 20 }]}>
               <View style={styles.cardHeader}>
-                <View style={[styles.iconBox, { backgroundColor: "#FEF3C7" }]}>
-                  <Crown size={20} color="#D97706" />
+                <View style={[styles.iconBox, { backgroundColor: tc.primarySoft }]}>
+                  <Crown size={20} color={tc.warning} />
                 </View>
                 <AppText type="bold" style={styles.cardTitle}>
                   Current Owners ({owners.length})
@@ -457,7 +571,7 @@ const EditFamily = () => {
                       }}
                     >
                       <View style={styles.ownerBadge}>
-                        <Crown size={14} color="#D97706" />
+                        <Crown size={14} color={tc.warning} />
                         <AppText type="bold" style={styles.ownerBadgeText}>
                           Admin
                         </AppText>
@@ -488,7 +602,7 @@ const EditFamily = () => {
           {isOwner && regularMembers.length > 0 && (
             <View style={[styles.card, { marginTop: 20 }]}>
               <View style={styles.cardHeader}>
-                <View style={[styles.iconBox, { backgroundColor: "#E0E7FF" }]}>
+                <View style={[styles.iconBox, { backgroundColor: tc.accentSoft }]}>
                   <UserPlus size={20} color="#4F46E5" />
                 </View>
                 <AppText type="bold" style={styles.cardTitle}>
@@ -545,8 +659,8 @@ const EditFamily = () => {
           {isOwner && transferableMembers.length > 0 && (
             <View style={[styles.card, { marginTop: 20 }]}>
               <View style={styles.cardHeader}>
-                <View style={[styles.iconBox, { backgroundColor: "#FEF3C7" }]}>
-                  <UserPlus size={20} color="#D97706" />
+                <View style={[styles.iconBox, { backgroundColor: tc.primarySoft }]}>
+                  <UserPlus size={20} color={tc.warning} />
                 </View>
                 <AppText type="bold" style={styles.cardTitle}>
                   Add Admin
@@ -605,7 +719,7 @@ const EditFamily = () => {
           {/* Leave / Delete */}
           <View style={[styles.card, { marginTop: 20 }]}>
             <View style={styles.cardHeader}>
-              <View style={[styles.iconBox, { backgroundColor: "#FEE2E2" }]}>
+              <View style={[styles.iconBox, { backgroundColor: tc.dangerSoft }]}>
                 {isOnlyMember ? (
                   <Trash2 size={20} color={COLORS.danger} />
                 ) : (
@@ -813,8 +927,8 @@ const EditFamily = () => {
           ]}
         >
           <View style={styles.sheetHandle} />
-          <View style={[styles.warningIcon, { backgroundColor: "#FEF3C7" }]}>
-            <Crown size={32} color="#D97706" />
+          <View style={[styles.warningIcon, { backgroundColor: tc.primarySoft }]}>
+            <Crown size={32} color={tc.warning} />
           </View>
           <AppText type="bold" style={styles.sheetTitle}>
             Make this member an owner?
@@ -880,7 +994,9 @@ const EditFamily = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { COLORS } = buildPalette(c);
+  return {
   container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: "row",
@@ -912,7 +1028,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#FEF9C3",
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -967,7 +1083,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#FEF9C3",
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -978,23 +1094,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FEF9C3",
+    backgroundColor: c.primarySoft,
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderRadius: 10,
-    alignItems:'center'
   },
   giveOwnerText: { fontSize: 13, color: COLORS.black },
   ownerBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: c.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
   },
-  ownerBadgeText: { fontSize: 12, color: "#D97706" },
+  ownerBadgeText: { fontSize: 12, color: c.warning },
 
   modalOverlay: { ...StyleSheet.absoluteFillObject },
   backdrop: {
@@ -1018,14 +1133,14 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: c.surfaceAlt,
     marginBottom: 24,
   },
   warningIcon: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FEE2E2",
+    backgroundColor: c.dangerSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 18,
@@ -1066,7 +1181,7 @@ const styles = StyleSheet.create({
   toast: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 100,
@@ -1077,13 +1192,13 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 10,
     borderWidth: 1,
-    borderColor: "#F0F0F0",
+    borderColor: c.border,
   },
   toastIcon: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "#ECFDF5",
+    backgroundColor: c.successSoft,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1100,13 +1215,13 @@ const styles = StyleSheet.create({
   },
   modalCard: {
     width: "85%",
-    backgroundColor: "#fff",
+    backgroundColor: c.modalBackground,
     padding: 20,
     borderRadius: 20,
     alignItems: "center",
   },
   confirmDangerBtn: {
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
     width: "100%",
     paddingVertical: 14,
     borderRadius: 12,
@@ -1114,16 +1229,17 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   removeBtn: {
-    backgroundColor: "#FEE2E2",
+    backgroundColor: c.dangerSoft,
     paddingHorizontal: 16,
     paddingVertical: 16,
     borderRadius: 10,
     alignItems:'center'
   },
   removeBtnText: {
-    color: "#EF4444",
+    color: c.danger,
     fontSize: 12,
   },
+};
 });
 
 export default EditFamily;

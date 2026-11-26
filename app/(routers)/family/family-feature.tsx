@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import {
   View,
   ScrollView,
@@ -15,44 +15,89 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
-  fetchFamilyFeatures,
-  createFeature,
-  deleteFeature,
-  FeatureType,
-} from "@/src/redux/slices/featureSlice";
+  fetchFamilyFeed,
+  createContent,
+  deleteContent,
+  ContentType,
+  FeedContent,
+} from "@/src/redux/slices/feedSlice";
+import { useFeedSocket } from "@/src/hooks/useFeedSocket";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 
 const { width } = Dimensions.get("window");
 const ITEM_WIDTH = width - 40;
 
+// This screen's route param keeps the legacy plural spelling
+// ("news" | "tasks" | "suggestions" | "polls"); the unified feed's
+// `ContentType` enum uses the singular form for all but "news".
+type LegacyFeatureType = "news" | "tasks" | "suggestions" | "polls";
+
+const TYPE_MAP: Record<LegacyFeatureType, ContentType> = {
+  news: "news",
+  tasks: "task",
+  suggestions: "suggestion",
+  polls: "poll",
+};
+
 const FamilyFeaturePage = () => {
   const { familyId, type, isOwner } = useLocalSearchParams() as {
     familyId: string;
-    type: FeatureType;
+    type: LegacyFeatureType;
     isOwner: string;
   };
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
-  const featuresState = useSelector((state: RootState) => state.features);
+  const { colors, typeStyle } = useTheme();
+  const { byId, familyIds, loading } = useSelector(
+    (state: RootState) => state.feed
+  );
+
+  const contentType = TYPE_MAP[type];
 
   const [newItemTitle, setNewItemTitle] = useState("");
   const [newItemContent, setNewItemContent] = useState("");
 
-  const featureList = featuresState[type];
+  const featureList = useMemo(() => {
+    const ids = (familyId && familyIds[familyId]) || [];
+    return ids
+      .map((id) => byId[id])
+      .filter((c): c is FeedContent => !!c && c.type === contentType)
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  }, [byId, familyIds, familyId, contentType]);
+
+  useFeedSocket({ familyIds: familyId ? [familyId] : [] });
 
   useEffect(() => {
-    if (!familyId || !type) return;
-    dispatch(fetchFamilyFeatures(familyId));
-  }, [dispatch, familyId, type]);
+    if (!familyId || !contentType) return;
+    dispatch(fetchFamilyFeed({ familyId, type: contentType }));
+  }, [dispatch, familyId, contentType]);
 
   const handleCreate = async () => {
     if (!newItemTitle) return Alert.alert("Error", "Title is required");
-    let data: any = { title: newItemTitle };
-    if (type === "news") data.content = newItemContent;
-    if (type === "tasks") data.deadline = newItemContent;
-    if (type === "suggestions") data.text = newItemTitle;
-    if (type === "polls") data.question = newItemTitle; // For simplicity, one option by default
+    const body =
+      type === "news" ? newItemContent : type === "suggestions" ? newItemTitle : "";
+    const meta: Record<string, any> =
+      type === "tasks"
+        ? { deadline: newItemContent, status: "pending" }
+        : type === "polls"
+        ? { options: [{ text: newItemTitle, votes: [] }], status: "active" } // For simplicity, one option by default
+        : type === "suggestions"
+        ? { status: "pending" }
+        : {};
     try {
-      await dispatch(createFeature({ familyId, type, data })).unwrap();
+      await dispatch(
+        createContent({
+          type: contentType,
+          family: familyId,
+          visibility: "family",
+          title: newItemTitle,
+          body,
+          meta,
+        })
+      ).unwrap();
       setNewItemTitle("");
       setNewItemContent("");
     } catch (err) {
@@ -68,7 +113,7 @@ const FamilyFeaturePage = () => {
         style: "destructive",
         onPress: async () => {
           try {
-            await dispatch(deleteFeature({ id, type })).unwrap();
+            await dispatch(deleteContent(id)).unwrap();
           } catch (err) {
             Alert.alert("Error", "Failed to delete item");
           }
@@ -77,11 +122,11 @@ const FamilyFeaturePage = () => {
     ]);
   };
 
-  if (featuresState.loading) {
+  if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#EAB308" />
-        <AppText type="bold" style={{ marginTop: 10 }}>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <AppText type="bold" style={{ marginTop: 10, color: colors.text }}>
           Loading...
         </AppText>
       </View>
@@ -89,30 +134,32 @@ const FamilyFeaturePage = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 15 }}>
-        <AppText type="bold" style={{ fontSize: 20 }}>
+        <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
           {type.charAt(0).toUpperCase() + type.slice(1)}
         </AppText>
 
         {isOwner === "true" && (
           <View style={styles.createSection}>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
               placeholder="Title / Question"
+              placeholderTextColor={colors.placeholder}
               value={newItemTitle}
               onChangeText={setNewItemTitle}
             />
             {(type === "news" || type === "tasks") && (
               <TextInput
-                style={styles.input}
+                style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
                 placeholder={type === "news" ? "Content" : "Deadline"}
+                placeholderTextColor={colors.placeholder}
                 value={newItemContent}
                 onChangeText={setNewItemContent}
               />
             )}
-            <TouchableOpacity style={styles.createBtn} onPress={handleCreate}>
-              <AppText type="bold" style={{ color: "#FFF" }}>
+            <TouchableOpacity style={[styles.createBtn, { backgroundColor: colors.success }]} onPress={handleCreate}>
+              <AppText type="bold" style={{ color: "#FFFFFF" }}>
                 Create {type.slice(0, -1)}
               </AppText>
             </TouchableOpacity>
@@ -120,21 +167,21 @@ const FamilyFeaturePage = () => {
         )}
 
         {featureList.length === 0 ? (
-          <AppText>No {type} yet. Create one!</AppText>
+          <AppText style={{ color: colors.textMuted }}>No {type} yet. Create one!</AppText>
         ) : (
-          featureList.map((item: any) => (
-            <View key={item._id} style={styles.itemCard}>
-              <AppText type="bold">
-                {item.title || item.question || item.text}
-              </AppText>
-              {item.content && <AppText>{item.content}</AppText>}
-              {item.deadline && <AppText>Deadline: {item.deadline}</AppText>}
+          featureList.map((item) => (
+            <View key={item._id} style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <AppText type="bold" style={{ color: colors.text }}>{item.title}</AppText>
+              {item.body && <AppText style={{ color: colors.textMuted }}>{item.body}</AppText>}
+              {item.meta?.deadline && (
+                <AppText style={{ color: colors.textMuted }}>Deadline: {item.meta.deadline}</AppText>
+              )}
               {isOwner === "true" && (
                 <TouchableOpacity
-                  style={styles.deleteBtn}
+                  style={[styles.deleteBtn, { backgroundColor: colors.danger }]}
                   onPress={() => handleDelete(item._id)}
                 >
-                  <AppText type="bold" style={{ color: "#FFF" }}>
+                  <AppText type="bold" style={{ color: "#FFFFFF" }}>
                     Delete
                   </AppText>
                 </TouchableOpacity>
@@ -148,19 +195,16 @@ const FamilyFeaturePage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFF" },
+  container: { flex: 1 },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   itemCard: {
     width: ITEM_WIDTH,
-    backgroundColor: "#F9FAFB",
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
   },
   deleteBtn: {
     marginTop: 10,
-    backgroundColor: "#EF4444",
     padding: 8,
     borderRadius: 8,
     alignItems: "center",
@@ -168,13 +212,10 @@ const styles = StyleSheet.create({
   createSection: { gap: 10 },
   input: {
     borderWidth: 1,
-    borderColor: "#D1D5DB",
     borderRadius: 10,
     padding: 10,
-    backgroundColor: "#FFF",
   },
   createBtn: {
-    backgroundColor: "#10B981",
     padding: 12,
     borderRadius: 10,
     alignItems: "center",

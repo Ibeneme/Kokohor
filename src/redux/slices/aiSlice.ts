@@ -156,6 +156,11 @@ const aiSlice = createSlice({
             state.limitReached = false;
         },
 
+        // Used by SanctuaryAI when the server reports the daily limit.
+        setLimitReached: (state, action: PayloadAction<boolean>) => {
+            state.limitReached = action.payload;
+        },
+
         // ✅ IMPORTANT: manual credit sync
         setCredits: (state, action: PayloadAction<{ remaining: number; limit: number }>) => {
             console.log("🧠 setCredits CALLED:", action.payload);
@@ -266,6 +271,7 @@ export const {
     clearAiChat,
     addUserMessage,
     resetLimitReached,
+    setLimitReached,
     setCredits,
 } = aiSlice.actions;
 

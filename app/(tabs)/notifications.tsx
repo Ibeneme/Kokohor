@@ -11,9 +11,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
-  TextInput,
   Animated,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
@@ -26,6 +26,7 @@ import {
   Heart,
   Search,
   X,
+  PhoneMissed,
 } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
@@ -36,34 +37,41 @@ import {
   markAllAsRead,
 } from "@/src/redux/slices/notificationSlice";
 import { formatDistanceToNow } from "date-fns";
+import { hrefForNotification } from "@/src/utils/notificationRouting";
 
-const COLORS = {
-  primary: "#EAB308",
-  primaryMuted: "#FEF9C3",
-  black: "#111827",
-  background: "#FAFAFA",
-  surface: "#FFFFFF",
-  border: "#F3F4F6",
-  textGrey: "#6B7280",
-  muted: "#9CA3AF",
-  danger: "#EF4444",
-  dangerBg: "#FEF2F2",
-  success: "#10B981",
-  successBg: "#F0FDF4",
-  overlay: "rgba(0,0,0,0.5)",
-  unreadBg: "#FEFCE8",
-  // Pastel icon container colors matching reference style
-  blueBg: "#EFF6FF",
-  blueIcon: "#3B82F6",
-  orangeBg: "#FFF7ED",
-  orangeIcon: "#F97316",
-  purpleBg: "#F5F3FF",
-  purpleIcon: "#8B5CF6",
-  greenBg: "#F0FDF4",
-  greenIcon: "#10B981",
-  yellowBg: "#FEFCE8",
-  yellowIcon: "#CA8A04",
-};
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+const buildPalette = (c: ThemeColors) => ({
+  COLORS: {
+    primary: c.primary,
+    primaryMuted: c.primarySoft,
+    black: c.text,
+    background: c.background,
+    surface: c.card,
+    border: c.border,
+    textGrey: c.textMuted,
+    muted: c.placeholder,
+    danger: c.danger,
+    dangerBg: c.dangerSoft,
+    success: c.success,
+    successBg: c.successSoft,
+    overlay: "rgba(0,0,0,0.5)",
+    unreadBg: c.primarySoft,
+    // Pastel icon container colors matching reference style
+    blueBg: c.accentSoft,
+    blueIcon: c.accent,
+    orangeBg: c.warningSoft,
+    orangeIcon: c.warning,
+    purpleBg: "#F5F3FF",
+    purpleIcon: "#8B5CF6",
+    greenBg: c.successSoft,
+    greenIcon: c.success,
+    yellowBg: c.primarySoft,
+    yellowIcon: c.primary,
+  },
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const getTypeLabel = (type: string) => {
   const labels: Record<string, string> = {
@@ -79,11 +87,16 @@ const getTypeLabel = (type: string) => {
     REPORT_SUBMITTED: "Report",
     NEWS_UPDATE: "Family News",
     FAMILY_JOIN_REQUEST: "Join Request",
+    GROUP_CALL_MISSED: "Missed Call",
+    SAFETY_NET_RELEASED: "Safety Net",
   };
   return labels[type] || "Update";
 };
 
-const getNotificationConfig = (type: string) => {
+const getNotificationConfig = (
+  type: string,
+  COLORS: ReturnType<typeof buildPalette>["COLORS"]
+) => {
   const iconProps = { size: 18, strokeWidth: 2.2 };
   switch (type) {
     case "DONATION_CREATED":
@@ -106,6 +119,11 @@ const getNotificationConfig = (type: string) => {
       return {
         icon: <BarChart3 {...iconProps} color={COLORS.purpleIcon} />,
         bg: COLORS.purpleBg,
+      };
+    case "GROUP_CALL_MISSED":
+      return {
+        icon: <PhoneMissed {...iconProps} color={COLORS.danger} />,
+        bg: COLORS.dangerBg,
       };
     case "NEWS_UPDATE":
       return {
@@ -132,6 +150,8 @@ const ShimmerBlock = ({
   height: number;
   style?: any;
 }) => {
+  const { COLORS } = usePalette();
+
   const anim = useRef(new Animated.Value(0.3)).current;
 
   useEffect(() => {
@@ -169,7 +189,9 @@ const ShimmerBlock = ({
   );
 };
 
-const NotificationShimmer = () => (
+const NotificationShimmer = () => {
+  const styles = useStyles();
+  return (
   <View style={styles.notifCard}>
     <ShimmerBlock
       width={42}
@@ -193,19 +215,26 @@ const NotificationShimmer = () => (
     </View>
   </View>
 );
+};
 
-const ShimmerList = () => (
+const ShimmerList = () => {
+  const styles = useStyles();
+  return (
   <View style={styles.list}>
     {[1, 2, 3, 4, 5, 6].map((i) => (
       <NotificationShimmer key={i} />
     ))}
   </View>
 );
+};
 
 // ─────────────────────────────────────────────
 // Main Component
 // ─────────────────────────────────────────────
 const NotificationsPage = () => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const [searchQuery, setSearchQuery] = useState("");
@@ -235,16 +264,15 @@ const NotificationsPage = () => {
     );
   }, [notifications, searchQuery]);
 
+  // Opens the family chat focused on the item (see src/utils/notificationRouting.ts).
   const handleNotificationPress = (notification: any) => {
     if (!notification.isRead) dispatch(markAsRead(notification._id));
-    router.push({
-      pathname: "/family/[id]",
-      params: { id: notification.familyId },
-    });
+    const href = hrefForNotification(notification);
+    if (href) router.push(href as any);
   };
 
   const renderItem = ({ item }: { item: any }) => {
-    const config = getNotificationConfig(item.type);
+    const config = getNotificationConfig(item.type, COLORS);
     return (
       <TouchableOpacity
         activeOpacity={0.75}
@@ -370,7 +398,9 @@ const NotificationsPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { COLORS } = buildPalette(c);
+  return {
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -525,6 +555,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingHorizontal: 40,
   },
+};
 });
 
 export default NotificationsPage;

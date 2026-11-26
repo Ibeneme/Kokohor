@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
@@ -14,6 +13,7 @@ import {
   Dimensions,
   Linking,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -34,6 +34,9 @@ import {
   logoutUser,
 } from "@/src/redux/slices/userSlice";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const STATIC_QUESTIONS = [
@@ -43,7 +46,11 @@ const STATIC_QUESTIONS = [
   "What was your childhood nickname?",
 ];
 
-const YELLOW_BG = "#FACC15";
+const buildPalette = (c: ThemeColors) => ({
+  YELLOW_BG: c.primary,
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 const MAX_DIGITS = 6;
 const MIN_DIGITS = 6;
 
@@ -106,6 +113,9 @@ const BottomModal: React.FC<BottomModalProps> = ({
   onSecondary,
   onClose,
 }) => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
   useEffect(() => {
@@ -125,7 +135,7 @@ const BottomModal: React.FC<BottomModalProps> = ({
     }
   }, [visible, slideAnim]);
 
-  const iconColor = type === "error" ? "#EF4444" : "#6B7280";
+  const iconColor = type === "error" ? tc.danger : tc.textMuted;
   const Icon = type === "error" ? AlertCircle : CheckCircle;
 
   return (
@@ -197,6 +207,9 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   onSuccessUnlock,
   onCancel,
 }) => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { user, requiresSecurityQuestion, securityQuestionPrompt } =
@@ -343,7 +356,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
     } else if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace("/family");
+      router.replace("/(tabs)/families");
     }
   };
 
@@ -353,7 +366,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
     if (onSuccessUnlock) {
       onSuccessUnlock();
     } else {
-      router.replace("/family/safety-net-page");
+      router.replace("/(routers)/family/SafetyNetPage");
     }
   };
 
@@ -709,7 +722,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                     onPress={handleDelete}
                     activeOpacity={0.6}
                   >
-                    <Delete size={26} color="#111" />
+                    <Delete size={26} color={tc.text} />
                   </TouchableOpacity>
                 );
               }
@@ -775,7 +788,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   if (finished || !guardLoaded) {
     return (
       <SafeAreaView style={[styles.yellowScreen, { justifyContent: "center" }]}>
-        <ActivityIndicator size="large" color="#111" />
+        <ActivityIndicator size="large" color={tc.text} />
       </SafeAreaView>
     );
   }
@@ -804,7 +817,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 }
               }}
             >
-              <ChevronLeft size={28} color="#111" />
+              <ChevronLeft size={28} color={tc.text} />
             </TouchableOpacity>
 
             <AppText type="bold" style={styles.yellowTitle}>
@@ -820,7 +833,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
             <NumberPad dark />
 
             {loading && (
-              <ActivityIndicator color="#111" style={{ marginTop: 20 }} />
+              <ActivityIndicator color={tc.text} style={{ marginTop: 20 }} />
             )}
 
             {currentResetVal.length === MAX_DIGITS && !loading && (
@@ -862,7 +875,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 }
               }}
             >
-              <ChevronLeft size={28} color="#111" />
+              <ChevronLeft size={28} color={tc.text} />
             </TouchableOpacity>
 
             <AppText type="bold" style={styles.yellowTitle}>
@@ -916,12 +929,12 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                   style={styles.whiteBackBtn}
                   onPress={() => setSetupStep(2)}
                 >
-                  <ChevronLeft size={24} color="#111827" />
+                  <ChevronLeft size={24} color={tc.text} />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.iconContainer}>
-                <Lock size={28} color="#10B981" />
+                <Lock size={28} color={tc.success} />
               </View>
 
               <View style={styles.formContainer}>
@@ -964,7 +977,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                     value={backupAnswer}
                     onChangeText={setBackupAnswer}
                     placeholder="e.g. New York"
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor={tc.placeholder}
                     autoCapitalize="words"
                   />
 
@@ -973,7 +986,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                       style={styles.secondaryButton}
                       onPress={() => setSetupStep(2)}
                     >
-                      <ChevronLeft size={18} color="#374151" />
+                      <ChevronLeft size={18} color={tc.textSecondary} />
                       <AppText type="bold" style={styles.secondaryButtonText}>
                         Back
                       </AppText>
@@ -1016,11 +1029,11 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
         <SafeAreaView style={styles.yellowScreen}>
           <View style={styles.yellowContent}>
             <TouchableOpacity style={styles.backBtn} onPress={handleBackPress}>
-              <ChevronLeft size={28} color="#111" />
+              <ChevronLeft size={28} color={tc.text} />
             </TouchableOpacity>
 
             <View style={styles.lockIconWrap}>
-              <Lock size={34} color="#111" />
+              <Lock size={34} color={tc.text} />
             </View>
             <AppText type="bold" style={styles.yellowTitle}>
               Access Locked
@@ -1062,11 +1075,11 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 }
               }}
             >
-              <ChevronLeft size={28} color="#111" />
+              <ChevronLeft size={28} color={tc.text} />
             </TouchableOpacity>
 
             <View style={styles.lockIconWrap}>
-              <Mail size={34} color="#111" />
+              <Mail size={34} color={tc.text} />
             </View>
             <AppText type="bold" style={styles.yellowTitle}>
               Contact Support
@@ -1118,7 +1131,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               }
             }}
           >
-            <ChevronLeft size={28} color="#111" />
+            <ChevronLeft size={28} color={tc.text} />
           </TouchableOpacity>
 
           <AppText type="bold" style={styles.yellowTitle}>
@@ -1135,7 +1148,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               <PasscodeDots length={enteredPasscode.length} dark />
               <NumberPad dark />
               {loading && (
-                <ActivityIndicator color="#111" style={{ marginTop: 20 }} />
+                <ActivityIndicator color={tc.text} style={{ marginTop: 20 }} />
               )}
 
               <TouchableOpacity
@@ -1162,11 +1175,11 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               </AppText>
 
               <TextInput
-                style={[styles.input, { backgroundColor: "#FFF" }]}
+                style={[styles.input, { backgroundColor: tc.card }]}
                 value={recoveryAnswer}
                 onChangeText={setRecoveryAnswer}
                 placeholder="Enter your security answer"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={tc.placeholder}
                 autoCapitalize="words"
                 autoCorrect={false}
               />
@@ -1214,14 +1227,16 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { YELLOW_BG } = buildPalette(c);
+  return {
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "flex-end",
   },
   modalSheet: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.modalBackground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -1232,7 +1247,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#D1D5DB",
+    backgroundColor: c.skeleton,
     alignSelf: "center",
     marginBottom: 20,
   },
@@ -1242,26 +1257,26 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 20,
-    color: "#111827",
+    color: c.text,
     textAlign: "center",
     marginBottom: 8,
   },
   modalMessage: {
     fontSize: 15,
-    color: "#6B7280",
+    color: c.textMuted,
     textAlign: "center",
     lineHeight: 22,
     marginBottom: 24,
   },
   modalPrimaryBtn: {
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
     height: 50,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   modalPrimaryBtnError: {
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
   },
   modalPrimaryBtnText: {
     color: "#FFF",
@@ -1274,7 +1289,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   modalSecondaryBtnText: {
-    color: "#6B7280",
+    color: c.textMuted,
     fontSize: 15,
   },
   yellowScreen: {
@@ -1296,19 +1311,19 @@ const styles = StyleSheet.create({
   },
   yellowTitle: {
     fontSize: 22,
-    color: "#111",
+    color: c.text,
     textAlign: "center",
     marginBottom: 8,
   },
   yellowSubtitle: {
     fontSize: 14,
-    color: "#333",
+    color: c.text,
     textAlign: "center",
     marginBottom: 32,
   },
   yellowPrimaryBtn: {
     marginTop: 28,
-    backgroundColor: "#111",
+    backgroundColor: c.text,
     width: "100%",
     height: 50,
     borderRadius: 14,
@@ -1316,7 +1331,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   yellowPrimaryBtnText: {
-    color: "#FFF",
+    color: c.background,
     fontSize: 16,
   },
   linkBtn: {
@@ -1327,7 +1342,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 14,
-    color: "#111",
+    color: c.text,
     textDecorationLine: "underline",
   },
   lockIconWrap: {
@@ -1341,27 +1356,27 @@ const styles = StyleSheet.create({
   },
   countdownText: {
     fontSize: 38,
-    color: "#111",
+    color: c.text,
     textAlign: "center",
     marginBottom: 20,
     letterSpacing: 1,
   },
   helperText: {
     fontSize: 12,
-    color: "#333",
+    color: c.text,
     textAlign: "center",
     lineHeight: 18,
     maxWidth: 320,
   },
   supportEmailText: {
     fontSize: 15,
-    color: "#111",
+    color: c.text,
     textAlign: "center",
     marginTop: -12,
   },
   attemptsText: {
     fontSize: 12,
-    color: "#333",
+    color: c.text,
     marginTop: 10,
     textAlign: "center",
   },
@@ -1376,19 +1391,19 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: "#9CA3AF",
+    borderColor: c.border,
     backgroundColor: "transparent",
   },
   dotFilled: {
-    backgroundColor: "#111827",
-    borderColor: "#111827",
+    backgroundColor: c.text,
+    borderColor: c.text,
   },
   dotDark: {
-    borderColor: "#111",
+    borderColor: c.text,
   },
   dotFilledDark: {
-    backgroundColor: "#111",
-    borderColor: "#111",
+    backgroundColor: c.text,
+    borderColor: c.text,
   },
   padContainer: {
     width: "100%",
@@ -1417,14 +1432,14 @@ const styles = StyleSheet.create({
   },
   padKeyText: {
     fontSize: 28,
-    color: "#111",
+    color: c.text,
   },
   padKeyTextDark: {
-    color: "#111",
+    color: c.text,
   },
   container: {
     flex: 1,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -1441,13 +1456,13 @@ const styles = StyleSheet.create({
   whiteBackBtn: {
     padding: 8,
     borderRadius: 10,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
   },
   iconContainer: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#D1FAE5",
+    backgroundColor: c.successSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
@@ -1458,66 +1473,66 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 22,
-    color: "#111827",
+    color: c.text,
     textAlign: "center",
     marginBottom: 6,
   },
   subtitle: {
     fontSize: 14,
-    color: "#6B7280",
+    color: c.textMuted,
     textAlign: "center",
     marginBottom: 20,
     lineHeight: 20,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
   },
   label: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#374151",
+    color: c.textSecondary,
     marginBottom: 8,
     marginTop: 12,
   },
   input: {
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
     fontSize: 16,
-    color: "#111827",
+    color: c.text,
   },
   questionSelectorBox: {
     gap: 8,
   },
   questionOption: {
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
     paddingVertical: 12,
     paddingHorizontal: 14,
     borderRadius: 10,
   },
   selectedQuestionOption: {
-    borderColor: "#10B981",
-    backgroundColor: "#ECFDF5",
+    borderColor: c.success,
+    backgroundColor: c.successSoft,
   },
   questionText: {
     fontSize: 13,
-    color: "#4B5563",
+    color: c.textSecondary,
   },
   selectedQuestionText: {
-    color: "#065F46",
+    color: c.success,
     fontWeight: "600",
   },
   primaryButton: {
-    backgroundColor: "#10B981",
+    backgroundColor: c.success,
     width: "100%",
     height: 50,
     borderRadius: 12,
@@ -1527,7 +1542,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   buttonDisabled: {
-    backgroundColor: "#A7F3D0",
+    backgroundColor: c.successSoft,
   },
   buttonText: {
     color: "#FFFFFF",
@@ -1541,12 +1556,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#FFFFFF",
+    borderColor: c.border,
+    backgroundColor: c.card,
     marginTop: 20,
   },
   secondaryButtonText: {
-    color: "#374151",
+    color: c.textSecondary,
     fontSize: 15,
     marginLeft: 2,
   },
@@ -1557,6 +1572,7 @@ const styles = StyleSheet.create({
   flexButton: {
     flex: 1,
   },
+};
 });
 
 export default SecurityPasscodeScreen;

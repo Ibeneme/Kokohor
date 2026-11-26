@@ -1,0 +1,104 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useColorScheme as useSystemColorScheme } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { THEMES, ThemeColors, ThemeMode, ThemeName } from "@/src/theme/tokens";
+import { fontFamily, typeStyle } from "@/src/theme/typography";
+
+const STORAGE_KEY = "kokohor_theme_preference";
+const VALID_MODES: ThemeMode[] = ["light", "dim", "dark", "system"];
+
+type ThemeContextValue = {
+  /** The user's stored preference: "light" | "dim" | "dark" | "system". */
+  mode: ThemeMode;
+  /** The concrete theme being applied once "system" is resolved. */
+  themeName: ThemeName;
+  /** Light vs dark family — "dim" resolves to "dark". */
+  resolvedScheme: "light" | "dark";
+  isDark: boolean;
+  colors: ThemeColors;
+  fontFamily: typeof fontFamily;
+  typeStyle: typeof typeStyle;
+  setMode: (mode: ThemeMode) => void;
+  /** Cycles light -> dim -> dark -> system -> light. */
+  toggleMode: () => void;
+  isLoaded: boolean;
+};
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const systemScheme = useSystemColorScheme();
+  const [mode, setModeState] = useState<ThemeMode>("system");
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const stored = await AsyncStorage.getItem(STORAGE_KEY);
+        // "darkBlue" was removed — anyone who picked it lands on Dark.
+        const migrated = stored === "darkBlue" ? "dark" : stored;
+        if (!cancelled && migrated && VALID_MODES.includes(migrated as ThemeMode)) {
+          setModeState(migrated as ThemeMode);
+        }
+      } catch (err) {
+        console.warn("ThemeProvider: failed to read stored preference", err);
+      } finally {
+        if (!cancelled) setIsLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const setMode = useCallback((next: ThemeMode) => {
+    setModeState(next);
+    AsyncStorage.setItem(STORAGE_KEY, next).catch((err) =>
+      console.warn("ThemeProvider: failed to persist preference", err)
+    );
+  }, []);
+
+  const toggleMode = useCallback(() => {
+    const idx = VALID_MODES.indexOf(mode);
+    setMode(VALID_MODES[(idx + 1) % VALID_MODES.length]);
+  }, [mode, setMode]);
+
+  const themeName: ThemeName =
+    mode === "system" ? (systemScheme === "dark" ? "dark" : "light") : mode;
+  const resolvedScheme: "light" | "dark" = themeName === "light" ? "light" : "dark";
+  const colors = THEMES[themeName];
+
+  const value = useMemo<ThemeContextValue>(
+    () => ({
+      mode,
+      themeName,
+      resolvedScheme,
+      isDark: resolvedScheme === "dark",
+      colors,
+      fontFamily,
+      typeStyle,
+      setMode,
+      toggleMode,
+      isLoaded,
+    }),
+    [mode, themeName, resolvedScheme, colors, setMode, toggleMode, isLoaded]
+  );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme(): ThemeContextValue {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) {
+    throw new Error("useTheme must be used within a ThemeProvider");
+  }
+  return ctx;
+}

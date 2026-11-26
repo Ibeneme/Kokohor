@@ -18,21 +18,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   ChevronLeft,
   Users,
-  Calendar,
   Copy,
-  FileText,
   Sparkles,
-  BarChart3,
-  Heart,
-  GitGraph,
-  History,
-  MapPin,
-  BookOpen,
-  MessageSquare,
-  ShieldCheck,
-  ClipboardList,
   Info,
-  UserPlus,
   Clock,
   Check,
   X,
@@ -40,8 +28,11 @@ import {
   List,
   Pencil,
   CheckCircle2,
+  MessageCircle,
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
+import { modulesForFamily, routeForModule } from "@/src/utils/familyModules";
+import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import {
   getFamilyById,
   requestToJoin,
@@ -53,23 +44,30 @@ import {
 } from "@/src/redux/slices/familySlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const { width } = Dimensions.get("window");
 
 // ─── DESIGN SYSTEM (White Main BG with Warm Ivory/Sand Alternative) ────────
-const COLORS = {
-  background: "#FFFFFF",
-  surfaceDark: "#FAF8F5",
-  surfaceLight: "#FFFFFF",
-  primary: "#EAB308",
-  primaryDark: "#854D0E",
-  black: "#1E1B18",
-  textGrey: "#78716C",
-  muted: "#A8A29E",
-  unread: "#EF4444",
-  border: "#EFECE6",
-  borderDark: "#D6D1CB",
-  white: "#FFFFFF",
-};
+const buildPalette = (c: ThemeColors) => ({
+  COLORS: {
+    background: c.background,
+    surfaceDark: c.surfaceAlt,
+    surfaceLight: c.card,
+    primary: c.primary,
+    primaryDark: c.primaryDark,
+    black: c.text,
+    textGrey: c.textMuted,
+    muted: c.placeholder,
+    unread: c.danger,
+    border: c.border,
+    borderDark: c.border,
+    white: "#FFFFFF",
+  },
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const AVATAR_COLORS = [
   "#FACC15",
@@ -90,6 +88,8 @@ const ShimmerBlock = ({
   height: number;
   style?: any;
 }) => {
+  const tc = useTheme().colors;
+
   const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -122,7 +122,7 @@ const ShimmerBlock = ({
         {
           width: w,
           height,
-          backgroundColor: "#EFECE6",
+          backgroundColor: tc.surfaceAlt,
           borderRadius: 12,
           opacity,
         },
@@ -162,6 +162,8 @@ const AvatarStack = ({
   members: any[];
   max?: number;
 }) => {
+  const styles = useStyles();
+
   const visible = members.slice(0, max);
   const remaining = members.length > max ? members.length - max : 0;
 
@@ -215,6 +217,8 @@ const AvatarStack = ({
 
 // ─── FEATURE ITEM ────────────────────────────────────────────────────────
 const FeatureItem = ({ icon, label, onPress, badge, isGrid }: any) => {
+  const styles = useStyles();
+
   if (!isGrid) {
     return (
       <TouchableOpacity
@@ -270,6 +274,9 @@ const CopyToast = ({
   visible: boolean;
   onHide: () => void;
 }) => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const translateY = useRef(new Animated.Value(100)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
@@ -319,7 +326,7 @@ const CopyToast = ({
         ]}
       >
         <View style={styles.toastIconWrap}>
-          <CheckCircle2 size={22} color="#059669" strokeWidth={2.5} />
+          <CheckCircle2 size={22} color={tc.success} strokeWidth={2.5} />
         </View>
         <AppText type="bold" style={styles.toastText}>
           Invite code copied
@@ -331,6 +338,10 @@ const CopyToast = ({
 
 // ─── MAIN ────────────────────────────────────────────────────────────────
 const FamilyDetailPage = () => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -464,210 +475,22 @@ const FamilyDetailPage = () => {
     }
   };
 
-  const getFeatures = (family: any, isOwner: boolean) => {
-    const fId = family._id;
-    const type = family.familyType;
-    const params = {
-      familyId: fId,
-      familyName: family.familyName,
-      familyCode: family.inviteCode,
-      isOwner: String(isOwner),
-      currentMembers: JSON.stringify(family.members || []),
-    };
-
-    const summary = family.unreadSummary || {};
-    const contentStatus = family.contentStatus || [];
-    const getBadge = (t: string) =>
-      contentStatus.find((c: any) => c.type === t)?.unreadCount || 0;
-
-    const navigateToContent = (contentType: string) => {
-      router.push({
-        pathname: "/family/contents/content-management",
-        params: { ...params, contentType },
-      });
-    };
-
-    const modules: any = {
-      invite: {
-        label: "Invite",
-        icon: <UserPlus size={26} color={COLORS.primary} />,
-        badge: 0,
-        onPress: () => router.push({ pathname: "/family/invite", params }),
-      },
-      news: {
-        label: "News",
-        icon: <FileText size={26} color={COLORS.primary} />,
-        badge: summary.news || 0,
-        onPress: () => router.push({ pathname: "/family/news/news", params }),
-      },
-      tasks: {
-        label: "Tasks",
-        icon: <ClipboardList size={26} color="#10B981" />,
-        badge: summary.tasks || getBadge("Task") || 0,
-        onPress: () => router.push({ pathname: "/family/tasks/tasks", params }),
-      },
-      keydates: {
-        label: "Key Dates",
-        icon: <Calendar size={26} color="#F59E0B" />,
-        badge: getBadge("Key Date") || 0,
-        onPress: () =>
-          router.push({
-            pathname: "/family/keydates",
-            params: {
-              familyId: fId,
-              contentType: "Key Date",
-              isOwner: String(isOwner),
-            },
-          }),
-      },
-      reports: {
-        label: "Reports",
-        icon: <BarChart3 size={26} color="#6366F1" />,
-        badge: summary.reports || 0,
-        onPress: () =>
-          router.push({
-            pathname: "/family/reports",
-            params: { ...params, userId: user?._id || user?.id },
-          }),
-      },
-      suggestions: {
-        label: "Resolutions",
-        icon: <MessageSquare size={26} color="#F59E0B" />,
-        badge: getBadge("Resolution"),
-        onPress: () => navigateToContent("Resolution"),
-      },
-      polls: {
-        label: "Polls",
-        icon: <BarChart3 size={26} color="#8B5CF6" />,
-        badge: summary.polls || 0,
-        onPress: () => router.push({ pathname: "/family/polls/polls", params }),
-      },
-      tree: {
-        label: "Tree",
-        icon: <GitGraph size={26} color="#059669" />,
-        badge: getBadge("Family Tree"),
-        onPress: () => navigateToContent("Family Tree"),
-      },
-      history: {
-        label: "History",
-        icon: <History size={26} color="#7C3AED" />,
-        badge: getBadge("History"),
-        onPress: () => navigateToContent("History"),
-      },
-      village: {
-        label: "Village",
-        icon: <MapPin size={26} color="#D97706" />,
-        badge: getBadge("My Village"),
-        onPress: () => navigateToContent("My Village"),
-      },
-      traditions: {
-        label: "Traditions",
-        icon: <ShieldCheck size={26} color="#DC2626" />,
-        badge: getBadge("Village Tradition"),
-        onPress: () => navigateToContent("Village Tradition"),
-      },
-      safety: {
-        label: "Safety Net",
-        icon: <ShieldCheck size={26} color="#F43F5E" />,
-        badge: getBadge("Safety Net"),
-        onPress: () =>
-          router.push({ pathname: "/(routers)/family/SafetyNetPage", params }),
-      },
-      language: {
-        label: "Language",
-        icon: <BookOpen size={26} color="#2563EB" />,
-        badge: getBadge("Language Lesson"),
-        onPress: () => navigateToContent("Language Lesson"),
-      },
-      donations: {
-        label: "Donations",
-        icon: <Heart size={26} color="#EF4444" />,
-        badge: summary.donations || 0,
-        onPress: () => router.push({ pathname: "/family/donations", params }),
-      },
-    };
-
-    const mapping: any = {
-      "Nuclear Family": [
-        modules.news,
-        modules.suggestions,
-        modules.tasks,
-        modules.keydates,
-        modules.tree,
-        modules.history,
-        modules.village,
-        modules.traditions,
-        modules.language,
-        modules.polls,
-        modules.donations,
-        modules.safety,
-        modules.invite,
-      ],
-      "Extended Family": [
-        modules.news,
-        modules.suggestions,
-        modules.history,
-        modules.village,
-        modules.traditions,
-        modules.language,
-        modules.polls,
-        modules.donations,
-        modules.tasks,
-        modules.keydates,
-        modules.safety,
-        modules.invite,
-      ],
-      "Workplace Team": [
-        modules.news,
-        modules.suggestions,
-        modules.tasks,
-        modules.reports,
-        modules.polls,
-        modules.donations,
-        modules.invite,
-      ],
-      "Religious Group": [
-        modules.news,
-        modules.suggestions,
-        modules.keydates,
-        modules.polls,
-        modules.donations,
-        modules.invite,
-      ],
-      Community: [
-        modules.news,
-        modules.suggestions,
-        modules.history,
-        modules.village,
-        modules.traditions,
-        modules.language,
-        modules.polls,
-        modules.donations,
-        modules.invite,
-      ],
-      Others: [
-        modules.news,
-        modules.suggestions,
-        modules.tasks,
-        modules.reports,
-        modules.polls,
-        modules.donations,
-        modules.keydates,
-        modules.safety,
-        modules.invite,
-      ],
-    };
-
-    return (
-      mapping[type] || [
-        modules.news,
-        modules.suggestions,
-        modules.tasks,
-        modules.polls,
-        modules.invite,
-      ]
-    );
-  };
+  // Modules + routes come from the shared map (also used by the Family
+  // Chat tray) so both stay in sync — see src/utils/familyModules.tsx.
+  const getFeatures = (family: any, isOwner: boolean) =>
+    modulesForFamily(family.familyType).map((m) => ({
+      key: m.key,
+      label: m.label,
+      icon: (
+        <m.Icon
+          size={26}
+          color={m.iconColor === "primary" ? COLORS.primary : m.iconColor}
+        />
+      ),
+      badge: m.badge(family),
+      onPress: () =>
+        router.push(routeForModule(m.key, family, isOwner, user?._id || (user as any)?.id)),
+    }));
 
   if (loading && !familyData) {
     return (
@@ -734,9 +557,13 @@ const FamilyDetailPage = () => {
         {/* ── PROFILE HERO ── */}
         <View style={styles.hero}>
           <View style={styles.avatarWrap}>
-            <View style={styles.avatar}>
-              <Users size={38} color={COLORS.primary} />
-            </View>
+            {family.familyPhoto ? (
+              <FamilyAvatar name={family.familyName} photo={family.familyPhoto} seed={family._id} size={90} />
+            ) : (
+              <View style={styles.avatar}>
+                <Users size={38} color={COLORS.primary} />
+              </View>
+            )}
           </View>
           <AppText type="bold" style={styles.familyName}>
             {family.familyName}
@@ -775,6 +602,24 @@ const FamilyDetailPage = () => {
                 <Users size={24} color={COLORS.primary} />
                 <AppText type="medium" style={styles.actionLabel}>
                   Members
+                </AppText>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() =>
+                  router.push({
+                    pathname: "/family/chat",
+                    params: {
+                      familyId: family._id,
+                      familyName: family.familyName,
+                    },
+                  })
+                }
+              >
+                <MessageCircle size={24} color={COLORS.primary} />
+                <AppText type="medium" style={styles.actionLabel}>
+                  Chat
                 </AppText>
               </TouchableOpacity>
 
@@ -858,9 +703,9 @@ const FamilyDetailPage = () => {
                     disabled={!!isHandlingInvite}
                   >
                     {isHandlingInvite === "decline" ? (
-                      <ActivityIndicator size="small" color="#EF4444" />
+                      <ActivityIndicator size="small" color={tc.danger} />
                     ) : (
-                      <AppText type="bold" style={{ color: "#EF4444" }}>
+                      <AppText type="bold" style={{ color: tc.danger }}>
                         Decline
                       </AppText>
                     )}
@@ -917,11 +762,11 @@ const FamilyDetailPage = () => {
                   <View style={styles.inviteHeader}>
                     <AppText
                       type="bold"
-                      style={{ color: "#854D0E", fontSize: 13 }}
+                      style={{ color: tc.primaryDark, fontSize: 13 }}
                     >
                       Invite Code
                     </AppText>
-                    <Info size={14} color="#854D0E" />
+                    <Info size={14} color={tc.primaryDark} />
                   </View>
                   <TouchableOpacity
                     style={styles.codeRow}
@@ -1014,7 +859,7 @@ const FamilyDetailPage = () => {
                 style={isGridView ? styles.featureGrid : styles.featureList}
               >
                 {features.map((f: any, i: number) => (
-                  <FeatureItem key={i} {...f} isGrid={isGridView} />
+                  <FeatureItem key={f.key || i} {...f} isGrid={isGridView} />
                 ))}
               </View>
             </>
@@ -1031,7 +876,9 @@ const FamilyDetailPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { COLORS } = buildPalette(c);
+  return {
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1190,7 +1037,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     borderWidth: 1.5,
-    borderColor: "#EF4444",
+    borderColor: c.danger,
     marginTop: 8,
     minHeight: 50,
     justifyContent: "center",
@@ -1314,10 +1161,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 16,
     padding: 16,
-    backgroundColor: "#FEFCE8",
+    backgroundColor: c.primarySoft,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#FEF08A",
+    borderColor: c.primary,
   },
   inviteHeader: {
     flexDirection: "row",
@@ -1332,11 +1179,11 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#FEF08A",
+    borderColor: c.primary,
   },
   codeText: {
     fontSize: 20,
-    color: "#854D0E",
+    color: c.primaryDark,
     letterSpacing: 3,
   },
   copyBtn: {
@@ -1359,7 +1206,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#10B981",
+    backgroundColor: c.success,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1367,7 +1214,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1394,13 +1241,13 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 10,
     borderWidth: 1,
-    borderColor: "#292524",
+    borderColor: c.text,
   },
   toastIconWrap: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#065F46",
+    backgroundColor: c.success,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1409,6 +1256,7 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     letterSpacing: -0.2,
   },
+};
 });
 
 export default FamilyDetailPage;

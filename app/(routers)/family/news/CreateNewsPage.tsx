@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   View,
   ScrollView,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Alert,
@@ -11,6 +10,7 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import {
@@ -25,17 +25,26 @@ import {
 import { AppText } from "@/src/ui/AppText";
 import * as ImagePicker from "expo-image-picker";
 import { useDispatch } from "react-redux";
-import { createNews } from "@/src/redux/slices/newsSlice";
+import { createContentWithMedia } from "@/src/redux/slices/feedSlice";
 import { AppDispatch } from "@/src/redux/store";
 import { Image } from "expo-image";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
 const { width } = Dimensions.get("window");
-const PRIMARY_YELLOW = "#FFE66D";
-const DARK = "#0F172A";
-const GRAY = "#64748B";
-const BORDER = "#E2E8F0";
+const buildPalette = (c: ThemeColors) => ({
+  PRIMARY_YELLOW: c.primary,
+  DARK: c.text,
+  GRAY: c.textMuted,
+  BORDER: c.border,
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const CreateNewsPage = () => {
+  const { DARK, GRAY, BORDER } = usePalette();
+  const styles = useStyles();
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { familyId } = useLocalSearchParams<{ familyId: string }>();
@@ -80,12 +89,13 @@ const CreateNewsPage = () => {
     }));
 
     const res = await dispatch(
-      createNews({
-        familyId: familyId!,
+      createContentWithMedia({
+        type: "news",
+        family: familyId!,
+        visibility: "family",
         title,
-        content,
-        images: imageFiles as any,
-        voiceNote: undefined, // removed
+        body: content,
+        images: imageFiles,
       })
     );
 
@@ -210,15 +220,17 @@ const CreateNewsPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8FAFC" },
+const useStyles = makeThemedStyles((c) => {
+  const { PRIMARY_YELLOW, DARK, GRAY, BORDER } = buildPalette(c);
+  return {
+  container: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: "#FFF",
+    backgroundColor: c.background,
     borderBottomWidth: 1,
     borderColor: BORDER,
   },
@@ -226,7 +238,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: c.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -245,7 +257,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 11, color: GRAY, letterSpacing: 1.5, marginBottom: 10 },
 
   titleInput: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 18,
     fontSize: 18,
@@ -255,7 +267,7 @@ const styles = StyleSheet.create({
     color: DARK,
   },
   contentInput: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 18,
     fontSize: 16,
@@ -274,7 +286,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
     paddingVertical: 15,
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: BORDER,
@@ -307,8 +319,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#FFF",
+    borderColor: c.card,
   },
+};
 });
 
 export default CreateNewsPage;

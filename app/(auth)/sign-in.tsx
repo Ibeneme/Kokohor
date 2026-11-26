@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
-  TextInput,
   TouchableOpacity,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import {
   Linking,
   Text,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -36,6 +36,8 @@ import { Image } from "expo-image";
 import kindredImage from "../../assets/home/new.png";
 import axiosInstance from "@/src/redux/services/axiosInstance";
 
+import { makeThemedStyles } from "@/src/theme/themed";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 async function getExpoPushTokenAsync(): Promise<string | null> {
   try {
     if (Platform.OS === "android") {
@@ -81,6 +83,9 @@ async function getExpoPushTokenAsync(): Promise<string | null> {
 }
 
 const AuthPage = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const [view, setView] = useState<
     "signin" | "signup" | "reset" | "otp" | "new_password"
   >("signin");
@@ -469,7 +474,7 @@ const AuthPage = () => {
                       <TextInput
                         style={styles.input}
                         placeholder="name@company.com"
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={tc.placeholder}
                         keyboardType="email-address"
                         autoCapitalize="none"
                         value={email}
@@ -486,7 +491,7 @@ const AuthPage = () => {
                       <TextInput
                         style={styles.input}
                         placeholder="••••••••"
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={tc.placeholder}
                         secureTextEntry={!showPassword}
                         value={password}
                         onChangeText={setPassword}
@@ -496,9 +501,9 @@ const AuthPage = () => {
                         hitSlop={12}
                       >
                         {showPassword ? (
-                          <EyeOff size={20} color="#9CA3AF" />
+                          <EyeOff size={20} color={tc.placeholder} />
                         ) : (
-                          <Eye size={20} color="#9CA3AF" />
+                          <Eye size={20} color={tc.placeholder} />
                         )}
                       </Pressable>
                     </View>
@@ -520,7 +525,7 @@ const AuthPage = () => {
                     activeOpacity={0.85}
                   >
                     {isLoading ? (
-                      <ActivityIndicator color="#111827" />
+                      <ActivityIndicator color={tc.text} />
                     ) : (
                       <AppText style={styles.primaryBtnText} type="bold">
                         Login
@@ -553,7 +558,7 @@ const AuthPage = () => {
                         <TextInput
                           style={styles.input}
                           placeholder="First"
-                          placeholderTextColor="#9CA3AF"
+                          placeholderTextColor={tc.placeholder}
                           value={firstName}
                           onChangeText={setFirstName}
                           autoCapitalize="words"
@@ -568,7 +573,7 @@ const AuthPage = () => {
                         <TextInput
                           style={styles.input}
                           placeholder="Last"
-                          placeholderTextColor="#9CA3AF"
+                          placeholderTextColor={tc.placeholder}
                           value={lastName}
                           onChangeText={setLastName}
                           autoCapitalize="words"
@@ -585,7 +590,7 @@ const AuthPage = () => {
                       <TextInput
                         style={styles.input}
                         placeholder="0801 234 5678"
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={tc.placeholder}
                         keyboardType="phone-pad"
                         value={phone}
                         onChangeText={setPhone}
@@ -603,12 +608,12 @@ const AuthPage = () => {
                       activeOpacity={0.7}
                     >
                       <AppText
-                        style={[styles.dateText, !dob && { color: "#9CA3AF" }]}
+                        style={[styles.dateText, !dob && { color: tc.placeholder }]}
                         type="regular"
                       >
                         {dob ? dob.toLocaleDateString() : "Tap to pick date"}
                       </AppText>
-                      <Calendar size={20} color="#9CA3AF" />
+                      <Calendar size={20} color={tc.placeholder} />
                     </TouchableOpacity>
 
                     {showDatePicker && (
@@ -630,7 +635,7 @@ const AuthPage = () => {
                       <TextInput
                         style={styles.input}
                         placeholder="name@company.com"
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={tc.placeholder}
                         keyboardType="email-address"
                         autoCapitalize="none"
                         value={email}
@@ -647,7 +652,7 @@ const AuthPage = () => {
                       <TextInput
                         style={styles.input}
                         placeholder="At least 6 characters"
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={tc.placeholder}
                         secureTextEntry={!showPassword}
                         value={password}
                         onChangeText={setPassword}
@@ -657,9 +662,9 @@ const AuthPage = () => {
                         hitSlop={12}
                       >
                         {showPassword ? (
-                          <EyeOff size={20} color="#9CA3AF" />
+                          <EyeOff size={20} color={tc.placeholder} />
                         ) : (
-                          <Eye size={20} color="#9CA3AF" />
+                          <Eye size={20} color={tc.placeholder} />
                         )}
                       </Pressable>
                     </View>
@@ -673,7 +678,7 @@ const AuthPage = () => {
                       <TextInput
                         style={styles.input}
                         placeholder="Confirm password"
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={tc.placeholder}
                         secureTextEntry={!showConfirmPassword}
                         value={confirmPassword}
                         onChangeText={setConfirmPassword}
@@ -683,9 +688,9 @@ const AuthPage = () => {
                         hitSlop={12}
                       >
                         {showConfirmPassword ? (
-                          <EyeOff size={20} color="#9CA3AF" />
+                          <EyeOff size={20} color={tc.placeholder} />
                         ) : (
-                          <Eye size={20} color="#9CA3AF" />
+                          <Eye size={20} color={tc.placeholder} />
                         )}
                       </Pressable>
                     </View>
@@ -733,7 +738,7 @@ const AuthPage = () => {
                     activeOpacity={0.85}
                   >
                     {isLoading ? (
-                      <ActivityIndicator color="#111827" />
+                      <ActivityIndicator color={tc.text} />
                     ) : (
                       <AppText style={styles.primaryBtnText} type="bold">
                         Sign Up
@@ -760,7 +765,7 @@ const AuthPage = () => {
           {view === "otp" && (
             <>
               <TouchableOpacity style={styles.backBtn} onPress={switchToSignIn}>
-                <ChevronLeft size={22} color="#374151" />
+                <ChevronLeft size={22} color={tc.textSecondary} />
               </TouchableOpacity>
 
               <AppText style={styles.otpTitle} type="bold">
@@ -784,7 +789,7 @@ const AuthPage = () => {
                     style={[
                       styles.otpBox,
                       digit ? styles.otpBoxFilled : null,
-                      digit ? { color: "#FFFFFF" } : { color: "#111827" },
+                      digit ? { color: tc.background } : { color: tc.text },
                     ]}
                     value={digit}
                     onChangeText={(val) => handleOtpChange(val, index)}
@@ -822,7 +827,7 @@ const AuthPage = () => {
                 activeOpacity={0.85}
               >
                 {isLoading ? (
-                  <ActivityIndicator color="#111827" />
+                  <ActivityIndicator color={tc.text} />
                 ) : (
                   <AppText style={styles.primaryBtnText} type="bold">
                     Confirm Code
@@ -847,7 +852,7 @@ const AuthPage = () => {
           {view === "reset" && (
             <>
               <TouchableOpacity style={styles.backBtn} onPress={switchToSignIn}>
-                <ChevronLeft size={22} color="#374151" />
+                <ChevronLeft size={22} color={tc.textSecondary} />
               </TouchableOpacity>
 
               <AppText style={styles.mainTitle} type="bold">
@@ -865,7 +870,7 @@ const AuthPage = () => {
                   <TextInput
                     style={styles.input}
                     placeholder="name@company.com"
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor={tc.placeholder}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     value={email}
@@ -885,7 +890,7 @@ const AuthPage = () => {
                 activeOpacity={0.85}
               >
                 {isLoading ? (
-                  <ActivityIndicator color="#111827" />
+                  <ActivityIndicator color={tc.text} />
                 ) : (
                   <AppText style={styles.primaryBtnText} type="bold">
                     Send Instructions
@@ -899,7 +904,7 @@ const AuthPage = () => {
           {view === "new_password" && (
             <>
               <TouchableOpacity style={styles.backBtn} onPress={switchToSignIn}>
-                <ChevronLeft size={22} color="#374151" />
+                <ChevronLeft size={22} color={tc.textSecondary} />
               </TouchableOpacity>
 
               <AppText style={styles.mainTitle} type="bold">
@@ -923,7 +928,7 @@ const AuthPage = () => {
                     style={[
                       styles.otpBox,
                       digit ? styles.otpBoxFilled : null,
-                      digit ? { color: "#FFFFFF" } : { color: "#111827" },
+                      digit ? { color: tc.background } : { color: tc.text },
                     ]}
                     value={digit}
                     onChangeText={(val) => handleOtpChange(val, index)}
@@ -944,7 +949,7 @@ const AuthPage = () => {
                   <TextInput
                     style={styles.input}
                     placeholder="New password"
-                    placeholderTextColor="#9CA3AF"
+                    placeholderTextColor={tc.placeholder}
                     secureTextEntry={!showPassword}
                     value={password}
                     onChangeText={setPassword}
@@ -954,9 +959,9 @@ const AuthPage = () => {
                     hitSlop={12}
                   >
                     {showPassword ? (
-                      <EyeOff size={20} color="#9CA3AF" />
+                      <EyeOff size={20} color={tc.placeholder} />
                     ) : (
-                      <Eye size={20} color="#9CA3AF" />
+                      <Eye size={20} color={tc.placeholder} />
                     )}
                   </Pressable>
                 </View>
@@ -969,7 +974,7 @@ const AuthPage = () => {
                 activeOpacity={0.85}
               >
                 {isLoading ? (
-                  <ActivityIndicator color="#111827" />
+                  <ActivityIndicator color={tc.text} />
                 ) : (
                   <AppText style={styles.primaryBtnText} type="bold">
                     Save & Sign In
@@ -984,10 +989,11 @@ const AuthPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  return {
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.background,
   },
   keyboardView: {
     flex: 1,
@@ -1008,20 +1014,20 @@ const styles = StyleSheet.create({
   },
   mainTitle: {
     fontSize: 26,
-    color: "#111827",
+    color: c.text,
     textAlign: "center",
     marginBottom: 6,
     letterSpacing: -0.4,
   },
   subtitle: {
     fontSize: 15,
-    color: "#6B7280",
+    color: c.textMuted,
     textAlign: "center",
     marginBottom: 28,
   },
   segmentContainer: {
     flexDirection: "row",
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     borderRadius: 14,
     padding: 4,
     marginBottom: 28,
@@ -1033,29 +1039,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   segmentBtnActive: {
-    backgroundColor: "#FACC15",
+    backgroundColor: c.primary,
   },
   segmentText: {
     fontSize: 15,
-    color: "#6B7280",
+    color: c.textMuted,
   },
   segmentTextActive: {
-    color: "#111827",
+    color: c.text,
   },
   field: {
     marginBottom: 16,
   },
   label: {
     fontSize: 13,
-    color: "#374151",
+    color: c.textSecondary,
     marginBottom: 8,
   },
   inputBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
     borderRadius: 14,
     paddingHorizontal: 16,
     minHeight: 54,
@@ -1063,13 +1069,13 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 15,
-    color: "#111827",
+    color: c.text,
     paddingVertical: 14,
   },
   dateText: {
     flex: 1,
     fontSize: 15,
-    color: "#111827",
+    color: c.text,
   },
   row: {
     flexDirection: "row",
@@ -1081,11 +1087,11 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
   forgotText: {
-    color: "#D97706",
+    color: c.warning,
     fontSize: 13,
   },
   primaryBtn: {
-    backgroundColor: "#FACC15",
+    backgroundColor: c.primary,
     borderRadius: 14,
     paddingVertical: 17,
     alignItems: "center",
@@ -1093,7 +1099,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   primaryBtnText: {
-    color: "#111827",
+    color: c.text,
     fontSize: 16,
   },
   btnDisabled: {
@@ -1106,11 +1112,11 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 14,
-    color: "#6B7280",
+    color: c.textMuted,
   },
   footerLink: {
     fontSize: 14,
-    color: "#D97706",
+    color: c.warning,
   },
   termsRow: {
     flexDirection: "row",
@@ -1123,54 +1129,54 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFF",
+    borderColor: c.border,
+    backgroundColor: c.card,
     alignItems: "center",
     justify: "center",
     marginTop: 1,
   },
   checkboxChecked: {
-    backgroundColor: "#FACC15",
-    borderColor: "#FACC15",
+    backgroundColor: c.primary,
+    borderColor: c.primary,
   },
   checkmark: {
-    color: "#111827",
+    color: c.text,
     fontSize: 13,
     fontWeight: "700",
   },
   termsText: {
     flex: 1,
     fontSize: 13,
-    color: "#6B7280",
+    color: c.textMuted,
     lineHeight: 20,
   },
   termsLink: {
-    color: "#D97706",
+    color: c.warning,
   },
   backBtn: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     alignItems: "center",
     justify: "center",
     marginBottom: 20,
   },
   otpTitle: {
     fontSize: 26,
-    color: "#111827",
+    color: c.text,
     textAlign: "center",
     marginBottom: 10,
   },
   otpSubtitle: {
     fontSize: 15,
-    color: "#6B7280",
+    color: c.textMuted,
     textAlign: "center",
     lineHeight: 22,
     marginBottom: 36,
   },
   emailHighlight: {
-    color: "#D97706",
+    color: c.warning,
   },
   otpContainer: {
     flexDirection: "row",
@@ -1183,26 +1189,27 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#F9FAFB",
+    borderColor: c.border,
+    backgroundColor: c.card,
     fontSize: 22,
     fontWeight: "600",
   },
   otpBoxFilled: {
-    backgroundColor: "#111827",
-    borderColor: "#111827",
+    backgroundColor: c.text,
+    borderColor: c.text,
   },
   resendBtn: {
     alignItems: "center",
     marginBottom: 28,
   },
   resendText: {
-    color: "#D97706",
+    color: c.warning,
     fontSize: 14,
   },
   resendDisabled: {
-    color: "#9CA3AF",
+    color: c.placeholder,
   },
+};
 });
 
 export default AuthPage;

@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   View,
   ScrollView,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
@@ -10,20 +9,30 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Check, Edit3 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useDispatch, useSelector } from "react-redux";
-import { updateNews, getNewsByFamily } from "@/src/redux/slices/newsSlice";
+import { updateContent, fetchFamilyFeed } from "@/src/redux/slices/feedSlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
 
-const DARK = "#0F172A";
-const PRIMARY_YELLOW = "#FFE66D";
-const GRAY = "#64748B";
-const BORDER = "#E2E8F0";
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+const buildPalette = (c: ThemeColors) => ({
+  DARK: c.text,
+  PRIMARY_YELLOW: c.primary,
+  GRAY: c.textMuted,
+  BORDER: c.border,
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const EditNewsPage = () => {
+  const { DARK, GRAY } = usePalette();
+  const styles = useStyles();
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { newsId, familyId } = useLocalSearchParams<{
@@ -31,12 +40,12 @@ const EditNewsPage = () => {
     familyId: string;
   }>();
 
-  // Find the specific item from store
-  const { news } = useSelector((state: RootState) => state.news);
-  const itemToEdit = news.find((n) => n._id === newsId);
+  // Find the specific item from the unified feed store (news.tsx filters
+  // state.feed by type === "news" the same way).
+  const itemToEdit = useSelector((state: RootState) => state.feed.byId[newsId!]);
 
   const [title, setTitle] = useState(itemToEdit?.title || "");
-  const [content, setContent] = useState(itemToEdit?.content || "");
+  const [content, setContent] = useState(itemToEdit?.body || "");
   const [loading, setLoading] = useState(false);
 
   const handleUpdate = async () => {
@@ -47,15 +56,15 @@ const EditNewsPage = () => {
     setLoading(true);
     try {
       const res = await dispatch(
-        updateNews({
-          newsId: newsId!,
-          data: { title, content },
+        updateContent({
+          id: newsId!,
+          changes: { title, body: content },
         })
       );
 
       if (res.meta.requestStatus === "fulfilled") {
         // Refresh feed and go back
-        dispatch(getNewsByFamily(familyId!));
+        dispatch(fetchFamilyFeed({ familyId: familyId!, type: "news" }));
         router.back();
       }
     } catch (err) {
@@ -160,15 +169,17 @@ const EditNewsPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8FAFC" },
+const useStyles = makeThemedStyles((c) => {
+  const { DARK, PRIMARY_YELLOW, GRAY, BORDER } = buildPalette(c);
+  return {
+  container: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: "#FFF",
+    backgroundColor: c.background,
     borderBottomWidth: 1,
     borderColor: BORDER,
   },
@@ -176,7 +187,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: c.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -207,7 +218,7 @@ const styles = StyleSheet.create({
   editIndicator: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     padding: 12,
     borderRadius: 16,
     marginBottom: 30,
@@ -234,7 +245,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   titleInput: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     borderRadius: 18,
     padding: 18,
     fontSize: 16,
@@ -263,6 +274,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontStyle: "italic",
   },
+};
 });
 
 export default EditNewsPage;

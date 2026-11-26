@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import {
   View,
   FlatList,
@@ -8,11 +8,11 @@ import {
   RefreshControl,
   Alert,
   Platform,
-  TextInput,
   KeyboardAvoidingView,
   ScrollView,
   Modal,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -39,23 +39,19 @@ import { AppText } from "@/src/ui/AppText";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
-  fetchReportsByFamily,
-  createReport,
-  updateReport,
-  deleteReport,
-  addReportComment,
-} from "@/src/redux/slices/reportSlice";
-
-const STATUS_OPTIONS = [
-  { label: "In Progress", icon: PlayCircle, color: "#F59E0B" },
-  { label: "Completed", icon: CheckCircle2, color: "#10B981" },
-  { label: "Blocked", icon: Ban, color: "#EF4444" },
-  { label: "On Hold", icon: PauseCircle, color: "#6B7280" },
-  { label: "Under Review", icon: Clock, color: "#6366F1" },
-];
+  fetchFamilyFeed,
+  createContent,
+  updateContent,
+  deleteContent,
+  addFeedComment,
+  FeedContent,
+} from "@/src/redux/slices/feedSlice";
+import { useFeedSocket } from "@/src/hooks/useFeedSocket";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 
 const ReportsPage = () => {
   const router = useRouter();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{
     familyId?: string;
     members?: string;
@@ -75,8 +71,29 @@ const ReportsPage = () => {
     }
   })();
 
+  const STATUS_OPTIONS = [
+    { label: "In Progress", icon: PlayCircle, color: colors.warning },
+    { label: "Completed", icon: CheckCircle2, color: colors.success },
+    { label: "Blocked", icon: Ban, color: colors.danger },
+    { label: "On Hold", icon: PauseCircle, color: colors.textMuted },
+    { label: "Under Review", icon: Clock, color: colors.accent },
+  ];
+
   const dispatch = useDispatch<AppDispatch>();
-  const { reports = [] } = useSelector((state: RootState) => state.reports);
+  const { byId, familyIds } = useSelector((state: RootState) => state.feed);
+
+  const reports = useMemo(() => {
+    const ids = (familyId && familyIds[familyId]) || [];
+    return ids
+      .map((id) => byId[id])
+      .filter((c): c is FeedContent => !!c && c.type === "report")
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  }, [byId, familyIds, familyId]);
+
+  useFeedSocket({ familyIds: familyId ? [familyId] : [] });
 
   // UI States
   const [tab, setTab] = useState<"sent" | "received">("sent");
@@ -99,7 +116,7 @@ const ReportsPage = () => {
   // Form & Comment State
   const [editingId, setEditingId] = useState<string | null>(null);
   const [reportToDelete, setReportToDelete] = useState<string | null>(null);
-  const [activeReport, setActiveReport] = useState<any>(null);
+  const [activeReport, setActiveReport] = useState<FeedContent | null>(null);
   const [commentText, setCommentText] = useState("");
   const [isSendingComment, setIsSendingComment] = useState(false);
 
@@ -112,12 +129,12 @@ const ReportsPage = () => {
   });
 
   useEffect(() => {
-    if (familyId) dispatch(fetchReportsByFamily(familyId));
+    if (familyId) dispatch(fetchFamilyFeed({ familyId, type: "report" }));
   }, [familyId, dispatch]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    dispatch(fetchReportsByFamily(familyId)).finally(() => {
+    dispatch(fetchFamilyFeed({ familyId, type: "report" })).finally(() => {
       setRefreshing(false);
       setCommentText("");
     });
@@ -139,11 +156,13 @@ const ReportsPage = () => {
     });
   };
 
-  const filteredReports = reports.filter((report: any) => {
-    const isSender = report.sender?._id === currentUserId;
+  const filteredReports = reports.filter((report) => {
+    const author =
+      typeof report.author === "object" ? report.author : null;
+    const isSender = author?._id === currentUserId;
     const isSharedWithMe =
-      report.sharedWith?.some((p: any) => p._id === currentUserId) ?? false;
-    const matchesSearch = report.reportName
+      report.meta?.sharedWith?.includes(currentUserId) ?? false;
+    const matchesSearch = (report.title || "")
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
     const isCorrectTab =
@@ -151,15 +170,15 @@ const ReportsPage = () => {
     return isCorrectTab && matchesSearch;
   });
 
-  const openEditModal = (report?: any) => {
+  const openEditModal = (report?: FeedContent) => {
     if (report) {
       setEditingId(report._id);
       setForm({
-        reportName: report.reportName || "",
-        workDone: report.workDone || "",
-        status: report.status || "In Progress",
-        completionPercentage: String(report.completionPercentage ?? 0),
-        sharedWith: report.sharedWith?.map((u: any) => u._id) || [],
+        reportName: report.title || "",
+        workDone: report.body || "",
+        status: report.meta?.status || "In Progress",
+        completionPercentage: String(report.meta?.completionPercentage ?? 0),
+        sharedWith: report.meta?.sharedWith || [],
       });
     } else {
       setEditingId(null);
@@ -179,16 +198,30 @@ const ReportsPage = () => {
       return Alert.alert("Missing Info", "Title and details are required.");
     }
     setIsSubmitting(true);
-    const payload = {
-      ...form,
+    const meta = {
+      status: form.status,
       completionPercentage: Number(form.completionPercentage),
-      familyId,
+      sharedWith: form.sharedWith,
     };
     try {
       if (editingId) {
-        await dispatch(updateReport({ id: editingId, data: payload })).unwrap();
+        await dispatch(
+          updateContent({
+            id: editingId,
+            changes: { title: form.reportName, body: form.workDone, meta },
+          })
+        ).unwrap();
       } else {
-        await dispatch(createReport(payload)).unwrap();
+        await dispatch(
+          createContent({
+            type: "report",
+            family: familyId,
+            visibility: "family",
+            title: form.reportName,
+            body: form.workDone,
+            meta,
+          })
+        ).unwrap();
       }
       setModalVisible(false);
       onRefresh();
@@ -204,9 +237,9 @@ const ReportsPage = () => {
     setIsSendingComment(true);
     try {
       await dispatch(
-        addReportComment({ reportId: activeReport._id, message: commentText })
+        addFeedComment({ contentId: activeReport._id, text: commentText })
       ).unwrap();
-      dispatch(fetchReportsByFamily(familyId));
+      setCommentText("");
     } catch (err) {
       Alert.alert("Error", "Failed to add comment.");
     } finally {
@@ -217,7 +250,7 @@ const ReportsPage = () => {
   const confirmDelete = async () => {
     if (!reportToDelete) return;
     try {
-      await dispatch(deleteReport(reportToDelete)).unwrap();
+      await dispatch(deleteContent(reportToDelete)).unwrap();
       setDeleteModalVisible(false);
       setReportToDelete(null);
       onRefresh();
@@ -238,42 +271,43 @@ const ReportsPage = () => {
   const getStatusVisuals = (status: string) => {
     switch (status) {
       case "Completed":
-        return { color: "#10B981", bg: "#D1FAE5" };
+        return { color: colors.success, bg: colors.success + "26" };
       case "Blocked":
-        return { color: "#EF4444", bg: "#FEE2E2" };
+        return { color: colors.danger, bg: colors.danger + "26" };
       case "On Hold":
-        return { color: "#6B7280", bg: "#F3F4F6" };
+        return { color: colors.textMuted, bg: colors.border + "66" };
       case "Under Review":
-        return { color: "#6366F1", bg: "#E0E7FF" };
+        return { color: colors.accent, bg: colors.accent + "26" };
       default:
-        return { color: "#F59E0B", bg: "#FEF3C7" };
+        return { color: colors.warning, bg: colors.warning + "26" };
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* NAVBAR */}
-      <View style={styles.navBar}>
+      <View style={[styles.navBar, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.navIcon}>
-          <ArrowLeft size={24} color="#111827" />
+          <ArrowLeft size={24} color={colors.text} />
         </TouchableOpacity>
         {!isSearchVisible ? (
           <>
-            <AppText type="bold" style={styles.navTitle}>
+            <AppText type="bold" style={[styles.navTitle, { color: colors.text }]}>
               {familyName} Reports
             </AppText>
             <TouchableOpacity
               onPress={() => setIsSearchVisible(true)}
               style={styles.navIcon}
             >
-              <Search size={22} color="#111827" />
+              <Search size={22} color={colors.text} />
             </TouchableOpacity>
           </>
         ) : (
-          <View style={styles.searchContainer}>
+          <View style={[styles.searchContainer, { backgroundColor: colors.inputBackground }]}>
             <TextInput
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: colors.text }]}
               placeholder="Search reports..."
+              placeholderTextColor={colors.placeholder}
               autoFocus
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -284,7 +318,7 @@ const ReportsPage = () => {
                 setSearchQuery("");
               }}
             >
-              <X size={20} color="#6B7280" />
+              <X size={20} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
         )}
@@ -292,18 +326,22 @@ const ReportsPage = () => {
 
       {/* TABS */}
       <View style={styles.tabWrapper}>
-        <View style={styles.tabBackground as any}>
+        <View style={[styles.tabBackground as any, { backgroundColor: colors.inputBackground }]}>
           {["sent", "received"].map((t: any) => (
             <TouchableOpacity
               key={t}
-              style={[styles.tabItem, tab === t && styles.tabActive]}
+              style={[
+                styles.tabItem,
+                tab === t && [styles.tabActive, { backgroundColor: colors.card }],
+              ]}
               onPress={() => setTab(t)}
             >
               <AppText
                 type="bold"
-                style={
-                  tab === t ? styles.tabTextActive : styles.tabTextInactive
-                }
+                style={[
+                  styles.tabTextBase,
+                  { color: tab === t ? colors.text : colors.textMuted },
+                ]}
               >
                 {t.toUpperCase()}
               </AppText>
@@ -316,24 +354,28 @@ const ReportsPage = () => {
         data={filteredReports}
         keyExtractor={(item) => item._id}
         renderItem={({ item }) => {
-          const visuals = getStatusVisuals(item.status);
+          const author = typeof item.author === "object" ? item.author : null;
+          const status = item.meta?.status || "In Progress";
+          const completionPercentage = item.meta?.completionPercentage ?? 0;
+          const workDone = item.body || "";
+          const visuals = getStatusVisuals(status);
           const isExpanded = expandedReports.has(item._id);
-          const needsReadMore = item.workDone && item.workDone.length > 100;
+          const needsReadMore = workDone.length > 100;
 
           return (
-            <View style={styles.card}>
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <View
                 style={[styles.cardAccent, { backgroundColor: visuals.color }]}
               />
               <View style={styles.cardBody}>
                 <View style={styles.rowBetween}>
                   <View style={{ flex: 1 }}>
-                    <AppText type="bold" style={styles.reportTitle}>
-                      {item.reportName}
+                    <AppText type="bold" style={[styles.reportTitle, { color: colors.text }]}>
+                      {item.title}
                     </AppText>
                     <View style={styles.dateRow}>
-                      <Clock size={12} color="#9CA3AF" />
-                      <AppText style={styles.dateLabel}>
+                      <Clock size={12} color={colors.textMuted} />
+                      <AppText style={[styles.dateLabel, { color: colors.textMuted }]}>
                         {new Date(item.createdAt).toLocaleDateString()}
                       </AppText>
                     </View>
@@ -344,7 +386,7 @@ const ReportsPage = () => {
                     <AppText
                       style={[styles.statusPillText, { color: visuals.color }]}
                     >
-                      {item.status}
+                      {status}
                     </AppText>
                   </View>
                 </View>
@@ -352,17 +394,17 @@ const ReportsPage = () => {
                 {/* WORK DONE SECTION WITH READ MORE */}
                 <View style={styles.contentSection}>
                   <AppText
-                    style={styles.reportPreview}
+                    style={[styles.reportPreview, { color: colors.textMuted }]}
                     numberOfLines={isExpanded ? undefined : 3}
                   >
-                    {item.workDone}
+                    {workDone}
                   </AppText>
                   {needsReadMore && (
                     <TouchableOpacity
                       onPress={() => toggleExpand(item._id)}
                       style={styles.readMoreBtn}
                     >
-                      <AppText type="bold" style={styles.readMoreText}>
+                      <AppText type="bold" style={[styles.readMoreText, { color: colors.primary }]}>
                         {isExpanded ? "Show Less" : "Read More..."}
                       </AppText>
                     </TouchableOpacity>
@@ -370,22 +412,22 @@ const ReportsPage = () => {
                 </View>
 
                 <View style={styles.progressRow}>
-                  <View style={styles.progressTrack}>
+                  <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
                     <View
                       style={[
                         styles.progressIndicator,
                         {
-                          width: `${item.completionPercentage}%`,
+                          width: `${completionPercentage}%`,
                           backgroundColor: visuals.color,
                         },
                       ]}
                     />
                   </View>
-                  <AppText style={styles.progressValue}>
-                    {item.completionPercentage}%
+                  <AppText style={[styles.progressValue, { color: colors.text }]}>
+                    {completionPercentage}%
                   </AppText>
                 </View>
-                <View style={styles.cardActions}>
+                <View style={[styles.cardActions, { borderTopColor: colors.divider }]}>
                   <TouchableOpacity
                     style={styles.commentTrigger}
                     onPress={() => {
@@ -393,18 +435,18 @@ const ReportsPage = () => {
                       setCommentModalVisible(true);
                     }}
                   >
-                    <MessageSquare size={18} color="#6B7280" />
-                    <AppText style={styles.commentStats}>
-                      {item.comments?.length || 0}
+                    <MessageSquare size={18} color={colors.textMuted} />
+                    <AppText style={[styles.commentStats, { color: colors.textMuted }]}>
+                      {item.comments?.filter((c) => !c.isDeleted).length || 0}
                     </AppText>
                   </TouchableOpacity>
-                  {item.sender?._id === currentUserId && (
+                  {author?._id === currentUserId && (
                     <View style={styles.ownerControls}>
                       <TouchableOpacity
                         onPress={() => openEditModal(item)}
                         style={styles.iconButton}
                       >
-                        <Edit size={18} color="#4B5563" />
+                        <Edit size={18} color={colors.textMuted} />
                       </TouchableOpacity>
                       <TouchableOpacity
                         onPress={() => {
@@ -413,7 +455,7 @@ const ReportsPage = () => {
                         }}
                         style={styles.iconButton}
                       >
-                        <Trash2 size={18} color="#EF4444" />
+                        <Trash2 size={18} color={colors.danger} />
                       </TouchableOpacity>
                     </View>
                   )}
@@ -424,36 +466,41 @@ const ReportsPage = () => {
         }}
         contentContainerStyle={styles.scrollList}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
         }
       />
 
       <TouchableOpacity
-        style={styles.floatingButton}
+        style={[styles.floatingButton, { backgroundColor: colors.text }]}
         onPress={() => openEditModal()}
       >
-        <Plus size={28} color="#FFF" />
+        <Plus size={28} color={colors.background} />
       </TouchableOpacity>
 
       {/* CREATE / EDIT MODAL */}
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.fullOverlay}
+          style={[styles.fullOverlay, { backgroundColor: colors.overlay }]}
         >
-          <View style={styles.bottomSheet}>
-            <View style={styles.sheetHeader}>
+          <View style={[styles.bottomSheet, { backgroundColor: colors.modalBackground }]}>
+            <View style={[styles.sheetHeader, { borderBottomColor: colors.divider }]}>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <X size={24} color="#111827" />
+                <X size={24} color={colors.text} />
               </TouchableOpacity>
-              <AppText type="bold" style={styles.sheetTitle}>
+              <AppText type="bold" style={[styles.sheetTitle, { color: colors.text }]}>
                 {editingId ? "Update Report" : "New Report"}
               </AppText>
               <TouchableOpacity onPress={handleSaveReport}>
                 {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#F59E0B" />
+                  <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <AppText type="bold" style={{ color: "#F59E0B" }}>
+                  <AppText type="bold" style={{ color: colors.primary }}>
                     Save
                   </AppText>
                 )}
@@ -464,22 +511,24 @@ const ReportsPage = () => {
               style={styles.sheetBody}
               showsVerticalScrollIndicator={false}
             >
-              <AppText style={styles.inputLabel}>Report Title *</AppText>
+              <AppText style={[styles.inputLabel, { color: colors.text }]}>Report Title *</AppText>
               <TextInput
-                style={styles.textInput}
+                style={[styles.textInput, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
                 value={form.reportName}
                 onChangeText={(t) => setForm({ ...form, reportName: t })}
                 placeholder="Enter title..."
+                placeholderTextColor={colors.placeholder}
               />
-              <AppText style={styles.inputLabel}>Work Details *</AppText>
+              <AppText style={[styles.inputLabel, { color: colors.text }]}>Work Details *</AppText>
               <TextInput
-                style={[styles.textInput, styles.longInput]}
+                style={[styles.textInput, styles.longInput, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
                 value={form.workDone}
                 onChangeText={(t) => setForm({ ...form, workDone: t })}
                 multiline
                 placeholder="What did you achieve?"
+                placeholderTextColor={colors.placeholder}
               />
-              <AppText style={styles.inputLabel}>Status</AppText>
+              <AppText style={[styles.inputLabel, { color: colors.text }]}>Status</AppText>
               <View style={styles.statusGrid}>
                 {STATUS_OPTIONS.map((opt) => (
                   <TouchableOpacity
@@ -487,6 +536,7 @@ const ReportsPage = () => {
                     onPress={() => setForm({ ...form, status: opt.label })}
                     style={[
                       styles.statusItem,
+                      { borderColor: colors.border },
                       form.status === opt.label && {
                         borderColor: opt.color,
                         backgroundColor: opt.color + "15",
@@ -495,11 +545,12 @@ const ReportsPage = () => {
                   >
                     <opt.icon
                       size={18}
-                      color={form.status === opt.label ? opt.color : "#9CA3AF"}
+                      color={form.status === opt.label ? opt.color : colors.textMuted}
                     />
                     <AppText
                       style={[
                         styles.statusItemText,
+                        { color: colors.textMuted },
                         form.status === opt.label && {
                           color: opt.color,
                           fontWeight: "bold",
@@ -511,34 +562,35 @@ const ReportsPage = () => {
                   </TouchableOpacity>
                 ))}
               </View>
-              <AppText style={styles.inputLabel}>
+              <AppText style={[styles.inputLabel, { color: colors.text }]}>
                 Completion ({form.completionPercentage}%)
               </AppText>
               <TextInput
-                style={styles.textInput}
+                style={[styles.textInput, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
                 keyboardType="numeric"
                 value={form.completionPercentage}
                 onChangeText={(t) =>
                   setForm({ ...form, completionPercentage: t })
                 }
+                placeholderTextColor={colors.placeholder}
               />
-              <AppText style={styles.inputLabel}>Shared With</AppText>
+              <AppText style={[styles.inputLabel, { color: colors.text }]}>Shared With</AppText>
               <TouchableOpacity
-                style={styles.dropdownTrigger}
+                style={[styles.dropdownTrigger, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
                 onPress={() => setMemberDropdownVisible(!memberDropdownVisible)}
               >
                 <View style={styles.rowCenter}>
-                  <UserPlus size={18} color="#6B7280" />
-                  <AppText style={styles.dropdownPlaceholder}>
+                  <UserPlus size={18} color={colors.textMuted} />
+                  <AppText style={[styles.dropdownPlaceholder, { color: colors.textMuted }]}>
                     {form.sharedWith.length > 0
                       ? `${form.sharedWith.length} Members Selected`
                       : "Select team members"}
                   </AppText>
                 </View>
-                <ChevronDown size={20} color="#6B7280" />
+                <ChevronDown size={20} color={colors.textMuted} />
               </TouchableOpacity>
               {memberDropdownVisible && (
-                <View style={styles.dropdownContent}>
+                <View style={[styles.dropdownContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   {members
                     .filter((m: any) => m._id !== currentUserId)
                     .map((m: any) => {
@@ -546,20 +598,21 @@ const ReportsPage = () => {
                       return (
                         <TouchableOpacity
                           key={m._id}
-                          style={styles.dropdownItem}
+                          style={[styles.dropdownItem, { borderBottomColor: colors.divider }]}
                           onPress={() => toggleMemberSelection(m._id)}
                         >
-                          <AppText style={styles.memberItemText}>
+                          <AppText style={[styles.memberItemText, { color: colors.text }]}>
                             {m.firstName} {m.lastName}
                           </AppText>
                           <View
                             style={[
                               styles.checkbox,
-                              isSelected && styles.checkboxSelected,
+                              { borderColor: colors.border },
+                              isSelected && { backgroundColor: colors.text, borderColor: colors.text },
                             ]}
                           >
                             {isSelected && (
-                              <CheckCircle2 size={16} color="#FFF" />
+                              <CheckCircle2 size={16} color={colors.background} />
                             )}
                           </View>
                         </TouchableOpacity>
@@ -571,12 +624,12 @@ const ReportsPage = () => {
                 {members
                   .filter((m: any) => form.sharedWith.includes(m._id))
                   .map((m: any) => (
-                    <View key={m._id} style={styles.selectedChip}>
-                      <AppText style={styles.chipText}>{m.firstName}</AppText>
+                    <View key={m._id} style={[styles.selectedChip, { backgroundColor: colors.text }]}>
+                      <AppText style={[styles.chipText, { color: colors.background }]}>{m.firstName}</AppText>
                       <TouchableOpacity
                         onPress={() => toggleMemberSelection(m._id)}
                       >
-                        <X size={14} color="#FFF" />
+                        <X size={14} color={colors.background} />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -588,24 +641,26 @@ const ReportsPage = () => {
 
       {/* FEEDBACK (COMMENTS) MODAL */}
       <Modal visible={commentModalVisible} transparent animationType="slide">
-        <View style={styles.fullOverlay}>
-          <View style={[styles.bottomSheet, { height: "80%" }]}>
-            <View style={styles.sheetHeader}>
-              <AppText type="bold" style={styles.sheetTitle}>
+        <View style={[styles.fullOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.bottomSheet, { height: "80%", backgroundColor: colors.modalBackground }]}>
+            <View style={[styles.sheetHeader, { borderBottomColor: colors.divider }]}>
+              <AppText type="bold" style={[styles.sheetTitle, { color: colors.text }]}>
                 Feedback
               </AppText>
               <TouchableOpacity onPress={() => setCommentModalVisible(false)}>
-                <X size={24} color="#111827" />
+                <X size={24} color={colors.text} />
               </TouchableOpacity>
             </View>
             <FlatList
-              data={activeReport?.comments || []}
+              data={activeReport?.comments?.filter((c) => !c.isDeleted) || []}
               keyExtractor={(item) => item._id}
               contentContainerStyle={{ padding: 20 }}
               renderItem={({ item }) => {
-                const isMine = item.user?._id === currentUserId;
-                const authorName = item.user
-                  ? `${item.user.firstName} ${item.user.lastName}`
+                const commentAuthor =
+                  typeof item.author === "object" ? item.author : null;
+                const isMine = commentAuthor?._id === currentUserId;
+                const authorName = commentAuthor
+                  ? `${commentAuthor.firstName} ${commentAuthor.lastName}`
                   : "Unknown User";
 
                 return (
@@ -616,10 +671,10 @@ const ReportsPage = () => {
                     ]}
                   >
                     <View style={styles.commentHeader}>
-                      <AppText style={styles.commentAuthor}>
+                      <AppText style={[styles.commentAuthor, { color: colors.textMuted }]}>
                         {isMine ? "You" : authorName}
                       </AppText>
-                      <AppText style={styles.commentDate}>
+                      <AppText style={[styles.commentDate, { color: colors.textMuted }]}>
                         {new Date(item.createdAt).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -629,16 +684,18 @@ const ReportsPage = () => {
                     <View
                       style={[
                         styles.commentMessageContainer,
-                        isMine && styles.commentMessageMine,
+                        { backgroundColor: colors.inputBackground },
+                        isMine && { backgroundColor: colors.chatBubbleMine, borderTopLeftRadius: 16, borderTopRightRadius: 4 },
                       ]}
                     >
                       <AppText
                         style={[
                           styles.commentMessage,
-                          isMine && styles.commentMessageTextMine,
+                          { color: colors.text },
+                          isMine && { color: colors.chatBubbleMineText },
                         ]}
                       >
-                        {item.message}
+                        {item.text}
                       </AppText>
                     </View>
                   </View>
@@ -646,30 +703,31 @@ const ReportsPage = () => {
               }}
               ListEmptyComponent={
                 <View style={styles.emptyComments}>
-                  <MessageSquare size={48} color="#F3F4F6" />
-                  <AppText style={{ color: "#9CA3AF", marginTop: 10 }}>
+                  <MessageSquare size={48} color={colors.border} />
+                  <AppText style={{ color: colors.textMuted, marginTop: 10 }}>
                     No feedback yet.
                   </AppText>
                 </View>
               }
             />
-            <View style={styles.commentComposer}>
+            <View style={[styles.commentComposer, { borderTopColor: colors.divider, backgroundColor: colors.modalBackground }]}>
               <TextInput
-                style={styles.composerInput}
+                style={[styles.composerInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
                 placeholder="Type your feedback..."
+                placeholderTextColor={colors.placeholder}
                 value={commentText}
                 onChangeText={setCommentText}
                 multiline
               />
               <TouchableOpacity
-                style={styles.composerSend}
+                style={[styles.composerSend, { backgroundColor: colors.text }]}
                 onPress={handlePostComment}
                 disabled={isSendingComment || !commentText.trim()}
               >
                 {isSendingComment ? (
-                  <ActivityIndicator size="small" color="#FFF" />
+                  <ActivityIndicator size="small" color={colors.background} />
                 ) : (
-                  <Send size={20} color="#FFF" />
+                  <Send size={20} color={colors.background} />
                 )}
               </TouchableOpacity>
             </View>
@@ -679,28 +737,28 @@ const ReportsPage = () => {
 
       {/* DELETE CONFIRMATION */}
       <Modal visible={deleteModalVisible} transparent animationType="fade">
-        <View style={styles.centeredDim}>
-          <View style={styles.confirmBox}>
+        <View style={[styles.centeredDim, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.confirmBox, { backgroundColor: colors.modalBackground }]}>
             <AlertTriangle
               size={40}
-              color="#EF4444"
+              color={colors.danger}
               style={{ alignSelf: "center", marginBottom: 15 }}
             />
-            <AppText type="bold" style={styles.confirmTitle}>
+            <AppText type="bold" style={[styles.confirmTitle, { color: colors.text }]}>
               Delete Report?
             </AppText>
             <View style={styles.confirmButtons as any}>
               <TouchableOpacity
-                style={styles.cancelAction}
+                style={[styles.cancelAction, { backgroundColor: colors.inputBackground }]}
                 onPress={() => setDeleteModalVisible(false)}
               >
-                <AppText>Cancel</AppText>
+                <AppText style={{ color: colors.text }}>Cancel</AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.deleteAction}
+                style={[styles.deleteAction, { backgroundColor: colors.danger }]}
                 onPress={confirmDelete}
               >
-                <AppText style={{ color: "#FFF" }}>Delete</AppText>
+                <AppText style={{ color: colors.background }}>Delete</AppText>
               </TouchableOpacity>
             </View>
           </View>
@@ -711,32 +769,28 @@ const ReportsPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FDFDFD" },
+  container: { flex: 1 },
   navBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     height: 60,
-    backgroundColor: "#FFF",
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
   },
-  navTitle: { flex: 1, fontSize: 18, textAlign: "center", color: "#111827" },
+  navTitle: { flex: 1, fontSize: 18, textAlign: "center" },
   navIcon: { padding: 8 },
   searchContainer: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F3F4F6",
     borderRadius: 8,
     paddingHorizontal: 10,
     height: 40,
   },
-  searchInput: { flex: 1, fontSize: 15, color: "#111827" },
+  searchInput: { flex: 1, fontSize: 15 },
   tabWrapper: { padding: 16 },
   tabBackground: {
     flexDirection: "row",
-    backgroundColor: "#F3F4F6",
     borderRadius: 12,
     padding: 4,
   },
@@ -746,16 +800,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 10,
   },
-  tabActive: { backgroundColor: "#FFF", elevation: 2 },
-  tabTextInactive: { color: "#9CA3AF", fontSize: 13 },
-  tabTextActive: { color: "#111827", fontSize: 13 },
+  tabActive: { elevation: 2 },
+  tabTextBase: { fontSize: 13 },
   scrollList: { padding: 16, paddingBottom: 100 },
   card: {
-    backgroundColor: "#FFF",
     borderRadius: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#F3F4F6",
     overflow: "hidden",
   },
   cardAccent: { height: 4 },
@@ -765,15 +816,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  reportTitle: { fontSize: 16, color: "#111827" },
+  reportTitle: { fontSize: 16 },
   dateRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
-  dateLabel: { fontSize: 12, color: "#9CA3AF" },
+  dateLabel: { fontSize: 12 },
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
   statusPillText: { fontSize: 11, fontWeight: "800" },
   contentSection: { marginBottom: 15 },
-  reportPreview: { fontSize: 14, color: "#4B5563", lineHeight: 20 },
+  reportPreview: { fontSize: 14, lineHeight: 20 },
   readMoreBtn: { marginTop: 4 },
-  readMoreText: { fontSize: 12, color: "#F59E0B" },
+  readMoreText: { fontSize: 12 },
   progressRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -783,7 +834,6 @@ const styles = StyleSheet.create({
   progressTrack: {
     flex: 1,
     height: 6,
-    backgroundColor: "#F3F4F6",
     borderRadius: 3,
     overflow: "hidden",
   },
@@ -793,11 +843,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
     paddingTop: 12,
   },
   commentTrigger: { flexDirection: "row", alignItems: "center", gap: 6 },
-  commentStats: { fontSize: 14, color: "#6B7280" },
+  commentStats: { fontSize: 14 },
   ownerControls: { flexDirection: "row", gap: 16 },
   iconButton: { padding: 2 },
   floatingButton: {
@@ -807,18 +856,15 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#111827",
     justifyContent: "center",
     alignItems: "center",
     elevation: 6,
   },
   fullOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
   bottomSheet: {
-    backgroundColor: "#FFF",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "90%",
@@ -828,20 +874,16 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
   },
-  sheetTitle: { fontSize: 18, color: "#111827" },
+  sheetTitle: { fontSize: 18 },
   sheetBody: { padding: 20 },
   inputLabel: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#374151",
     marginBottom: 10,
   },
   textInput: {
-    backgroundColor: "#F9FAFB",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
     borderRadius: 12,
     padding: 12,
     marginBottom: 20,
@@ -860,26 +902,21 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: "#F3F4F6",
   },
-  statusItemText: { fontSize: 13, color: "#6B7280" },
+  statusItemText: { fontSize: 13 },
   dropdownTrigger: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
   },
   rowCenter: { flexDirection: "row", alignItems: "center", gap: 10 },
-  dropdownPlaceholder: { color: "#6B7280", fontSize: 14 },
+  dropdownPlaceholder: { fontSize: 14 },
   dropdownContent: {
-    backgroundColor: "#FFF",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
     borderRadius: 12,
     marginBottom: 20,
     overflow: "hidden",
@@ -890,19 +927,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
   },
-  memberItemText: { fontSize: 14, color: "#111827" },
+  memberItemText: { fontSize: 14 },
   checkbox: {
     width: 22,
     height: 22,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#E5E7EB",
     justifyContent: "center",
     alignItems: "center",
   },
-  checkboxSelected: { backgroundColor: "#111827", borderColor: "#111827" },
   chipContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -913,21 +947,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#111827",
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
   },
-  chipText: { color: "#FFF", fontSize: 12, fontWeight: "bold" },
+  chipText: { fontSize: 12, fontWeight: "bold" },
   centeredDim: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",
   },
   confirmBox: {
     width: "85%",
-    backgroundColor: "#FFF",
     borderRadius: 24,
     padding: 24,
   },
@@ -937,7 +968,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 50,
     borderRadius: 12,
-    backgroundColor: "#F3F4F6",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -945,7 +975,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 50,
     borderRadius: 12,
-    backgroundColor: "#EF4444",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -957,32 +986,22 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     paddingHorizontal: 4,
   },
-  commentAuthor: { fontSize: 11, color: "#9CA3AF", fontWeight: "bold" },
-  commentDate: { fontSize: 10, color: "#9CA3AF", marginLeft: 8 },
+  commentAuthor: { fontSize: 11, fontWeight: "bold" },
+  commentDate: { fontSize: 10, marginLeft: 8 },
   commentMessageContainer: {
-    backgroundColor: "#F3F4F6",
     padding: 12,
     borderRadius: 16,
     borderTopLeftRadius: 4,
   },
-  commentMessageMine: {
-    backgroundColor: "#111827",
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 4,
-  },
-  commentMessage: { fontSize: 14, color: "#111827", lineHeight: 20 },
-  commentMessageTextMine: { color: "#FFF" },
+  commentMessage: { fontSize: 14, lineHeight: 20 },
   commentComposer: {
     flexDirection: "row",
     padding: 16,
     borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-    backgroundColor: "#FFF",
     alignItems: "center",
   },
   composerInput: {
     flex: 1,
-    backgroundColor: "#F9FAFB",
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -991,7 +1010,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   composerSend: {
-    backgroundColor: "#111827",
     width: 44,
     height: 44,
     borderRadius: 22,
