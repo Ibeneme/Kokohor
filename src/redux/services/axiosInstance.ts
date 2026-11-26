@@ -114,12 +114,17 @@ axiosInstance.interceptors.response.use(
             }
         }
 
-        // 4. Default Error Logging
-        console.error("[Axios Error]", status, data);
+        // 4. Default Error Logging. 4xx are expected outcomes the screens
+        // handle themselves — warn (no red LogBox), keep error for 5xx.
+        const summary = typeof data === "string" ? data.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) : data;
+        if (status >= 500) console.error("[Axios Error]", status, requestUrl, summary);
+        else console.warn("[Axios]", status, requestUrl, summary);
 
         return Promise.reject({
             status,
-            message: data?.message || "Something went wrong",
+            message:
+                data?.message ||
+                (status === 404 ? "This feature isn't available on the server yet." : "Something went wrong"),
             data: data
         });
     }

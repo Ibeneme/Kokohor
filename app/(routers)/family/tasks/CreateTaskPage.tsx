@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
   View,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Platform,
@@ -12,6 +11,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import {
@@ -26,13 +26,15 @@ import { AppText } from "@/src/ui/AppText";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
-import { createTask } from "@/src/redux/slices/taskSlice";
+import { createContent } from "@/src/redux/slices/feedSlice";
 import { getFamilyById } from "@/src/redux/slices/familySlice";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 
 const CreateTaskPage = () => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  const { loading } = useSelector((state: RootState) => state.tasks || {});
+  const { colors } = useTheme();
+  const { loading } = useSelector((state: RootState) => state.feed);
   const { familyId } = useLocalSearchParams<{ familyId: string }>();
 
   // Form States
@@ -73,12 +75,17 @@ const CreateTaskPage = () => {
       return Alert.alert("Required", "Please enter a task title.");
     try {
       await dispatch(
-        createTask({
-          familyId,
+        createContent({
+          type: "task",
+          family: familyId!,
+          visibility: "family",
           title: title.trim(),
-          details: details.trim(),
-          deadline: date.toISOString(),
-          assignedTo: assignedTo?.id,
+          body: details.trim(),
+          meta: {
+            assignedTo: assignedTo?.id,
+            deadline: date.toISOString(),
+            status: "pending",
+          },
         })
       ).unwrap();
       router.back();
@@ -99,19 +106,19 @@ const CreateTaskPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { borderColor: colors.divider }]}>
         <TouchableOpacity onPress={() => router.back()}>
-          <ArrowLeft color="#111827" />
+          <ArrowLeft color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={{ fontSize: 18 }}>
+        <AppText type="bold" style={{ fontSize: 18, color: colors.text }}>
           New Task
         </AppText>
         <TouchableOpacity onPress={handleSave} disabled={loading}>
           {loading ? (
-            <ActivityIndicator size="small" color="#FBBF24" />
+            <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <Check color="#FBBF24" size={28} />
+            <Check color={colors.primary} size={28} />
           )}
         </TouchableOpacity>
       </View>
@@ -126,51 +133,58 @@ const CreateTaskPage = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AppText style={styles.label}>TASK TITLE</AppText>
+          <AppText style={[styles.label, { color: colors.textMuted }]}>TASK TITLE</AppText>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { borderColor: colors.divider, color: colors.text }]}
             placeholder="What needs to be done?"
+            placeholderTextColor={colors.placeholder}
             value={title}
             onChangeText={setTitle}
           />
 
-          <AppText style={styles.label}>ASSIGNED TO</AppText>
+          <AppText style={[styles.label, { color: colors.textMuted }]}>ASSIGNED TO</AppText>
           <TouchableOpacity
-            style={styles.selectorBtn}
+            style={[styles.selectorBtn, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
             onPress={() => setIsMemberModalVisible(true)}
           >
             <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <User size={18} color="#FBBF24" />
+              <User size={18} color={colors.primary} />
               <AppText
                 style={{
                   marginLeft: 10,
-                  color: assignedTo ? "#111827" : "#9CA3AF",
+                  color: assignedTo ? colors.text : colors.placeholder,
                 }}
               >
                 {assignedTo ? assignedTo.name : "Select someone..."}
               </AppText>
             </View>
-            <ChevronDown size={18} color="#6B7280" />
+            <ChevronDown size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
-          <AppText style={styles.label}>DEADLINE</AppText>
+          <AppText style={[styles.label, { color: colors.textMuted }]}>DEADLINE</AppText>
           <View style={styles.dateTimeRow}>
             <TouchableOpacity
-              style={[styles.selectorBtn, { flex: 1, marginRight: 10 }]}
+              style={[
+                styles.selectorBtn,
+                { flex: 1, marginRight: 10, backgroundColor: colors.inputBackground, borderColor: colors.border },
+              ]}
               onPress={() => showMode("date")}
             >
-              <Calendar size={18} color="#FBBF24" />
-              <AppText style={{ marginLeft: 10 }}>
+              <Calendar size={18} color={colors.primary} />
+              <AppText style={{ marginLeft: 10, color: colors.text }}>
                 {date.toLocaleDateString()}
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.selectorBtn, { flex: 1 }]}
+              style={[
+                styles.selectorBtn,
+                { flex: 1, backgroundColor: colors.inputBackground, borderColor: colors.border },
+              ]}
               onPress={() => showMode("time")}
             >
-              <Clock size={18} color="#FBBF24" />
-              <AppText style={{ marginLeft: 10 }}>
+              <Clock size={18} color={colors.primary} />
+              <AppText style={{ marginLeft: 10, color: colors.text }}>
                 {date.toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -181,7 +195,7 @@ const CreateTaskPage = () => {
 
           {showPicker && (
             <View
-              style={Platform.OS === "ios" ? styles.iosPickerContainer : null}
+              style={Platform.OS === "ios" ? [styles.iosPickerContainer, { backgroundColor: colors.inputBackground }] : null}
             >
               <DateTimePicker
                 value={date}
@@ -189,14 +203,14 @@ const CreateTaskPage = () => {
                 is24Hour={true}
                 display={Platform.OS === "ios" ? "spinner" : "default"}
                 onChange={onChange}
-                textColor="#111827"
+                textColor={colors.text}
               />
               {Platform.OS === "ios" && (
                 <TouchableOpacity
                   style={styles.doneBtn}
                   onPress={() => setShowPicker(false)}
                 >
-                  <AppText type="bold" style={{ color: "#FBBF24" }}>
+                  <AppText type="bold" style={{ color: colors.primary }}>
                     Done
                   </AppText>
                 </TouchableOpacity>
@@ -204,10 +218,11 @@ const CreateTaskPage = () => {
             </View>
           )}
 
-          <AppText style={styles.label}>REPORT / DETAILS</AppText>
+          <AppText style={[styles.label, { color: colors.textMuted }]}>REPORT / DETAILS</AppText>
           <TextInput
-            style={[styles.input, styles.textarea]}
+            style={[styles.input, styles.textarea, { backgroundColor: colors.inputBackground, color: colors.text }]}
             placeholder="Add a long report here..."
+            placeholderTextColor={colors.placeholder}
             value={details}
             onChangeText={setDetails}
             multiline
@@ -217,9 +232,9 @@ const CreateTaskPage = () => {
 
       {/* Member Selector Modal */}
       <Modal visible={isMemberModalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <AppText type="bold" style={styles.modalTitle}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.modalBackground }]}>
+            <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
               Assign to Member
             </AppText>
             <FlatList
@@ -227,7 +242,7 @@ const CreateTaskPage = () => {
               keyExtractor={(item) => item._id}
               renderItem={({ item }) => (
                 <TouchableOpacity
-                  style={styles.memberItem}
+                  style={[styles.memberItem, { borderBottomColor: colors.divider }]}
                   onPress={() => {
                     setAssignedTo({
                       id: item._id,
@@ -236,12 +251,12 @@ const CreateTaskPage = () => {
                     setIsMemberModalVisible(false);
                   }}
                 >
-                  <View style={styles.avatarCircle}>
-                    <AppText style={{ color: "#FFF" }}>
+                  <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
+                    <AppText style={{ color: colors.primaryText }}>
                       {item.firstName[0]}
                     </AppText>
                   </View>
-                  <AppText style={{ marginLeft: 12, fontSize: 16 }}>
+                  <AppText style={{ marginLeft: 12, fontSize: 16, color: colors.text }}>
                     {item.firstName} {item.lastName}
                   </AppText>
                 </TouchableOpacity>
@@ -251,7 +266,7 @@ const CreateTaskPage = () => {
               style={styles.closeBtn}
               onPress={() => setIsMemberModalVisible(false)}
             >
-              <AppText type="bold">Cancel</AppText>
+              <AppText type="bold" style={{ color: colors.text }}>Cancel</AppText>
             </TouchableOpacity>
           </View>
         </View>
@@ -261,18 +276,16 @@ const CreateTaskPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFF" },
+  container: { flex: 1 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     padding: 16,
     borderBottomWidth: 1,
-    borderColor: "#F3F4F6",
   },
   label: {
     fontSize: 11,
-    color: "#9CA3AF",
     letterSpacing: 1,
     marginBottom: 8,
     marginTop: 24,
@@ -280,16 +293,13 @@ const styles = StyleSheet.create({
   },
   input: {
     borderBottomWidth: 1.5,
-    borderColor: "#F3F4F6",
     paddingVertical: 12,
     fontSize: 16,
-    color: "#111827",
   },
   textarea: {
     height: 120,
     textAlignVertical: "top",
     borderBottomWidth: 0,
-    backgroundColor: "#F9FAFB",
     padding: 12,
     borderRadius: 12,
     marginTop: 10,
@@ -298,16 +308,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#F9FAFB",
     padding: 14,
     borderRadius: 12,
     marginTop: 5,
     borderWidth: 1,
-    borderColor: "#F3F4F6",
   },
   dateTimeRow: { flexDirection: "row", justifyContent: "space-between" },
   iosPickerContainer: {
-    backgroundColor: "#F9FAFB",
     borderRadius: 12,
     marginTop: 10,
     paddingBottom: 10,
@@ -315,12 +322,10 @@ const styles = StyleSheet.create({
   doneBtn: { alignItems: "center", padding: 10 },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "center",
     padding: 20,
   },
   modalContent: {
-    backgroundColor: "white",
     borderRadius: 20,
     padding: 20,
     maxHeight: "60%",
@@ -331,13 +336,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
   },
   avatarCircle: {
     width: 35,
     height: 35,
     borderRadius: 17.5,
-    backgroundColor: "#FBBF24",
     justifyContent: "center",
     alignItems: "center",
   },

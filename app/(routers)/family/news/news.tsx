@@ -6,13 +6,13 @@ import {
   StyleSheet,
   RefreshControl,
   Modal,
-  TextInput,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   Keyboard,
   ActivityIndicator,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -33,21 +33,18 @@ import { AppText } from "@/src/ui/AppText";
 import { Audio } from "expo-av";
 import { Image } from "expo-image";
 import {
-  getNewsByFamily,
-  deleteNews,
-  likeNews,
-  addComment,
-} from "@/src/redux/slices/newsSlice";
+  fetchFamilyFeed,
+  deleteContent,
+  toggleFeedReaction,
+  addFeedComment,
+  FeedContent,
+} from "@/src/redux/slices/feedSlice";
+import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 
-const DARK = "#0F172A";
-const PRIMARY_YELLOW = "#FFE66D";
-const GRAY = "#64748B";
-const LIGHT_GRAY = "#F8FAFC";
-const BORDER = "#E2E8F0";
-const RED = "#F43F5E";
-
+import { makeThemedStyles } from "@/src/theme/themed";
 const NewsItem = memo(
   ({
     item,
@@ -63,21 +60,26 @@ const NewsItem = memo(
     onZoomImage,
     familyId,
   }: any) => {
+  const styles = useStyles();
+
     const router = useRouter();
+    const { colors } = useTheme();
     const [commentText, setCommentText] = useState("");
     const [showInput, setShowInput] = useState(false);
     const [expanded, setExpanded] = useState(false);
 
-    const isLiked = item?.likes?.includes(userId) ?? false;
+    const visibleComments = (item?.comments ?? []).filter((c: any) => !c.isDeleted);
+    const isLiked = (item?.reactions ?? []).some((r: any) => r.user === userId && r.type === "like");
+    const likeCount = (item?.reactions ?? []).filter((r: any) => r.type === "like").length;
     const canEdit =
       isOwner === "true" || isOwner === true || item?.author?._id === userId;
 
     const TEXT_LIMIT = 120;
-    const isLongText = (item?.content?.length ?? 0) > TEXT_LIMIT;
+    const isLongText = (item?.body?.length ?? 0) > TEXT_LIMIT;
     const displayContent =
       isLongText && !expanded
-        ? `${item.content.substring(0, TEXT_LIMIT)}...`
-        : item?.content ?? "";
+        ? `${item.body.substring(0, TEXT_LIMIT)}...`
+        : item?.body ?? "";
 
     const handleSend = () => {
       if (!commentText.trim()) return;
@@ -88,7 +90,7 @@ const NewsItem = memo(
     };
 
     return (
-      <View style={styles.newsCard}>
+      <View style={[styles.newsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         {/* AUTHOR HEADER */}
         <View style={styles.cardHeader}>
           <TouchableOpacity
@@ -98,18 +100,18 @@ const NewsItem = memo(
               router.push(`/profile/profile?id=${item.author._id}`)
             }
           >
-            <View style={styles.avatar}>
-              <AppText type="bold" style={{ color: DARK, fontSize: 16 }}>
+            <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+              <AppText type="bold" style={{ color: colors.primaryText, fontSize: 16 }}>
                 {item?.author?.firstName?.[0] ?? "?"}
               </AppText>
             </View>
             <View>
-              <AppText type="bold" style={styles.authorName}>
+              <AppText type="bold" style={[styles.authorName, { color: colors.text }]}>
                 {`${item?.author?.firstName ?? ""} ${
                   item?.author?.lastName ?? ""
                 }`}
               </AppText>
-              <AppText style={styles.dateText}>
+              <AppText style={[styles.dateText, { color: colors.textMuted }]}>
                 {item?.createdAt
                   ? new Date(item.createdAt).toLocaleDateString(undefined, {
                       month: "short",
@@ -131,13 +133,13 @@ const NewsItem = memo(
                 }
                 style={styles.editBtn}
               >
-                <Edit size={16} color={GRAY} />
+                <Edit size={16} color={colors.textMuted} />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => onDelete(item._id)}
                 style={styles.trashBtn}
               >
-                <Trash2 size={16} color={RED} />
+                <Trash2 size={16} color={colors.danger} />
               </TouchableOpacity>
             </View>
           )}
@@ -151,7 +153,7 @@ const NewsItem = memo(
           >
             <Image
               source={{ uri: item.images[0].url }}
-              style={styles.cardImage}
+              style={[styles.cardImage, { backgroundColor: colors.inputBackground }]}
               contentFit="cover"
               transition={300}
             />
@@ -159,14 +161,14 @@ const NewsItem = memo(
         )}
 
         <View style={styles.cardContentBody}>
-          <AppText type="bold" style={styles.title}>
+          <AppText type="bold" style={[styles.title, { color: colors.text }]}>
             {item?.title ?? "Untitled Update"}
           </AppText>
-          <AppText style={styles.content}>{displayContent}</AppText>
+          <AppText style={[styles.content, { color: colors.text }]}>{displayContent}</AppText>
 
           {isLongText && (
             <TouchableOpacity onPress={() => setExpanded(!expanded)}>
-              <AppText style={styles.seeMore}>
+              <AppText style={[styles.seeMore, { color: colors.primary }]}>
                 {expanded ? "Read Less" : "Read More"}
               </AppText>
             </TouchableOpacity>
@@ -176,7 +178,8 @@ const NewsItem = memo(
             <TouchableOpacity
               style={[
                 styles.voiceBtn,
-                playingVoiceId === item._id && styles.voiceBtnActive,
+                { backgroundColor: colors.primary + "14", borderColor: colors.primary + "33" },
+                playingVoiceId === item._id && { backgroundColor: colors.primary, borderColor: colors.primary },
               ]}
               onPress={() =>
                 playingVoiceId === item._id
@@ -184,71 +187,75 @@ const NewsItem = memo(
                   : onPlayVoice(item._id, item.voiceNote.url)
               }
             >
-              <View style={styles.voiceIcon}>
+              <View style={[styles.voiceIcon, { backgroundColor: colors.card }]}>
                 {playingVoiceId === item._id ? (
-                  <Pause size={18} color={DARK} />
+                  <Pause size={18} color={colors.text} />
                 ) : (
-                  <Play size={18} color={DARK} />
+                  <Play size={18} color={colors.text} />
                 )}
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <AppText type="bold" style={{ fontSize: 13, color: DARK }}>
+                <AppText type="bold" style={{ fontSize: 13, color: colors.text }}>
                   Voice Update
                 </AppText>
-                <AppText style={{ fontSize: 11, color: GRAY }}>
+                <AppText style={{ fontSize: 11, color: colors.textMuted }}>
                   {playingVoiceId === item._id ? "Playing..." : "Tap to listen"}
                 </AppText>
               </View>
-              <Volume2 size={18} color={GRAY} />
+              <Volume2 size={18} color={colors.textMuted} />
             </TouchableOpacity>
           )}
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
 
           {/* INTERACTIONS */}
           <View style={styles.interactionBar}>
             <TouchableOpacity
-              style={[styles.pill, isLiked && styles.pillLiked]}
+              style={[
+                styles.pill,
+                { backgroundColor: colors.inputBackground },
+                isLiked && { backgroundColor: colors.danger + "26" },
+              ]}
               onPress={() => onLike(item._id)}
             >
               <Heart
                 size={20}
-                color={isLiked ? RED : DARK}
-                fill={isLiked ? RED : "transparent"}
+                color={isLiked ? colors.danger : colors.text}
+                fill={isLiked ? colors.danger : "transparent"}
               />
-              <AppText type="bold" style={styles.interactionText}>
-                {item?.likes?.length ?? 0}
+              <AppText type="bold" style={[styles.interactionText, { color: colors.text }]}>
+                {likeCount}
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.pill}
+              style={[styles.pill, { backgroundColor: colors.inputBackground }]}
               onPress={() => setShowInput((prev) => !prev)}
             >
-              <MessageCircle size={20} color={DARK} />
-              <AppText type="bold" style={styles.interactionText}>
-                {item?.comments?.length ?? 0}
+              <MessageCircle size={20} color={colors.text} />
+              <AppText type="bold" style={[styles.interactionText, { color: colors.text }]}>
+                {visibleComments.length}
               </AppText>
             </TouchableOpacity>
           </View>
 
           {/* COMMENTS PREVIEW */}
-          {item?.comments?.length > 0 && (
-            <View style={styles.commentsPreview}>
-              {item.comments.slice(-2).map((comment: any, idx: number) => (
+          {visibleComments.length > 0 && (
+            <View style={[styles.commentsPreview, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
+              {visibleComments.slice(-2).map((comment: any, idx: number) => (
                 <View key={idx} style={styles.commentItem}>
-                  <AppText type="bold" style={styles.commentAuthor}>
+                  <AppText type="bold" style={[styles.commentAuthor, { color: colors.text }]}>
                     {comment?.author?.firstName ?? "User"}
                   </AppText>
-                  <AppText style={styles.commentText} numberOfLines={1}>
+                  <AppText style={[styles.commentText, { color: colors.textMuted }]} numberOfLines={1}>
                     {comment?.text ?? ""}
                   </AppText>
                 </View>
               ))}
-              {item.comments.length > 2 && (
+              {visibleComments.length > 2 && (
                 <TouchableOpacity onPress={() => onViewComments(item)}>
-                  <AppText style={styles.viewAllText}>
-                    View all {item.comments.length} responses
+                  <AppText style={[styles.viewAllText, { color: colors.text }]}>
+                    View all {visibleComments.length} responses
                   </AppText>
                 </TouchableOpacity>
               )}
@@ -256,10 +263,11 @@ const NewsItem = memo(
           )}
 
           {showInput && (
-            <View style={styles.commentInputContainer}>
+            <View style={[styles.commentInputContainer, { borderTopColor: colors.divider }]}>
               <TextInput
-                style={styles.commentInput}
+                style={[styles.commentInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
                 placeholder="Say something to the family..."
+                placeholderTextColor={colors.placeholder}
                 value={commentText}
                 onChangeText={setCommentText}
                 multiline
@@ -271,10 +279,10 @@ const NewsItem = memo(
                 disabled={!commentText.trim()}
                 style={[
                   styles.sendBtn,
-                  { opacity: commentText.trim() ? 1 : 0.4 },
+                  { backgroundColor: colors.primary, opacity: commentText.trim() ? 1 : 0.4 },
                 ]}
               >
-                <Send size={16} color={DARK} />
+                <Send size={16} color={colors.primaryText} />
               </TouchableOpacity>
             </View>
           )}
@@ -285,7 +293,10 @@ const NewsItem = memo(
 );
 
 export default function NewsFeedPage() {
+  const styles = useStyles();
+
   const router = useRouter();
+  const { colors } = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const { familyId, familyName, isOwner } = useLocalSearchParams<{
     familyId: string;
@@ -293,18 +304,36 @@ export default function NewsFeedPage() {
     isOwner: string;
   }>();
   const { user } = useSelector((state: RootState) => state.user);
-  const { news, loading } = useSelector((state: RootState) => state.news);
+  const loading = useSelector((state: RootState) => state.feed.loading);
+  const feedById = useSelector((state: RootState) => state.feed.byId);
+  const familyFeedIds = useSelector(
+    (state: RootState) => state.feed.familyIds[familyId as string] || []
+  );
+  // This family's feed holds every type; news.tsx only ever shows "news".
+  const news = React.useMemo(
+    () =>
+      (familyFeedIds.map((id) => feedById[id]).filter(Boolean) as FeedContent[])
+        .filter((c) => c.type === "news")
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
+    [familyFeedIds, feedById]
+  );
 
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
   const feedSoundsRef = useRef<Record<string, Audio.Sound>>({});
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
-  const [selectedPost, setSelectedPost] = useState<any | null>(null);
+  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  // Re-derived from the live store (not a snapshot) so a comment/reaction
+  // arriving over the socket while this post is open updates immediately.
+  const selectedPost = selectedPostId ? feedById[selectedPostId] : null;
   const [detailCommentText, setDetailCommentText] = useState("");
   const [zoomImage, setZoomImage] = useState<string | null>(null);
 
+  // Real-time updates for this family's feed (see src/hooks/useFeedSocket.ts).
+  useFeedSocket({ familyIds: familyId ? [familyId as string] : [] });
+
   useEffect(() => {
-    if (familyId) dispatch(getNewsByFamily(familyId as string));
+    if (familyId) dispatch(fetchFamilyFeed({ familyId: familyId as string, type: "news" }));
     return () => {
       Object.values(feedSoundsRef.current).forEach((sound) =>
         sound.unloadAsync()
@@ -342,36 +371,36 @@ export default function NewsFeedPage() {
 
   const confirmDelete = async () => {
     if (!itemToDelete) return;
-    await dispatch(deleteNews(itemToDelete));
+    await dispatch(deleteContent(itemToDelete));
     setDeleteModalVisible(false);
     setItemToDelete(null);
-    if (selectedPost?._id === itemToDelete) setSelectedPost(null);
+    if (selectedPost?._id === itemToDelete) setSelectedPostId(null);
   };
 
   const handleAddDetailComment = () => {
     if (!detailCommentText.trim() || !selectedPost?._id) return;
     dispatch(
-      addComment({ newsId: selectedPost._id, text: detailCommentText.trim() })
+      addFeedComment({ contentId: selectedPost._id, text: detailCommentText.trim() })
     );
     setDetailCommentText("");
     Keyboard.dismiss();
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
         <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => (selectedPost ? setSelectedPost(null) : router.back())}
+          style={[styles.backButton, { backgroundColor: colors.inputBackground }]}
+          onPress={() => (selectedPost ? setSelectedPostId(null) : router.back())}
         >
-          <ArrowLeft color={DARK} size={22} />
+          <ArrowLeft color={colors.text} size={22} />
         </TouchableOpacity>
         <View style={styles.headerTitleContainer}>
-          <AppText type="bold" style={styles.headerTitle}>
+          <AppText type="bold" style={[styles.headerTitle, { color: colors.text }]}>
             {selectedPost ? "Discussion" : familyName || "News Feed"}
           </AppText>
           {!selectedPost && (
-            <AppText style={styles.headerSub}>Latest Circle Updates</AppText>
+            <AppText style={[styles.headerSub, { color: colors.textMuted }]}>Latest Circle Updates</AppText>
           )}
         </View>
         <View style={{ width: 44 }} />
@@ -384,8 +413,10 @@ export default function NewsFeedPage() {
           refreshControl={
             <RefreshControl
               refreshing={loading}
-              onRefresh={() => dispatch(getNewsByFamily(familyId as string))}
-              tintColor={PRIMARY_YELLOW}
+              onRefresh={() =>
+                dispatch(fetchFamilyFeed({ familyId: familyId as string, type: "news" }))
+              }
+              tintColor={colors.primary}
             />
           }
           renderItem={({ item }) => (
@@ -397,15 +428,17 @@ export default function NewsFeedPage() {
               playingVoiceId={playingVoiceId}
               onPlayVoice={playFeedVoice}
               onStopVoice={() => setPlayingVoiceId(null)}
-              onLike={(id: string) => dispatch(likeNews(id))}
+              onLike={(id: string) =>
+                dispatch(toggleFeedReaction({ contentId: id, type: "like", userId: user?._id! }))
+              }
               onComment={(id: string, text: string) =>
-                dispatch(addComment({ newsId: id, text }))
+                dispatch(addFeedComment({ contentId: id, text }))
               }
               onDelete={(id: string) => {
                 setItemToDelete(id);
                 setDeleteModalVisible(true);
               }}
-              onViewComments={(post: any) => setSelectedPost(post)}
+              onViewComments={(post: FeedContent) => setSelectedPostId(post._id)}
               onZoomImage={(url: string) => setZoomImage(url)}
             />
           )}
@@ -413,8 +446,8 @@ export default function NewsFeedPage() {
           ListEmptyComponent={
             loading ? null : (
               <View style={styles.emptyState}>
-                <MessageCircle size={48} color={BORDER} />
-                <AppText style={styles.emptyStateText}>
+                <MessageCircle size={48} color={colors.border} />
+                <AppText style={[styles.emptyStateText, { color: colors.textMuted }]}>
                   Silence in the circle. Start a conversation!
                 </AppText>
               </View>
@@ -439,9 +472,11 @@ export default function NewsFeedPage() {
               playingVoiceId={playingVoiceId}
               onPlayVoice={playFeedVoice}
               onStopVoice={() => setPlayingVoiceId(null)}
-              onLike={(id: string) => dispatch(likeNews(id))}
+              onLike={(id: string) =>
+                dispatch(toggleFeedReaction({ contentId: id, type: "like", userId: user?._id! }))
+              }
               onComment={(id: string, text: string) =>
-                dispatch(addComment({ newsId: id, text }))
+                dispatch(addFeedComment({ contentId: id, text }))
               }
               onDelete={(id: string) => {
                 setItemToDelete(id);
@@ -451,27 +486,28 @@ export default function NewsFeedPage() {
               onZoomImage={(url: string) => setZoomImage(url)}
             />
             <View style={styles.commentSectionHeader}>
-              <AppText type="bold" style={{ fontSize: 16, color: DARK }}>
-                Comments ({selectedPost.comments?.length ?? 0})
+              <AppText type="bold" style={{ fontSize: 16, color: colors.text }}>
+                Comments ({selectedPost.comments?.filter((c: any) => !c.isDeleted).length ?? 0})
               </AppText>
             </View>
-            {selectedPost.comments?.map((c: any, i: number) => (
+            {selectedPost.comments?.filter((c: any) => !c.isDeleted).map((c: any, i: number) => (
               <View key={i} style={styles.fullCommentItem}>
-                <View style={styles.detailCommentBubble}>
-                  <AppText type="bold" style={styles.detailCommentAuthor}>
+                <View style={[styles.detailCommentBubble, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <AppText type="bold" style={[styles.detailCommentAuthor, { color: colors.text }]}>
                     {c?.author?.firstName ?? "User"}
                   </AppText>
-                  <AppText style={styles.detailCommentText}>
+                  <AppText style={[styles.detailCommentText, { color: colors.text }]}>
                     {c?.text ?? ""}
                   </AppText>
                 </View>
               </View>
             ))}
           </ScrollView>
-          <View style={styles.stickyCommentInput}>
+          <View style={[styles.stickyCommentInput, { backgroundColor: colors.card, borderTopColor: colors.divider }]}>
             <TextInput
-              style={styles.detailInput}
+              style={[styles.detailInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
               placeholder="Write a response..."
+              placeholderTextColor={colors.placeholder}
               value={detailCommentText}
               onChangeText={setDetailCommentText}
               multiline
@@ -482,10 +518,10 @@ export default function NewsFeedPage() {
               disabled={!detailCommentText.trim()}
               style={[
                 styles.sendIconBtn,
-                { opacity: detailCommentText.trim() ? 1 : 0.4 },
+                { backgroundColor: colors.primary, opacity: detailCommentText.trim() ? 1 : 0.4 },
               ]}
             >
-              <Send size={20} color={DARK} />
+              <Send size={20} color={colors.primaryText} />
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>
@@ -513,28 +549,28 @@ export default function NewsFeedPage() {
       </Modal>
 
       <Modal visible={deleteModalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.deleteModal}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.deleteModal, { backgroundColor: colors.modalBackground }]}>
             <AlertTriangle
-              color={RED}
+              color={colors.danger}
               size={40}
               style={{ alignSelf: "center", marginBottom: 12 }}
             />
-            <AppText type="bold" style={styles.modalTitle}>
+            <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
               Delete Post?
             </AppText>
-            <AppText style={styles.modalSub}>
+            <AppText style={[styles.modalSub, { color: colors.textMuted }]}>
               This will remove the update from the family sanctuary forever.
             </AppText>
             <View style={styles.modalActions}>
               <TouchableOpacity
-                style={styles.cancelBtn}
+                style={[styles.cancelBtn, { backgroundColor: colors.inputBackground }]}
                 onPress={() => setDeleteModalVisible(false)}
               >
-                <AppText type="bold">Cancel</AppText>
+                <AppText type="bold" style={{ color: colors.text }}>Cancel</AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.confirmBtn}
+                style={[styles.confirmBtn, { backgroundColor: colors.danger }]}
                 onPress={confirmDelete}
               >
                 <AppText type="bold" style={{ color: "#FFF" }}>
@@ -548,7 +584,7 @@ export default function NewsFeedPage() {
 
       {!selectedPost && (
         <TouchableOpacity
-          style={styles.fab}
+          style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.text }]}
           activeOpacity={0.9}
           onPress={() =>
             router.push({
@@ -557,42 +593,38 @@ export default function NewsFeedPage() {
             })
           }
         >
-          <Plus color={DARK} size={32} />
+          <Plus color={colors.primaryText} size={32} />
         </TouchableOpacity>
       )}
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8FAFC" },
+const useStyles = makeThemedStyles((c) => {
+  return {
+  container: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: "#FFF",
     borderBottomWidth: 1,
-    borderBottomColor: BORDER,
   },
   headerTitleContainer: { alignItems: "center" },
   backButton: {
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: LIGHT_GRAY,
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 17, color: DARK },
-  headerSub: { fontSize: 11, color: GRAY, marginTop: 1 },
+  headerTitle: { fontSize: 17 },
+  headerSub: { fontSize: 11, marginTop: 1 },
   newsCard: {
-    backgroundColor: "#FFF",
     borderRadius: 24,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: BORDER,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
@@ -610,79 +642,65 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 14,
-    backgroundColor: PRIMARY_YELLOW,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
-  authorName: { fontSize: 15, color: DARK },
-  dateText: { fontSize: 11, color: GRAY, marginTop: 2 },
+  authorName: { fontSize: 15 },
+  dateText: { fontSize: 11, marginTop: 2 },
   headerActions: { flexDirection: "row", alignItems: "center" },
   editBtn: { padding: 8 },
   trashBtn: { padding: 8 },
-  cardImage: { width: "100%", height: 280, backgroundColor: LIGHT_GRAY },
+  cardImage: { width: "100%", height: 280 },
   cardContentBody: { padding: 16 },
-  title: { fontSize: 18, color: DARK, marginBottom: 8, lineHeight: 24 },
-  content: { fontSize: 15, lineHeight: 24, color: "#334155" },
-  seeMore: { color: "#854D0E", fontWeight: "800", marginTop: 8 },
+  title: { fontSize: 18, marginBottom: 8, lineHeight: 24 },
+  content: { fontSize: 15, lineHeight: 24 },
+  seeMore: { fontWeight: "800", marginTop: 8 },
   voiceBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEFCE8",
     padding: 14,
     borderRadius: 16,
     marginTop: 16,
     borderWidth: 1,
-    borderColor: "#FEF9C3",
-  },
-  voiceBtnActive: {
-    backgroundColor: PRIMARY_YELLOW,
-    borderColor: PRIMARY_YELLOW,
   },
   voiceIcon: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: "#FFF",
     alignItems: "center",
     justifyContent: "center",
   },
-  divider: { height: 1, backgroundColor: BORDER, marginVertical: 20 },
+  divider: { height: 1, marginVertical: 20 },
   interactionBar: { flexDirection: "row", alignItems: "center", gap: 10 },
-  interactionText: { marginLeft: 6, fontSize: 14, color: DARK },
+  interactionText: { marginLeft: 6, fontSize: 14 },
   pill: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: LIGHT_GRAY,
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 100,
     gap: 4,
   },
-  pillLiked: { backgroundColor: "#FFE4E6" },
   commentsPreview: {
-    backgroundColor: "#F8FAFC",
     borderRadius: 20,
     padding: 16,
     marginTop: 16,
     borderWidth: 1,
-    borderColor: BORDER,
   },
-  viewAllText: { fontSize: 13, color: DARK, fontWeight: "800", marginTop: 10 },
+  viewAllText: { fontSize: 13, fontWeight: "800", marginTop: 10 },
   commentItem: { flexDirection: "row", marginBottom: 6 },
-  commentAuthor: { fontSize: 13, color: DARK, marginRight: 6 },
-  commentText: { fontSize: 13, color: "#475569", flex: 1 },
+  commentAuthor: { fontSize: 13, marginRight: 6 },
+  commentText: { fontSize: 13, flex: 1 },
   commentInputContainer: {
     flexDirection: "row",
     alignItems: "center",
     paddingTop: 16,
     marginTop: 16,
     borderTopWidth: 1,
-    borderTopColor: BORDER,
   },
   commentInput: {
     flex: 1,
-    backgroundColor: LIGHT_GRAY,
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -693,7 +711,6 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: PRIMARY_YELLOW,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -704,10 +721,8 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 22,
-    backgroundColor: PRIMARY_YELLOW,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: DARK,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
@@ -716,26 +731,21 @@ const styles = StyleSheet.create({
   commentSectionHeader: { paddingHorizontal: 20, paddingVertical: 20 },
   fullCommentItem: { paddingHorizontal: 20, marginBottom: 12 },
   detailCommentBubble: {
-    backgroundColor: "#FFF",
     padding: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
   },
-  detailCommentAuthor: { fontSize: 13, marginBottom: 4, color: DARK },
-  detailCommentText: { fontSize: 14, color: "#334155", lineHeight: 20 },
+  detailCommentAuthor: { fontSize: 13, marginBottom: 4 },
+  detailCommentText: { fontSize: 14, lineHeight: 20 },
   stickyCommentInput: {
     flexDirection: "row",
     alignItems: "center",
     padding: 16,
-    backgroundColor: "#FFF",
     borderTopWidth: 1,
-    borderTopColor: BORDER,
     paddingBottom: Platform.OS === "ios" ? 34 : 16,
   },
   detailInput: {
     flex: 1,
-    backgroundColor: LIGHT_GRAY,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -747,26 +757,22 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 18,
-    backgroundColor: PRIMARY_YELLOW,
     alignItems: "center",
     justifyContent: "center",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.5)",
     justifyContent: "center",
     padding: 24,
   },
   deleteModal: {
-    backgroundColor: "#FFF",
     borderRadius: 32,
     padding: 24,
     alignItems: "center",
   },
-  modalTitle: { fontSize: 20, color: DARK, marginBottom: 8 },
+  modalTitle: { fontSize: 20, marginBottom: 8 },
   modalSub: {
     fontSize: 14,
-    color: GRAY,
     textAlign: "center",
     lineHeight: 22,
     marginBottom: 24,
@@ -776,14 +782,12 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 16,
     borderRadius: 16,
-    backgroundColor: LIGHT_GRAY,
     alignItems: "center",
   },
   confirmBtn: {
     flex: 1,
     paddingVertical: 16,
     borderRadius: 16,
-    backgroundColor: RED,
     alignItems: "center",
   },
   emptyState: {
@@ -793,7 +797,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyStateText: {
-    color: GRAY,
     fontSize: 15,
     textAlign: "center",
     marginTop: 16,
@@ -818,4 +821,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+};
 });

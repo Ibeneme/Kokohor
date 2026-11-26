@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { AppState, PermissionsAndroid, Platform } from "react-native";
+import { AppState, DeviceEventEmitter, PermissionsAndroid, Platform } from "react-native";
 import {
   RTCPeerConnection,
   RTCIceCandidate,
@@ -20,6 +20,7 @@ import { Socket } from "socket.io-client";
 import { router } from "expo-router";
 import notifee, { EventType, Event } from "@notifee/react-native";
 import { useSocket } from "@/src/contexts/SocketProvider";
+import { getIceServers } from "@/src/services/iceServers";
 import {
   IncomingCallPayload,
   showIncomingCallNotification,
@@ -28,6 +29,16 @@ import {
   isStaleCall,
 } from "@/src/services/callNotifications";
 import { consumePendingAccept } from "@/src/services/Callbackground";
+import {
+  startCallForegroundService,
+  stopCallForegroundService,
+} from "@/src/services/callForegroundService";
+import {
+  startIncomingRing,
+  startOutgoingRing,
+  stopAllRinging,
+  MEDIA_INTERRUPT_EVENT,
+} from "@/src/services/callSounds";
 
 export type CallType = "audio" | "video";
 
@@ -134,32 +145,7 @@ interface CallContextValue {
   handleRemoteEnded: (roomId?: string, callKey?: string) => void;
 }
 
-const TURN_URL =
-  "https://kokohorcircle.metered.live/api/v1/turn/credentials?apiKey=6ac42d0030222a2c6d4aa342715d62b68750";
-
-const STUN_ONLY = [{ urls: "stun:stun.l.google.com:19302" }];
-
-let cachedIce: { servers: any[]; at: number } | null = null;
-
-async function getIceServers(): Promise<any[]> {
-  if (cachedIce && Date.now() - cachedIce.at < 30 * 60_000) {
-    return cachedIce.servers;
-  }
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 2500);
-    const r = await fetch(TURN_URL, { signal: ctrl.signal });
-    clearTimeout(timer);
-    const turnServers = await r.json();
-    if (!Array.isArray(turnServers)) throw new Error("bad TURN response");
-    cachedIce = { servers: [...STUN_ONLY, ...turnServers], at: Date.now() };
-    console.log(`🧊 TURN servers loaded: ${turnServers.length}`);
-    return cachedIce.servers;
-  } catch (e) {
-    console.warn("⚠️ TURN fetch failed, using STUN only:", e);
-    return STUN_ONLY;
-  }
-}
+// ICE servers come from our API now (no TURN key in the app bundle).
 
 const RING_TIMEOUT_MS = 45_000;
 const DISCONNECT_GRACE_MS = 8_000;
@@ -341,7 +327,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       pc.current = null;
     }
+    stopAllRinging();
     safeInCallManager.stop();
+    stopCallForegroundService();
     connectingRoomRef.current = null;
     activeRoomIdRef.current = null;
     pendingIceRef.current = [];
@@ -691,6 +679,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         );
         safeInCallManager.start({ media: wantsVideo ? "video" : "audio" });
         applySpeaker(wantsVideo);
+        DeviceEventEmitter.emit(MEDIA_INTERRUPT_EVENT, { reason: "call" });
+        if (info.isCaller && callStatusRef.current === "ringing") startOutgoingRing();
+        else stopAllRinging();
+        // Keeps the mic alive if the app is backgrounded / screen locks (Android).
+        startCallForegroundService("Kokohor call", wantsVideo ? "Video call in progress" : "Voice call in progress");
 
         const iceServers = await getIceServers();
         if (!stillCurrent()) return;
@@ -986,6 +979,20 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     handleIncomingCallRef.current = handleIncomingCall;
   }, [handleIncomingCall]);
+
+  // Ringer: incoming calls ring while "ringing"; outgoing ringback is started
+  // in connectCall once the call audio session is up. Any other status
+  // (connecting after answer, connected, ended, idle) stops both at once.
+  useEffect(() => {
+    if (callStatus === "ringing" && callInfo && !callInfo.isCaller) {
+      startIncomingRing();
+      return;
+    }
+    if (callStatus === "ringing" && callInfo?.isCaller) return; // ringback already running
+    stopAllRinging();
+  }, [callStatus, callInfo]);
+
+  useEffect(() => () => stopAllRinging(), []);
 
   useEffect(() => {
     if (callStatus !== "ringing") return;

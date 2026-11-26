@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   View,
   ScrollView,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
@@ -10,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { useDispatch } from "react-redux";
@@ -24,15 +24,12 @@ import {
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch } from "@/src/redux/store";
-import { createPoll } from "@/src/redux/slices/pollSlice";
-
-const BRAND_YELLOW = "#EAB308";
-const DARK = "#111827";
-const GRAY = "#6B7280";
-const BORDER = "#E5E7EB";
+import { createContent } from "@/src/redux/slices/feedSlice";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 
 const CreatePollPage = () => {
   const router = useRouter();
+  const { colors } = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const { familyId } = useLocalSearchParams<{ familyId: string }>();
 
@@ -92,14 +89,20 @@ const CreatePollPage = () => {
     setIsSubmitting(true);
     try {
       const action = await dispatch(
-        createPoll({
-          ...form,
-          options: validOptions,
-          familyId,
-          endDate: form.endDate.toISOString(),
+        createContent({
+          type: "poll",
+          family: familyId!,
+          visibility: "family",
+          title: form.title.trim(),
+          body: form.description.trim(),
+          meta: {
+            options: validOptions.map((text) => ({ text, votes: [] })),
+            endDate: form.endDate.toISOString(),
+            status: "active",
+          },
         })
       );
-      if (createPoll.fulfilled.match(action)) {
+      if (createContent.fulfilled.match(action)) {
         router.back();
       } else {
         Alert.alert("Error", "Failed to launch poll.");
@@ -110,12 +113,12 @@ const CreatePollPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { borderBottomColor: colors.divider }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
-          <ArrowLeft size={26} color={DARK} />
+          <ArrowLeft size={26} color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" style={[styles.headerTitle, { color: colors.text }]}>
           New Family Poll
         </AppText>
         <TouchableOpacity
@@ -124,9 +127,9 @@ const CreatePollPage = () => {
           style={styles.iconBtn}
         >
           {isSubmitting ? (
-            <ActivityIndicator color={BRAND_YELLOW} />
+            <ActivityIndicator color={colors.primary} />
           ) : (
-            <Check size={28} color={BRAND_YELLOW} />
+            <Check size={28} color={colors.primary} />
           )}
         </TouchableOpacity>
       </View>
@@ -139,20 +142,21 @@ const CreatePollPage = () => {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
-          <AppText style={styles.label}>Poll Question *</AppText>
+          <AppText style={[styles.label, { color: colors.textMuted }]}>Poll Question *</AppText>
           <TextInput
-            style={styles.input}
+            style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
             placeholder="e.g. Where should we go for Christmas?"
+            placeholderTextColor={colors.placeholder}
             value={form.title}
             onChangeText={(t) => setForm({ ...form, title: t })}
           />
 
           <View style={styles.sectionHeader}>
-            <AppText style={styles.label}>Options *</AppText>
+            <AppText style={[styles.label, { color: colors.textMuted }]}>Options *</AppText>
             {form.options.length < 6 && (
               <TouchableOpacity onPress={addOption} style={styles.addBtn}>
-                <Plus size={16} color={BRAND_YELLOW} />
-                <AppText style={styles.addText}>Add Option</AppText>
+                <Plus size={16} color={colors.primary} />
+                <AppText style={[styles.addText, { color: colors.primary }]}>Add Option</AppText>
               </TouchableOpacity>
             )}
           </View>
@@ -160,8 +164,9 @@ const CreatePollPage = () => {
           {form.options.map((opt, i) => (
             <View key={i} style={styles.optionWrapper}>
               <TextInput
-                style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                style={[styles.input, { flex: 1, marginBottom: 0, backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
                 placeholder={`Option ${i + 1}`}
+                placeholderTextColor={colors.placeholder}
                 value={opt}
                 onChangeText={(t) => {
                   const o = [...form.options];
@@ -174,36 +179,36 @@ const CreatePollPage = () => {
                   onPress={() => removeOption(i)}
                   style={styles.removeBtn}
                 >
-                  <X size={20} color="#EF4444" />
+                  <X size={20} color={colors.danger} />
                 </TouchableOpacity>
               )}
             </View>
           ))}
 
-          <AppText style={styles.label}>Voting Deadline *</AppText>
+          <AppText style={[styles.label, { color: colors.textMuted }]}>Voting Deadline *</AppText>
           <View style={styles.dateTimeRow}>
             <TouchableOpacity
-              style={[styles.dateBtn, { flex: 1, marginRight: 8 }]}
+              style={[styles.dateBtn, { flex: 1, marginRight: 8, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
               onPress={() => {
                 setPickerMode("date");
                 setShowSlider(!showSlider);
               }}
             >
-              <Calendar size={18} color={BRAND_YELLOW} />
-              <AppText style={styles.dateValue}>
+              <Calendar size={18} color={colors.primary} />
+              <AppText style={[styles.dateValue, { color: colors.text }]}>
                 {form.endDate.toLocaleDateString()}
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.dateBtn, { flex: 1 }]}
+              style={[styles.dateBtn, { flex: 1, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
               onPress={() => {
                 setPickerMode("time");
                 setShowSlider(!showSlider);
               }}
             >
-              <Clock size={18} color={BRAND_YELLOW} />
-              <AppText style={styles.dateValue}>
+              <Clock size={18} color={colors.primary} />
+              <AppText style={[styles.dateValue, { color: colors.text }]}>
                 {form.endDate.toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -213,21 +218,21 @@ const CreatePollPage = () => {
           </View>
 
           {showSlider && (
-            <View style={styles.sliderWrapper}>
+            <View style={[styles.sliderWrapper, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
               <DateTimePicker
                 value={form.endDate}
                 mode={pickerMode}
                 minimumDate={new Date()}
                 display="spinner" // This creates the rolling vertical slider
                 onChange={onDateChange}
-                textColor={DARK}
+                textColor={colors.text}
               />
               {Platform.OS === "ios" && (
                 <TouchableOpacity
-                  style={styles.doneBtn}
+                  style={[styles.doneBtn, { backgroundColor: colors.card, borderTopColor: colors.border }]}
                   onPress={() => setShowSlider(false)}
                 >
-                  <AppText type="bold" style={{ color: BRAND_YELLOW }}>
+                  <AppText type="bold" style={{ color: colors.primary }}>
                     Confirm {pickerMode}
                   </AppText>
                 </TouchableOpacity>
@@ -236,14 +241,14 @@ const CreatePollPage = () => {
           )}
 
           <TouchableOpacity
-            style={[styles.publishBtn, isSubmitting && styles.disabledBtn]}
+            style={[styles.publishBtn, { backgroundColor: colors.text }, isSubmitting && styles.disabledBtn]}
             onPress={handlePublish}
             disabled={isSubmitting}
           >
             {isSubmitting ? (
-              <ActivityIndicator color="#FFF" />
+              <ActivityIndicator color={colors.background} />
             ) : (
-              <AppText type="bold" style={styles.publishBtnText}>
+              <AppText type="bold" style={[styles.publishBtnText, { color: colors.background }]}>
                 LAUNCH POLL
               </AppText>
             )}
@@ -255,34 +260,29 @@ const CreatePollPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFF" },
+  container: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     padding: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
   },
-  headerTitle: { fontSize: 18, color: DARK },
+  headerTitle: { fontSize: 18 },
   iconBtn: { padding: 5 },
   scrollContent: { padding: 20, paddingBottom: 50 },
   label: {
     fontSize: 11,
     fontWeight: "800",
-    color: GRAY,
     marginBottom: 8,
     marginTop: 24,
     letterSpacing: 1,
   },
   input: {
-    backgroundColor: "#F9FAFB",
     borderWidth: 1.5,
-    borderColor: BORDER,
     borderRadius: 12,
     padding: 14,
     fontSize: 16,
-    color: DARK,
     marginBottom: 10,
   },
   sectionHeader: {
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   addBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-  addText: { color: BRAND_YELLOW, fontWeight: "bold", fontSize: 14 },
+  addText: { fontWeight: "bold", fontSize: 14 },
   optionWrapper: {
     flexDirection: "row",
     alignItems: "center",
@@ -309,37 +309,30 @@ const styles = StyleSheet.create({
   dateBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
     padding: 14,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: BORDER,
   },
-  dateValue: { marginLeft: 10, color: DARK, fontSize: 15, fontWeight: "600" },
+  dateValue: { marginLeft: 10, fontSize: 15, fontWeight: "600" },
   sliderWrapper: {
-    backgroundColor: "#F9FAFB",
     borderRadius: 12,
     marginTop: 10,
     overflow: "hidden",
     borderWidth: 1.5,
-    borderColor: BORDER,
   },
   doneBtn: {
     alignItems: "center",
     padding: 12,
-    backgroundColor: "#FFF",
     borderTopWidth: 1,
-    borderTopColor: BORDER,
   },
   publishBtn: {
-    backgroundColor: DARK,
     padding: 18,
     borderRadius: 16,
     alignItems: "center",
     marginTop: 40,
   },
   disabledBtn: { opacity: 0.7 },
-  publishBtnText: { color: "#FFF", fontSize: 16 },
+  publishBtnText: { fontSize: 16 },
 });
 
 export default CreatePollPage;

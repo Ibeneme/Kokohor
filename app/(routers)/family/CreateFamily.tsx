@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   StyleSheet,
   Dimensions,
   Platform,
@@ -11,6 +10,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import {
@@ -29,6 +29,8 @@ import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/src/redux/store";
 import { createFamily, getFamilies } from "@/src/redux/slices/familySlice";
 
+import { makeThemedStyles } from "@/src/theme/themed";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const { width } = Dimensions.get("window");
 
 const categoryThemes: Record<
@@ -45,6 +47,9 @@ const categoryThemes: Record<
 };
 
 const CreateFamilyPage = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const [familyName, setFamilyName] = useState("");
@@ -93,9 +98,9 @@ const CreateFamilyPage = () => {
   };
 
   const currentTheme = categoryThemes[selectedType] || {
-    color: "#3B82F6",
-    bg: "#EFF6FF",
-    border: "#BFDBFE",
+    color: tc.accent,
+    bg: tc.accentSoft,
+    border: tc.accent,
   };
 
   return (
@@ -110,7 +115,7 @@ const CreateFamilyPage = () => {
             onPress={() => router.back()}
             style={styles.backBtn}
           >
-            <ChevronLeft size={24} color="#0F172A" />
+            <ChevronLeft size={24} color={tc.text} />
           </TouchableOpacity>
           <AppText type="bold" style={styles.headerTitle}>
             CREATE CIRCLE
@@ -144,9 +149,9 @@ const CreateFamilyPage = () => {
             {familyTypes.map((type) => {
               const isSelected = selectedType === type.title;
               const theme = categoryThemes[type.title] || {
-                color: "#3B82F6",
-                bg: "#EFF6FF",
-                border: "#BFDBFE",
+                color: tc.accent,
+                bg: tc.accentSoft,
+                border: tc.accent,
               };
               return (
                 <TouchableOpacity
@@ -155,7 +160,7 @@ const CreateFamilyPage = () => {
                   style={[
                     styles.typePill,
                     {
-                      backgroundColor: isSelected ? theme.bg : "#FAFAFA",
+                      backgroundColor: isSelected ? theme.bg : tc.background,
                       borderColor: isSelected ? theme.color : "#E5E7EB",
                     },
                     isSelected && {
@@ -169,12 +174,12 @@ const CreateFamilyPage = () => {
                   onPress={() => setSelectedType(type.title)}
                 >
                   {React.cloneElement(type.icon as React.ReactElement, {
-                    color: isSelected ? theme.color : "#64748B",
+                    color: isSelected ? theme.color : tc.textMuted,
                   })}
                   <AppText
                     style={[
                       styles.typeText,
-                      { color: isSelected ? theme.color : "#64748B" },
+                      { color: isSelected ? theme.color : tc.textMuted },
                       isSelected && { fontWeight: "800" },
                     ]}
                   >
@@ -201,7 +206,7 @@ const CreateFamilyPage = () => {
               <TextInput
                 style={styles.textInput}
                 placeholder="The Smith Family"
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={tc.placeholder}
                 value={familyName}
                 onChangeText={setFamilyName}
               />
@@ -220,7 +225,7 @@ const CreateFamilyPage = () => {
               <TextInput
                 style={[styles.textInput, styles.textArea]}
                 placeholder="Share the purpose of this circle..."
-                placeholderTextColor="#9CA3AF"
+                placeholderTextColor={tc.placeholder}
                 multiline
                 numberOfLines={3}
                 value={description}
@@ -246,21 +251,21 @@ const CreateFamilyPage = () => {
             disabled={!familyName || loading}
           >
             {loading ? (
-              <ActivityIndicator color={familyName ? "#FFFFFF" : "#9CA3AF"} />
+              <ActivityIndicator color={familyName ? "#FFFFFF" : tc.placeholder} />
             ) : (
               <View style={styles.btnContent}>
                 <AppText
                   type="bold"
                   style={[
                     styles.createBtnText,
-                    { color: familyName ? "#FFFFFF" : "#9CA3AF" },
+                    { color: familyName ? "#FFFFFF" : tc.placeholder },
                   ]}
                 >
                   CREATE CIRCLE
                 </AppText>
                 <ArrowRight
                   size={20}
-                  color={familyName ? "#FFFFFF" : "#9CA3AF"}
+                  color={familyName ? "#FFFFFF" : tc.placeholder}
                 />
               </View>
             )}
@@ -271,10 +276,11 @@ const CreateFamilyPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  return {
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.background,
   },
   header: {
     flexDirection: "row",
@@ -282,9 +288,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     height: 60,
-    backgroundColor: "#FFF",
+    backgroundColor: c.background,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: c.border,
   },
   backBtn: {
     width: 40,
@@ -295,7 +301,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 13,
     letterSpacing: 1.5,
-    color: "#0F172A",
+    color: c.text,
   },
   scrollContent: {
     paddingHorizontal: 24,
@@ -307,7 +313,7 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontSize: 34,
-    color: "#0F172A",
+    color: c.text,
     lineHeight: 40,
     marginBottom: 12,
   },
@@ -317,12 +323,12 @@ const styles = StyleSheet.create({
   },
   heroSub: {
     fontSize: 15,
-    color: "#64748B",
+    color: c.textMuted,
     lineHeight: 22,
   },
   sectionLabel: {
     fontSize: 11,
-    color: "#64748B",
+    color: c.textMuted,
     letterSpacing: 1,
     marginBottom: 15,
     fontWeight: "800",
@@ -360,7 +366,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   textInput: {
-    color: "#0F172A",
+    color: c.text,
     fontSize: 18,
     fontWeight: "600",
     paddingVertical: 10,
@@ -386,6 +392,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     letterSpacing: 0.5,
   },
+};
 });
 
 export default CreateFamilyPage;

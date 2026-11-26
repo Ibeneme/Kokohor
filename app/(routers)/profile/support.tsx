@@ -22,19 +22,28 @@ import {
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
 // Updated Palette for Consistency
-const COLORS = {
-  primaryGold: "#EAB308",
-  goldLight: "#FEF9C3",
-  slateDark: "#0F172A",
-  slateText: "#1E293B",
-  slateLight: "#64748B",
-  bg: "#F8FAFC",
-  card: "#FFFFFF",
-  border: "#E2E8F0",
-};
+const buildPalette = (c: ThemeColors) => ({
+  COLORS: {
+    primaryGold: c.primary,
+    goldLight: "#FEF9C3",
+    slateDark: c.text,
+    slateText: c.text,
+    slateLight: "#64748B",
+    bg: c.background,
+    card: c.card,
+    border: c.border,
+  },
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const SupportPage = () => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+
   const router = useRouter();
 
   const openEmail = () => Linking.openURL("mailto:kokohorcircle@gmail.com");
@@ -159,7 +168,10 @@ const SupportPage = () => {
 
 // --- HELPER COMPONENTS ---
 
-const ArticleLink = ({ icon, title, desc, isLast }: any) => (
+const ArticleLink = ({ icon, title, desc, isLast }: any) => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+  return (
   <TouchableOpacity
     style={[styles.articleRow, isLast && { borderBottomWidth: 0 }]}
   >
@@ -173,8 +185,11 @@ const ArticleLink = ({ icon, title, desc, isLast }: any) => (
     <ChevronRight size={16} color={COLORS.border} />
   </TouchableOpacity>
 );
+};
 
-const FAQItem = ({ question, answer }: any) => (
+const FAQItem = ({ question, answer }: any) => {
+  const styles = useStyles();
+  return (
   <View style={styles.faqCard}>
     <AppText type="bold" style={styles.faqQuestion}>
       {question}
@@ -182,8 +197,11 @@ const FAQItem = ({ question, answer }: any) => (
     <AppText style={styles.faqAnswer}>{answer}</AppText>
   </View>
 );
+};
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { COLORS } = buildPalette(c);
+  return {
   container: { flex: 1, backgroundColor: COLORS.bg },
   flexOne: { flex: 1 },
   header: {
@@ -301,6 +319,7 @@ const styles = StyleSheet.create({
   },
   faqQuestion: { fontSize: 15, color: COLORS.slateText, marginBottom: 8 },
   faqAnswer: { fontSize: 14, color: COLORS.slateLight, lineHeight: 20 },
+};
 });
 
 export default SupportPage;

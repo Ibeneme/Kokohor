@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  TextInput,
   StyleSheet,
   Switch,
   ActivityIndicator,
@@ -12,6 +11,7 @@ import {
   Image,
   Pressable,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -40,10 +40,16 @@ import {
   CreditCard,
   KeyRound,
   Users,
+  Moon,
+  BellOff,
 } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { AppText } from "@/src/ui/AppText";
+import { useTheme } from "@/src/contexts/ThemeProvider";
+import { THEME_OPTIONS } from "@/src/theme/tokens";
+import { ThemePickerModal } from "@/src/components/ThemePickerModal";
+import { ModerationManagerModal } from "@/src/components/ModerationManagerModal";
 import {
   updateUserProfile,
   updateNotificationSettings,
@@ -53,6 +59,8 @@ import {
 import { removeAuthToken } from "@/src/redux/services/secureStore";
 import { router } from "expo-router";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
 type UserCategory = "privacySettings" | "notificationPreferences";
 
 interface CacheItem {
@@ -70,36 +78,46 @@ interface ConfirmState {
   onConfirm: () => void | Promise<void>;
 }
 
-const COLORS = {
-  primary: "#EAB308",
-  primaryMuted: "#FEF9C3",
-  black: "#111827",
-  background: "#FAFAFA",
-  surface: "#FFFFFF",
-  border: "#F3F4F6",
-  textGrey: "#6B7280",
-  muted: "#9CA3AF",
-  danger: "#EF4444",
-  dangerBg: "#FEF2F2",
-  success: "#10B981",
-  successBg: "#F0FDF4",
-  overlay: "rgba(0,0,0,0.5)",
-  // Pastel icon container colors matching reference style
-  blueBg: "#EFF6FF",
-  blueIcon: "#3B82F6",
-  orangeBg: "#FFF7ED",
-  orangeIcon: "#F97316",
-  purpleBg: "#F5F3FF",
-  purpleIcon: "#8B5CF6",
-  greenBg: "#F0FDF4",
-  greenIcon: "#10B981",
-  yellowBg: "#FEFCE8",
-  yellowIcon: "#CA8A04",
-};
+const buildPalette = (c: ThemeColors) => ({
+  COLORS: {
+    primary: c.primary,
+    primaryMuted: c.primarySoft,
+    black: c.text,
+    background: c.background,
+    surface: c.card,
+    border: c.border,
+    textGrey: c.textMuted,
+    muted: c.placeholder,
+    danger: c.danger,
+    dangerBg: c.dangerSoft,
+    success: c.success,
+    successBg: c.successSoft,
+    overlay: "rgba(0,0,0,0.5)",
+    // Pastel icon container colors matching reference style
+    blueBg: c.accentSoft,
+    blueIcon: c.accent,
+    orangeBg: c.warningSoft,
+    orangeIcon: c.warning,
+    purpleBg: "#F5F3FF",
+    purpleIcon: "#8B5CF6",
+    greenBg: c.successSoft,
+    greenIcon: c.success,
+    yellowBg: c.primarySoft,
+    yellowIcon: c.primary,
+  },
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const ProfilePage = () => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+
   const dispatch = useDispatch<AppDispatch>();
   const { user, loading } = useSelector((state: RootState) => state.user);
+  const { mode: themeMode } = useTheme();
+  const [themeModalVisible, setThemeModalVisible] = useState(false);
+  const [moderationVisible, setModerationVisible] = useState(false);
 
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [isStorageModalVisible, setIsStorageModalVisible] = useState(false);
@@ -333,6 +351,43 @@ const ProfilePage = () => {
             Preferences & Settings
           </AppText>
           <View style={styles.mainCard}>
+            {/* Appearance — opens the Light / Dim / Dark / System picker */}
+            <TouchableOpacity
+              style={styles.storageTab}
+              activeOpacity={0.7}
+              onPress={() => setThemeModalVisible(true)}
+            >
+              <View style={[styles.toggleIconBox, { backgroundColor: COLORS.purpleBg }]}>
+                <Moon size={18} color={COLORS.purpleIcon} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <AppText type="bold" style={styles.toggleTitle}>
+                  Appearance
+                </AppText>
+                <AppText style={styles.toggleDesc}>
+                  {THEME_OPTIONS.find((o) => o.mode === themeMode)?.label || "System"}
+                </AppText>
+              </View>
+              <ChevronRight size={18} color={COLORS.muted} />
+            </TouchableOpacity>
+
+            {/* Blocked & snoozed */}
+            <TouchableOpacity
+              style={styles.storageTab}
+              activeOpacity={0.7}
+              onPress={() => setModerationVisible(true)}
+            >
+              <View style={[styles.toggleIconBox, { backgroundColor: COLORS.dangerBg }]}>
+                <BellOff size={18} color={COLORS.danger} />
+              </View>
+              <View style={{ flex: 1, marginLeft: 14 }}>
+                <AppText type="bold" style={styles.toggleTitle}>
+                  Blocked & snoozed
+                </AppText>
+                <AppText style={styles.toggleDesc}>People and families you've muted</AppText>
+              </View>
+              <ChevronRight size={18} color={COLORS.muted} />
+            </TouchableOpacity>
             <ToggleItem
               icon={<Eye size={18} color={COLORS.blueIcon} />}
               iconBg={COLORS.blueBg}
@@ -558,6 +613,9 @@ const ProfilePage = () => {
         onClose={() => setConfirmModal((prev) => ({ ...prev, visible: false }))}
         onConfirm={confirmModal.onConfirm}
       />
+
+      <ThemePickerModal visible={themeModalVisible} onClose={() => setThemeModalVisible(false)} />
+      <ModerationManagerModal visible={moderationVisible} onClose={() => setModerationVisible(false)} />
     </SafeAreaView>
   );
 };
@@ -579,7 +637,10 @@ const ConfirmBottomSheet = ({
   isDestructive?: boolean;
   onClose: () => void;
   onConfirm: () => void;
-}) => (
+}) => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+  return (
   <Modal
     visible={visible}
     transparent
@@ -644,9 +705,13 @@ const ConfirmBottomSheet = ({
     </View>
   </Modal>
 );
+};
 
 // --- EDIT MODAL ---
 const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+
   const dispatch = useDispatch<AppDispatch>();
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [form, setForm] = useState({
@@ -775,7 +840,10 @@ const ToggleItem = ({
   value,
   onToggle,
   isLast,
-}: any) => (
+}: any) => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+  return (
   <View style={[styles.toggleItem, isLast && { borderBottomWidth: 0 }]}>
     <View style={styles.toggleTextContent}>
       <View style={[styles.toggleIconBox, { backgroundColor: iconBg }]}>
@@ -796,8 +864,11 @@ const ToggleItem = ({
     />
   </View>
 );
+};
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { COLORS } = buildPalette(c);
+  return {
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -970,6 +1041,31 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.textGrey,
     marginTop: 1,
+  },
+  themeChipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 10,
+  },
+  themeChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.surfaceAlt,
+  },
+  themeChipActive: {
+    backgroundColor: c.primary,
+    borderColor: c.primary,
+  },
+  themeChipText: {
+    fontSize: 12.5,
+    color: c.textMuted,
+  },
+  themeChipTextActive: {
+    color: c.primaryText,
   },
   storageTab: {
     flexDirection: "row",
@@ -1209,6 +1305,7 @@ const styles = StyleSheet.create({
   sheetConfirmText: {
     fontSize: 15,
   },
+};
 });
 
 export default ProfilePage;

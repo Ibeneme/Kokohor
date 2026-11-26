@@ -6,10 +6,12 @@ import {
   StyleSheet,
   RefreshControl,
   Modal,
-  TextInput,
   ActivityIndicator,
   Keyboard,
+  StatusBar,
+  Alert,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
@@ -35,6 +37,8 @@ import { VideoView, useVideoPlayer } from "expo-video";
 import { WebView } from "react-native-webview";
 
 import { AppText } from "@/src/ui/AppText";
+import { useTheme } from "@/src/contexts/ThemeProvider";
+import { ThemeColors } from "@/src/theme/tokens";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
   fetchFamilyContent,
@@ -45,13 +49,364 @@ import {
 } from "@/src/redux/slices/familyContentSlice";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 
-const BRAND_YELLOW = "#EAB308";
-const BORDER = "#E5E7EB";
-const GRAY = "#6B7280";
-const LIGHT_BG = "#F9FAFB";
-const CARD_BG = "#FFFFFF";
-const TEXT_DARK = "#111827";
-const TEXT_GRAY = "#4B5563";
+interface ContentListPalette {
+  background: string;
+  surface: string;
+  card: string;
+  inputBackground: string;
+  border: string;
+  text: string;
+  textSecondary: string;
+  textMuted: string;
+  placeholder: string;
+  primary: string;
+  primaryText: string;
+  danger: string;
+  dangerBg: string;
+  overlay: string;
+}
+
+// Maps the screen's palette onto the active theme's tokens.
+const buildContentListPalette = (colors: ThemeColors): ContentListPalette => ({
+  background: colors.background,
+  surface: colors.surface,
+  card: colors.card,
+  inputBackground: colors.inputBackground,
+  border: colors.border,
+  text: colors.text,
+  textSecondary: colors.textSecondary,
+  textMuted: colors.textMuted,
+  placeholder: colors.placeholder,
+  primary: colors.primary,
+  primaryText: colors.primaryText,
+  danger: colors.danger,
+  dangerBg: colors.dangerSoft,
+  overlay: colors.overlay,
+});
+
+const createStyles = (palette: ContentListPalette) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: palette.background },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      backgroundColor: palette.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: palette.border,
+    },
+    headerTitle: { fontSize: 18, color: palette.text },
+    searchWrapper: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: palette.inputBackground,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      marginLeft: 10,
+    },
+    searchInput: {
+      flex: 1,
+      height: 40,
+      fontSize: 16,
+      color: palette.text,
+    },
+    card: {
+      backgroundColor: palette.card,
+      borderRadius: 16,
+      padding: 16,
+      marginBottom: 16,
+      borderWidth: 1,
+      borderColor: palette.border,
+    },
+    authorContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginBottom: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: palette.border,
+      paddingBottom: 12,
+      justifyContent: "space-between",
+    },
+    authorAvatar: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      backgroundColor: palette.inputBackground,
+    },
+    authorName: { fontSize: 14, color: palette.text },
+    datePosted: { fontSize: 11, color: palette.textMuted },
+    cardHeader: {
+      marginBottom: 10,
+      flexDirection: "row",
+      justifyContent: "space-between",
+    },
+    titleWithStatus: {
+      flexDirection: "row",
+      alignItems: "center",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    labelSmall: {
+      fontSize: 9,
+      color: palette.primary,
+      fontWeight: "800",
+      letterSpacing: 1,
+      marginBottom: 2,
+    },
+    cardTitle: { fontSize: 18, color: palette.text },
+    descriptionContainer: { marginBottom: 8 },
+    cardDesc: { color: palette.textSecondary, lineHeight: 22, fontSize: 15 },
+    readMoreText: {
+      color: palette.primary,
+      fontWeight: "700",
+      fontSize: 14,
+      marginTop: 4,
+    },
+
+    // TOGGLE CONTAINER
+    toggleContainer: {
+      flexDirection: "row",
+      backgroundColor: palette.inputBackground,
+      borderRadius: 10,
+      padding: 4,
+      marginTop: 10,
+      marginBottom: 8,
+      gap: 4,
+    },
+    toggleBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 8,
+      borderRadius: 8,
+      gap: 6,
+    },
+    toggleBtnActive: {
+      backgroundColor: palette.primary,
+    },
+    toggleText: {
+      fontSize: 13,
+      color: palette.textMuted,
+    },
+    toggleTextActive: {
+      color: palette.primaryText,
+    },
+
+    // YOUTUBE BANNER STYLES
+    ytCardBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: palette.dangerBg,
+      borderWidth: 1,
+      borderColor: palette.danger,
+      borderRadius: 12,
+      padding: 12,
+      marginTop: 6,
+    },
+    ytBannerLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    ytBannerText: {
+      fontSize: 13,
+      color: palette.danger,
+    },
+    ytPlayBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "#DC2626",
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 8,
+      gap: 6,
+    },
+    ytPlayBtnText: {
+      color: "#FFFFFF",
+      fontSize: 12,
+    },
+
+    // FULLSCREEN MODAL STYLES
+    fullscreenModalContainer: {
+      flex: 1,
+      backgroundColor: "#000000",
+      paddingTop: 0,
+    },
+    fullscreenModalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      backgroundColor: palette.surface,
+    },
+    fullscreenModalTitle: {
+      color: palette.text,
+      fontSize: 16,
+    },
+    fullscreenCloseBtn: {
+      padding: 4,
+    },
+    fullscreenWebView: {
+      flex: 1,
+      backgroundColor: "#000000",
+    },
+
+    thumbnail: {
+      width: "100%",
+      height: 220,
+      borderRadius: 12,
+      marginTop: 6,
+      backgroundColor: palette.inputBackground,
+    },
+    videoWrapper: {
+      width: "100%",
+      height: 220,
+      borderRadius: 12,
+      marginTop: 6,
+      overflow: "hidden",
+      backgroundColor: "#000000",
+    },
+    videoPlayer: {
+      width: "100%",
+      height: "100%",
+    },
+    invalidVideoBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: palette.dangerBg,
+      borderRadius: 10,
+      padding: 12,
+      marginTop: 6,
+      gap: 8,
+    },
+    invalidVideoText: {
+      color: palette.danger,
+      fontSize: 13,
+      fontWeight: "600",
+    },
+    actionIcons: { flexDirection: "row", alignItems: "center" },
+    socialSection: { marginTop: 12 },
+    socialBar: {
+      flexDirection: "row",
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: palette.border,
+    },
+    socialBtn: { flexDirection: "row", alignItems: "center", marginRight: 24 },
+    socialCount: {
+      marginLeft: 6,
+      fontSize: 14,
+      color: palette.textMuted,
+      fontWeight: "600",
+    },
+    commentContainer: {
+      backgroundColor: palette.inputBackground,
+      padding: 10,
+      borderRadius: 10,
+      marginTop: 10,
+    },
+    commentRow: { flexDirection: "row", marginBottom: 4 },
+    commentUser: { fontSize: 13, marginRight: 4, color: palette.text },
+    commentText: { fontSize: 13, color: palette.textSecondary, flex: 1 },
+    viewAllText: {
+      color: palette.textMuted,
+      fontSize: 12,
+      marginTop: 4,
+      fontWeight: "600",
+    },
+    commentInputWrapper: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: palette.inputBackground,
+      borderRadius: 20,
+      paddingHorizontal: 12,
+      marginTop: 10,
+    },
+    commentInput: {
+      flex: 1,
+      paddingVertical: 8,
+      fontSize: 14,
+      color: palette.text,
+    },
+    fab: {
+      position: "absolute",
+      bottom: 96,
+      right: 24,
+      backgroundColor: palette.primary,
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      justifyContent: "center",
+      alignItems: "center",
+      elevation: 5,
+    },
+    centered: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 40,
+    },
+    emptyText: { marginTop: 10, color: palette.textMuted, fontSize: 16 },
+    zoomOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.9)",
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    zoomCloseArea: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 },
+    zoomedImage: { width: "100%", height: "80%" },
+    zoomCloseButton: { position: "absolute", top: 60, right: 20, padding: 10 },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: palette.overlay,
+      justifyContent: "center",
+      padding: 20,
+    },
+    modalContent: {
+      backgroundColor: palette.card,
+      borderRadius: 20,
+      padding: 24,
+      alignItems: "center",
+      borderWidth: 1,
+      borderColor: palette.border,
+    },
+    modalTitle: { fontSize: 18, marginBottom: 10, color: palette.text },
+    modalSub: {
+      textAlign: "center",
+      color: palette.textMuted,
+      marginBottom: 20,
+    },
+    modalButtons: { flexDirection: "row", gap: 10 },
+    cancelBtn: {
+      flex: 1,
+      padding: 14,
+      alignItems: "center",
+      backgroundColor: palette.inputBackground,
+      borderRadius: 10,
+    },
+    deleteBtn: {
+      flex: 1,
+      padding: 14,
+      alignItems: "center",
+      backgroundColor: palette.danger,
+      borderRadius: 10,
+    },
+    avatarWrapper: {
+      marginRight: 10,
+    },
+    placeholderCircle: {
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: palette.border,
+    },
+  });
 
 // Helper function to extract raw video link string or null
 const extractRawVideoUrl = (item: any): string => {
@@ -93,7 +448,13 @@ const getYouTubeEmbedUrl = (url: string): string | null => {
 };
 
 // Component for native video playback (mp4, mov, etc.)
-const DirectVideoPlayer = ({ videoUrl }: { videoUrl: string }) => {
+const DirectVideoPlayer = ({
+  videoUrl,
+  styles,
+}: {
+  videoUrl: string;
+  styles: ReturnType<typeof createStyles>;
+}) => {
   const player = useVideoPlayer(videoUrl, (p) => {
     p.loop = false;
   });
@@ -113,6 +474,10 @@ const DirectVideoPlayer = ({ videoUrl }: { videoUrl: string }) => {
 export default function ContentListScreen() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
+  const { colors, isDark } = useTheme();
+
+  const palette = useMemo(() => buildContentListPalette(colors), [colors]);
+  const styles = useMemo(() => createStyles(palette), [palette]);
 
   const {
     familyId,
@@ -124,8 +489,10 @@ export default function ContentListScreen() {
     isOwner: string;
   }>();
 
-  const contentType = rawType as string;
-  const canEdit = isOwner === "true";
+  const contentType = (rawType as string) || "History";
+  // Family owner: can moderate (delete) any entry. Editing is creator-only
+  // (the server enforces both — see routes/kokohor/familyContent.js).
+  const isFamilyOwner = isOwner === "true";
 
   const { contents, loading } = useSelector((s: RootState) => s.familyContent);
   const { user } = useSelector((state: RootState) => state.user);
@@ -146,7 +513,7 @@ export default function ContentListScreen() {
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [selectedZoomImage, setSelectedZoomImage] = useState<string | null>(
-    null
+    null,
   );
 
   // State for Fullscreen YouTube WebView Modal
@@ -161,7 +528,7 @@ export default function ContentListScreen() {
       if (familyId && contentType) {
         dispatch(fetchFamilyContent({ familyId, type: contentType }));
       }
-    }, [familyId, contentType, dispatch])
+    }, [familyId, contentType, dispatch]),
   );
 
   useEffect(() => {
@@ -169,17 +536,20 @@ export default function ContentListScreen() {
   }, [dispatch]);
 
   const filteredContents = useMemo(() => {
-    let result = [...(contents || [])];
+    // The slice is shared by every content module — only show this type.
+    let result = (contents || []).filter(
+      (item: any) => !item?.contentType || item.contentType === contentType,
+    );
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter(
         (item) =>
           item?.title?.toLowerCase().includes(q) ||
-          item?.description?.toLowerCase().includes(q)
+          item?.description?.toLowerCase().includes(q),
       );
     }
     return result;
-  }, [contents, searchQuery]);
+  }, [contents, searchQuery, contentType]);
 
   const handleLike = (id: string) => {
     if (!user?._id) return;
@@ -196,20 +566,30 @@ export default function ContentListScreen() {
     Keyboard.dismiss();
   };
 
-  const confirmDelete = () => {
-    if (itemToDelete) {
-      dispatch(deleteFamilyContent(itemToDelete));
-      setDeleteModalVisible(false);
-      setItemToDelete(null);
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+    const id = itemToDelete;
+    setDeleteModalVisible(false);
+    setItemToDelete(null);
+    try {
+      await dispatch(deleteFamilyContent(id)).unwrap();
+    } catch (e: any) {
+      Alert.alert("Couldn't delete", typeof e === "string" ? e : "Please try again.");
     }
   };
+
+  const openItem = (item: any, mode: "view" | "edit") =>
+    router.push({
+      pathname: "/family/contents/content-form",
+      params: { familyId, contentType, mode, itemId: item._id },
+    });
 
   const renderVideoSection = (rawUrl: string) => {
     const validUrl = validateVideoUrl(rawUrl);
     if (!validUrl) {
       return (
         <View style={styles.invalidVideoBanner}>
-          <VideoOff size={18} color="#EF4444" />
+          <VideoOff size={18} color={palette.danger} />
           <AppText style={styles.invalidVideoText}>
             Video link not valid
           </AppText>
@@ -241,7 +621,7 @@ export default function ContentListScreen() {
       );
     }
 
-    return <DirectVideoPlayer videoUrl={validUrl} />;
+    return <DirectVideoPlayer videoUrl={validUrl} styles={styles} />;
   };
 
   const renderItem = ({ item }: { item: any }) => {
@@ -274,7 +654,7 @@ export default function ContentListScreen() {
                 />
               ) : (
                 <View style={[styles.authorAvatar, styles.placeholderCircle]}>
-                  <User color={GRAY} size={20} />
+                  <User color={palette.textMuted} size={20} />
                 </View>
               )}
             </View>
@@ -289,52 +669,64 @@ export default function ContentListScreen() {
             </View>
           </View>
 
-          {canEdit && (
+          {(item.isOwner || isFamilyOwner) && (
             <View style={styles.actionIcons}>
+              {item.isOwner && (
+                <TouchableOpacity onPress={() => openItem(item, "edit")} hitSlop={8}>
+                  <Edit3
+                    size={18}
+                    color={palette.textMuted}
+                    style={{ marginRight: 16 }}
+                  />
+                </TouchableOpacity>
+              )}
               <TouchableOpacity
-                onPress={() =>
-                  router.push({
-                    pathname: "/family/contents/content-form",
-                    params: {
-                      familyId,
-                      contentType,
-                      mode: "edit",
-                      itemId: item._id,
-                      videoUrl: rawVideoUrl,
-                    },
-                  })
-                }
-              >
-                <Edit3 size={18} color={GRAY} style={{ marginRight: 16 }} />
-              </TouchableOpacity>
-              <TouchableOpacity
+                hitSlop={8}
                 onPress={() => {
                   setItemToDelete(item._id);
                   setDeleteModalVisible(true);
                 }}
               >
-                <Trash2 size={18} color="#EF4444" />
+                <Trash2 size={18} color={palette.danger} />
               </TouchableOpacity>
             </View>
           )}
         </View>
 
-        <View style={styles.cardHeader}>
+        <TouchableOpacity
+          style={styles.cardHeader}
+          activeOpacity={0.7}
+          onPress={() => openItem(item, "view")}
+        >
           <View style={{ flex: 1 }}>
             <AppText style={styles.labelSmall}>
               {isPatriarch
                 ? "PATRIARCH NAME"
                 : isResolution
-                ? "RESOLUTION"
-                : "ENTRY TITLE"}
+                  ? "RESOLUTION"
+                  : "ENTRY TITLE"}
             </AppText>
             <View style={styles.titleWithStatus}>
               <AppText type="bold" style={styles.cardTitle}>
                 {item?.title || "Untitled"}
               </AppText>
+              {isResolution && !!item?.metadata?.resolutionStatus && (
+                <View
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 2,
+                    borderRadius: 8,
+                    backgroundColor: palette.inputBackground,
+                  }}
+                >
+                  <AppText style={{ fontSize: 11, color: palette.textMuted }}>
+                    {item.metadata.resolutionStatus}
+                  </AppText>
+                </View>
+              )}
             </View>
           </View>
-        </View>
+        </TouchableOpacity>
 
         <View style={styles.descriptionContainer}>
           <AppText
@@ -373,7 +765,11 @@ export default function ContentListScreen() {
             >
               <VideoIcon
                 size={16}
-                color={currentTab === "video" ? "#111827" : GRAY}
+                color={
+                  currentTab === "video"
+                    ? palette.primaryText
+                    : palette.textMuted
+                }
               />
               <AppText
                 type="bold"
@@ -400,7 +796,11 @@ export default function ContentListScreen() {
             >
               <ImageIcon
                 size={16}
-                color={currentTab === "picture" ? "#111827" : GRAY}
+                color={
+                  currentTab === "picture"
+                    ? palette.primaryText
+                    : palette.textMuted
+                }
               />
               <AppText
                 type="bold"
@@ -459,11 +859,14 @@ export default function ContentListScreen() {
             >
               <Heart
                 size={20}
-                color={isLiked ? "#EF4444" : GRAY}
-                fill={isLiked ? "#EF4444" : "transparent"}
+                color={isLiked ? palette.danger : palette.textMuted}
+                fill={isLiked ? palette.danger : "transparent"}
               />
               <AppText
-                style={[styles.socialCount, isLiked && { color: "#EF4444" }]}
+                style={[
+                  styles.socialCount,
+                  isLiked && { color: palette.danger },
+                ]}
               >
                 {item?.likes?.length || 0}
               </AppText>
@@ -472,11 +875,11 @@ export default function ContentListScreen() {
               style={styles.socialBtn}
               onPress={() =>
                 setActiveCommentId(
-                  activeCommentId === item._id ? null : item._id
+                  activeCommentId === item._id ? null : item._id,
                 )
               }
             >
-              <MessageCircle size={20} color={GRAY} />
+              <MessageCircle size={20} color={palette.textMuted} />
               <AppText style={styles.socialCount}>{comments.length}</AppText>
             </TouchableOpacity>
           </View>
@@ -515,12 +918,13 @@ export default function ContentListScreen() {
               <TextInput
                 style={styles.commentInput}
                 placeholder="Add a comment..."
+                placeholderTextColor={palette.placeholder}
                 value={commentText}
                 onChangeText={setCommentText}
                 multiline
               />
               <TouchableOpacity onPress={() => handleSendComment(item._id)}>
-                <Send size={20} color={BRAND_YELLOW} />
+                <Send size={20} color={palette.primary} />
               </TouchableOpacity>
             </View>
           )}
@@ -531,9 +935,13 @@ export default function ContentListScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      <StatusBar
+        barStyle={isDark ? "light-content" : "dark-content"}
+        backgroundColor={palette.surface}
+      />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
-          <ChevronLeft size={28} color={TEXT_DARK} />
+          <ChevronLeft size={28} color={palette.text} />
         </TouchableOpacity>
         {!isSearchActive ? (
           <>
@@ -541,7 +949,7 @@ export default function ContentListScreen() {
               {contentType}
             </AppText>
             <TouchableOpacity onPress={() => setIsSearchActive(true)}>
-              <Search size={24} color={TEXT_DARK} />
+              <Search size={24} color={palette.text} />
             </TouchableOpacity>
           </>
         ) : (
@@ -549,6 +957,7 @@ export default function ContentListScreen() {
             <TextInput
               style={styles.searchInput}
               placeholder="Search..."
+              placeholderTextColor={palette.placeholder}
               value={searchQuery}
               onChangeText={setSearchQuery}
               autoFocus
@@ -559,7 +968,7 @@ export default function ContentListScreen() {
                 setSearchQuery("");
               }}
             >
-              <X size={20} color={GRAY} />
+              <X size={20} color={palette.textMuted} />
             </TouchableOpacity>
           </View>
         )}
@@ -567,7 +976,7 @@ export default function ContentListScreen() {
 
       {loading && contents.length === 0 ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={BRAND_YELLOW} />
+          <ActivityIndicator size="large" color={palette.primary} />
         </View>
       ) : (
         <FlatList
@@ -581,12 +990,12 @@ export default function ContentListScreen() {
               onRefresh={() =>
                 dispatch(fetchFamilyContent({ familyId, type: contentType }))
               }
-              tintColor={BRAND_YELLOW}
+              tintColor={palette.primary}
             />
           }
           ListEmptyComponent={
             <View style={styles.centered}>
-              <UserCircle2 size={64} color={BORDER} />
+              <UserCircle2 size={64} color={palette.border} />
               <AppText style={styles.emptyText}>No entries yet</AppText>
             </View>
           }
@@ -601,7 +1010,7 @@ export default function ContentListScreen() {
           })
         }
       >
-        <Plus size={32} color="#FFF" />
+        <Plus size={32} color={palette.primaryText} />
       </TouchableOpacity>
 
       {/* FULLSCREEN YOUTUBE WEBVIEW MODAL */}
@@ -619,7 +1028,7 @@ export default function ContentListScreen() {
               style={styles.fullscreenCloseBtn}
               onPress={() => setActiveYouTubeUrl(null)}
             >
-              <X size={24} color="#FFF" />
+              <X size={24} color={palette.text} />
             </TouchableOpacity>
           </View>
           {activeYouTubeUrl && (
@@ -676,7 +1085,9 @@ export default function ContentListScreen() {
                 style={styles.cancelBtn}
                 onPress={() => setDeleteModalVisible(false)}
               >
-                <AppText type="bold">Cancel</AppText>
+                <AppText type="bold" style={{ color: palette.text }}>
+                  Cancel
+                </AppText>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.deleteBtn}
@@ -693,300 +1104,3 @@ export default function ContentListScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: LIGHT_BG },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: CARD_BG,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-  },
-  headerTitle: { fontSize: 18, color: TEXT_DARK },
-  searchWrapper: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F3F4F6",
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    marginLeft: 10,
-  },
-  searchInput: { flex: 1, height: 40, fontSize: 16 },
-  card: {
-    backgroundColor: CARD_BG,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-  authorContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-    paddingBottom: 12,
-    justifyContent: "space-between",
-  },
-  authorAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: "#F3F4F6",
-  },
-  authorName: { fontSize: 14, color: TEXT_DARK },
-  datePosted: { fontSize: 11, color: GRAY },
-  cardHeader: {
-    marginBottom: 10,
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  titleWithStatus: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  labelSmall: {
-    fontSize: 9,
-    color: BRAND_YELLOW,
-    fontWeight: "800",
-    letterSpacing: 1,
-    marginBottom: 2,
-  },
-  cardTitle: { fontSize: 18, color: TEXT_DARK },
-  descriptionContainer: { marginBottom: 8 },
-  cardDesc: { color: TEXT_GRAY, lineHeight: 22, fontSize: 15 },
-  readMoreText: {
-    color: BRAND_YELLOW,
-    fontWeight: "700",
-    fontSize: 14,
-    marginTop: 4,
-  },
-
-  // TOGGLE CONTAINER
-  toggleContainer: {
-    flexDirection: "row",
-    backgroundColor: "#F3F4F6",
-    borderRadius: 10,
-    padding: 4,
-    marginTop: 10,
-    marginBottom: 8,
-    gap: 4,
-  },
-  toggleBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 6,
-  },
-  toggleBtnActive: {
-    backgroundColor: BRAND_YELLOW,
-  },
-  toggleText: {
-    fontSize: 13,
-    color: GRAY,
-  },
-  toggleTextActive: {
-    color: "#111827",
-  },
-
-  // YOUTUBE BANNER STYLES
-  ytCardBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#FEF2F2",
-    borderWidth: 1,
-    borderColor: "#FCA5A5",
-    borderRadius: 12,
-    padding: 12,
-    marginTop: 6,
-  },
-  ytBannerLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  ytBannerText: {
-    fontSize: 13,
-    color: "#991B1B",
-  },
-  ytPlayBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#DC2626",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  ytPlayBtnText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-  },
-
-  // FULLSCREEN MODAL STYLES
-  fullscreenModalContainer: {
-    flex: 1,
-    backgroundColor: "#000000",
-    paddingTop: 0,
-  },
-  fullscreenModalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#111827",
-  },
-  fullscreenModalTitle: {
-    color: "#FFFFFF",
-    fontSize: 16,
-  },
-  fullscreenCloseBtn: {
-    padding: 4,
-  },
-  fullscreenWebView: {
-    flex: 1,
-    backgroundColor: "#000000",
-  },
-
-  thumbnail: {
-    width: "100%",
-    height: 220,
-    borderRadius: 12,
-    marginTop: 6,
-    backgroundColor: "#F3F4F6",
-  },
-  videoWrapper: {
-    width: "100%",
-    height: 220,
-    borderRadius: 12,
-    marginTop: 6,
-    overflow: "hidden",
-    backgroundColor: "#000000",
-  },
-  videoPlayer: {
-    width: "100%",
-    height: "100%",
-  },
-  invalidVideoBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FEE2E2",
-    borderRadius: 10,
-    padding: 12,
-    marginTop: 6,
-    gap: 8,
-  },
-  invalidVideoText: {
-    color: "#991B1B",
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  actionIcons: { flexDirection: "row", alignItems: "center" },
-  socialSection: { marginTop: 12 },
-  socialBar: {
-    flexDirection: "row",
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
-  },
-  socialBtn: { flexDirection: "row", alignItems: "center", marginRight: 24 },
-  socialCount: { marginLeft: 6, fontSize: 14, color: GRAY, fontWeight: "600" },
-  commentContainer: {
-    backgroundColor: "#F9FAFB",
-    padding: 10,
-    borderRadius: 10,
-    marginTop: 10,
-  },
-  commentRow: { flexDirection: "row", marginBottom: 4 },
-  commentUser: { fontSize: 13, marginRight: 4 },
-  commentText: { fontSize: 13, color: TEXT_GRAY, flex: 1 },
-  viewAllText: { color: GRAY, fontSize: 12, marginTop: 4, fontWeight: "600" },
-  commentInputWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F3F4F6",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    marginTop: 10,
-  },
-  commentInput: { flex: 1, paddingVertical: 8, fontSize: 14 },
-  fab: {
-    position: "absolute",
-    bottom: 96,
-    right: 24,
-    backgroundColor: BRAND_YELLOW,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 5,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 40,
-  },
-  emptyText: { marginTop: 10, color: GRAY, fontSize: 16 },
-  zoomOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.9)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  zoomCloseArea: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 },
-  zoomedImage: { width: "100%", height: "80%" },
-  zoomCloseButton: { position: "absolute", top: 60, right: 20, padding: 10 },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    padding: 20,
-  },
-  modalContent: {
-    backgroundColor: "#FFF",
-    borderRadius: 20,
-    padding: 24,
-    alignItems: "center",
-  },
-  modalTitle: { fontSize: 18, marginBottom: 10 },
-  modalSub: { textAlign: "center", color: GRAY, marginBottom: 20 },
-  modalButtons: { flexDirection: "row", gap: 10 },
-  cancelBtn: {
-    flex: 1,
-    padding: 14,
-    alignItems: "center",
-    backgroundColor: "#F3F4F6",
-    borderRadius: 10,
-  },
-  deleteBtn: {
-    flex: 1,
-    padding: 14,
-    alignItems: "center",
-    backgroundColor: "#EF4444",
-    borderRadius: 10,
-  },
-  avatarWrapper: {
-    marginRight: 10,
-  },
-  placeholderCircle: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-});

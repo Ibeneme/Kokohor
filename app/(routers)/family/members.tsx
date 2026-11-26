@@ -18,7 +18,12 @@ import {
   UserPlus,
   UserX,
   UserCheck,
+  MoreVertical,
+  BellOff,
+  Ban,
 } from "lucide-react-native";
+import { MuteBlockSheet } from "@/src/components/MuteBlockSheet";
+import { isUserBlocked, activeSnooze } from "@/src/redux/slices/moderationSlice";
 import { AppText } from "@/src/ui/AppText";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/src/redux/store";
@@ -31,6 +36,8 @@ import axiosInstance from "@/src/redux/services/axiosInstance";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 import { useSocket } from "@/src/contexts/SocketProvider";
 
+import { makeThemedStyles } from "@/src/theme/themed";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const ROLES = ["Member", "Moderator", "Admin"] as const;
 const ALL_RIGHTS_KEYS = [
   "canManageMembers",
@@ -83,6 +90,11 @@ const AVATAR_COLORS = [
 ];
 
 const FamilyMembersPage = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+  const moderation = useSelector((state: RootState) => state.moderation);
+  const [muteTarget, setMuteTarget] = useState<{ id: string; name: string } | null>(null);
+
   const params = useLocalSearchParams<{
     familyName?: string;
     familyId: string;
@@ -351,8 +363,8 @@ const FamilyMembersPage = () => {
   if (loading && !refreshing) {
     return (
       <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#FACC15" />
-        <AppText style={{ marginTop: 12, color: "#6B7280" }}>
+        <ActivityIndicator size="large" color={tc.primary} />
+        <AppText style={{ marginTop: 12, color: tc.textMuted }}>
           Loading members...
         </AppText>
       </View>
@@ -367,7 +379,7 @@ const FamilyMembersPage = () => {
           onPress={() => router.back()}
           style={styles.headerBtn}
         >
-          <ChevronLeft size={24} color="#111827" />
+          <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
 
         {canEdit ? (
@@ -375,7 +387,7 @@ const FamilyMembersPage = () => {
             onPress={() => setEditMode(!editMode)}
             style={[styles.headerBtn, editMode && styles.headerBtnActive]}
           >
-            <Edit2 size={20} color={editMode ? "#FACC15" : "#111827"} />
+            <Edit2 size={20} color={editMode ? tc.primary : tc.text} />
           </TouchableOpacity>
         ) : (
           <View style={{ width: 42 }} />
@@ -385,7 +397,7 @@ const FamilyMembersPage = () => {
       {/* Floating Add (visual only for now) */}
       {canEdit && (
         <TouchableOpacity style={styles.fab} activeOpacity={0.85}>
-          <UserPlus size={22} color="#111827" />
+          <UserPlus size={22} color={tc.text} />
         </TouchableOpacity>
       )}
 
@@ -396,7 +408,7 @@ const FamilyMembersPage = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#FACC15"
+            tintColor={tc.primary}
           />
         }
       >
@@ -444,7 +456,7 @@ const FamilyMembersPage = () => {
             disabled={saving}
           >
             {saving ? (
-              <ActivityIndicator size="small" color="#111827" />
+              <ActivityIndicator size="small" color={tc.text} />
             ) : (
               <AppText type="bold" style={styles.saveBtnText}>
                 Save Changes
@@ -536,7 +548,27 @@ const FamilyMembersPage = () => {
                   </View>
 
                   {/* Chevron / actions */}
-                  {!editMode && <ChevronRight size={18} color="#D1D5DB" />}
+                  {!editMode && !isMe && (
+                    <TouchableOpacity
+                      hitSlop={10}
+                      style={{ paddingHorizontal: 6 }}
+                      onPress={() =>
+                        setMuteTarget({
+                          id: String(memberId),
+                          name: `${member.firstName || ""} ${member.lastName || ""}`.trim(),
+                        })
+                      }
+                    >
+                      {isUserBlocked(moderation, String(memberId)) ? (
+                        <Ban size={17} color={tc.danger} />
+                      ) : activeSnooze(moderation, "user", String(memberId)) ? (
+                        <BellOff size={17} color={tc.textMuted} />
+                      ) : (
+                        <MoreVertical size={17} color={tc.placeholder} />
+                      )}
+                    </TouchableOpacity>
+                  )}
+                  {!editMode && <ChevronRight size={18} color={tc.placeholder} />}
                 </TouchableOpacity>
 
                 {/* Edit Mode extras */}
@@ -573,14 +605,14 @@ const FamilyMembersPage = () => {
                     >
                       {member.suspended ? (
                         <>
-                          <UserCheck size={16} color="#059669" />
+                          <UserCheck size={16} color={tc.success} />
                           <AppText style={styles.unsuspendText}>
                             Unsuspend
                           </AppText>
                         </>
                       ) : (
                         <>
-                          <UserX size={16} color="#DC2626" />
+                          <UserX size={16} color={tc.danger} />
                           <AppText style={styles.suspendText}>Suspend</AppText>
                         </>
                       )}
@@ -599,20 +631,28 @@ const FamilyMembersPage = () => {
           permissions.
         </AppText>
       </ScrollView>
+    <MuteBlockSheet
+        visible={!!muteTarget}
+        onClose={() => setMuteTarget(null)}
+        targetType="user"
+        targetId={muteTarget?.id}
+        targetName={muteTarget?.name}
+      />
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  return {
   container: {
     flex: 1,
-    backgroundColor: "#F2F2F7",
+    backgroundColor: c.surface,
   },
   loaderContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F2F2F7",
+    backgroundColor: c.surfaceAlt,
   },
 
   // Header
@@ -627,12 +667,12 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     alignItems: "center",
     justifyContent: "center",
   },
   headerBtnActive: {
-    backgroundColor: "#FEF9C3",
+    backgroundColor: c.primarySoft,
   },
 
   // FAB
@@ -643,7 +683,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 10,
@@ -674,7 +714,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     borderWidth: 3,
-    borderColor: "#F2F2F7",
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
@@ -685,16 +725,16 @@ const styles = StyleSheet.create({
   },
   stackInitials: {
     fontSize: 16,
-    color: "#111827",
+    color: c.text,
   },
   heroTitle: {
     fontSize: 28,
-    color: "#111827",
+    color: c.text,
     letterSpacing: -0.5,
   },
   heroSub: {
     fontSize: 15,
-    color: "#6B7280",
+    color: c.textMuted,
     marginTop: 4,
   },
 
@@ -702,20 +742,20 @@ const styles = StyleSheet.create({
   saveBtn: {
     marginHorizontal: 20,
     marginBottom: 16,
-    backgroundColor: "#FACC15",
+    backgroundColor: c.primary,
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: "center",
   },
   saveBtnText: {
-    color: "#111827",
+    color: c.text,
     fontSize: 16,
   },
 
   // List Card
   listCard: {
     marginHorizontal: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 18,
     overflow: "hidden",
   },
@@ -740,7 +780,7 @@ const styles = StyleSheet.create({
   },
   rowInitials: {
     fontSize: 15,
-    color: "#111827",
+    color: c.text,
   },
   onlineDot: {
     position: "absolute",
@@ -749,9 +789,9 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: "#10B981",
+    backgroundColor: c.success,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: c.card,
   },
   rowInfo: {
     flex: 1,
@@ -759,20 +799,20 @@ const styles = StyleSheet.create({
   },
   rowName: {
     fontSize: 16,
-    color: "#111827",
+    color: c.text,
   },
   rowRole: {
     fontSize: 13,
-    color: "#6B7280",
+    color: c.textMuted,
     marginTop: 2,
   },
   suspendedText: {
-    color: "#9CA3AF",
+    color: c.placeholder,
     textDecorationLine: "line-through",
   },
   divider: {
     height: 1,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     marginLeft: 74,
   },
 
@@ -790,19 +830,19 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     alignItems: "center",
   },
   roleChipActive: {
-    backgroundColor: "#FACC15",
+    backgroundColor: c.primary,
   },
   roleChipText: {
     fontSize: 13,
-    color: "#6B7280",
+    color: c.textMuted,
     fontWeight: "600",
   },
   roleChipTextActive: {
-    color: "#111827",
+    color: c.text,
   },
   suspendBtn: {
     flexDirection: "row",
@@ -811,18 +851,18 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: c.dangerSoft,
   },
   unsuspendBtn: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: c.successSoft,
   },
   suspendText: {
-    color: "#DC2626",
+    color: c.danger,
     fontWeight: "600",
     fontSize: 13,
   },
   unsuspendText: {
-    color: "#059669",
+    color: c.success,
     fontWeight: "600",
     fontSize: 13,
   },
@@ -830,16 +870,17 @@ const styles = StyleSheet.create({
   footerNote: {
     textAlign: "center",
     fontSize: 13,
-    color: "#9CA3AF",
+    color: c.placeholder,
     marginTop: 20,
     marginHorizontal: 32,
     lineHeight: 18,
   },
   errorText: {
     textAlign: "center",
-    color: "#EF4444",
+    color: c.danger,
     marginTop: 20,
   },
+};
 });
 
 export default FamilyMembersPage;

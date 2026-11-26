@@ -1,191 +1,259 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Modal,
-  TextInput,
   Alert,
   ActivityIndicator,
   FlatList,
   Platform,
   KeyboardAvoidingView,
   Pressable,
+  RefreshControl,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { TextInput } from "@/src/ui/TextInput";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   Plus,
   X,
   Edit3,
+  Trash2,
   ChevronLeft,
   Calendar,
   MapPin,
   Clock,
   Lock,
 } from "lucide-react-native";
-import DropDownPicker from "react-native-dropdown-picker";
-import DateTimePicker, {
-  DateTimePickerAndroid,
-  AndroidEvent,
-} from "@react-native-community/datetimepicker";
+import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
   fetchFamilyContent,
   createFamilyContent,
   updateFamilyContent,
+  deleteFamilyContent,
 } from "@/src/redux/slices/familyContentSlice";
+import { useTheme } from "@/src/contexts/ThemeProvider";
+import { makeThemedStyles } from "@/src/theme/themed";
 
-const BRAND_COLOR = "#EAB308"; // Primary brand color
+const KEY_DATE = "Key Date";
+
+// Server semantics (routes/kokohor/familyContent.js): "family" is visible to
+// every member, "personal" only to the creator.
+const VISIBILITY_OPTIONS = [
+  { label: "Whole family", value: "family", hint: "Everyone in this family can see it" },
+  { label: "Only me", value: "personal", hint: "A private reminder just for you" },
+];
+
+const normalizeVisibility = (v?: string) =>
+  v === "personal" || v === "private" ? "personal" : "family";
+
+/** Next full hour, so a new event doesn't default to "right now". */
+const defaultEventDate = () => {
+  const d = new Date();
+  d.setMinutes(0, 0, 0);
+  d.setHours(d.getHours() + 1);
+  return d;
+};
 
 const KeyDatesPage = () => {
-  const { familyId, isOwner } = useLocalSearchParams<{
-    familyId: string;
-    isOwner: string;
-  }>();
-  const canEdit = isOwner === "true";
+  const styles = useStyles();
+  const { colors, isDark } = useTheme();
+  const { familyId, isOwner } = useLocalSearchParams<{ familyId: string; isOwner: string }>();
+  const isFamilyOwner = isOwner === "true";
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
 
-  const { contents, status } = useSelector(
-    (state: RootState) => state.familyContent
-  );
+  const { contents, loading } = useSelector((state: RootState) => state.familyContent);
 
-  console.warn(contents, 'contentscontentscontents')
   const [modalVisible, setModalVisible] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [filterMode, setFilterMode] = useState<"upcoming" | "past">("upcoming");
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [eventDate, setEventDate] = useState<Date>(new Date());
+  const [eventDate, setEventDate] = useState<Date>(defaultEventDate());
   const [place, setPlace] = useState("");
-  const [visibility, setVisibility] = useState("public");
-
-  const [openDropdown, setOpenDropdown] = useState(false);
+  const [visibility, setVisibility] = useState("family");
+  const [titleError, setTitleError] = useState("");
   const [showIOSPicker, setShowIOSPicker] = useState(false);
 
-  useEffect(() => {
-    if (familyId) {
-      dispatch(fetchFamilyContent({ familyId, type: "Key Date" }));
+  const load = useCallback(() => {
+    if (familyId) return dispatch(fetchFamilyContent({ familyId, type: KEY_DATE }));
+  }, [dispatch, familyId]);
+
+  // Refetch whenever the screen regains focus (e.g. back from another module).
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
     }
-  }, [familyId]);
+  };
 
   const resetForm = (item: any = null) => {
+    setTitleError("");
+    setShowIOSPicker(false);
     if (item) {
       setSelectedItem(item);
       setTitle(item.title || "");
       setDescription(item.description || "");
-      setEventDate(new Date(item.metadata?.eventDate || new Date()));
+      const d = new Date(item.metadata?.eventDate);
+      setEventDate(isNaN(d.getTime()) ? defaultEventDate() : d);
       setPlace(item.metadata?.place || "");
-      setVisibility(item.metadata?.visibility || "public");
+      setVisibility(normalizeVisibility(item.metadata?.visibility));
     } else {
       setSelectedItem(null);
       setTitle("");
       setDescription("");
-      setEventDate(new Date());
+      setEventDate(defaultEventDate());
       setPlace("");
-      setVisibility("public");
+      setVisibility("family");
     }
+  };
+
+  const openCreate = () => {
+    resetForm();
+    setModalVisible(true);
+  };
+
+  const openEdit = (item: any) => {
+    resetForm(item);
+    setModalVisible(true);
+  };
+
+  const closeModal = () => {
+    if (isSaving) return;
+    setModalVisible(false);
+    setShowIOSPicker(false);
   };
 
   const openAndroidDateTimePicker = () => {
     DateTimePickerAndroid.open({
       value: eventDate,
       mode: "date",
-      is24Hour: true,
-      onChange: (event: AndroidEvent, selectedDate?: Date) => {
+      onChange: (event, selectedDate) => {
         if (event.type !== "set" || !selectedDate) return;
-
         const updated = new Date(eventDate);
-        updated.setFullYear(
-          selectedDate.getFullYear(),
-          selectedDate.getMonth(),
-          selectedDate.getDate()
-        );
-
+        updated.setFullYear(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
         DateTimePickerAndroid.open({
           value: updated,
           mode: "time",
           is24Hour: true,
           onChange: (e, selectedTime) => {
-            if (e.type !== "set" || !selectedTime) return;
-            updated.setHours(
-              selectedTime.getHours(),
-              selectedTime.getMinutes(),
-              0,
-              0
-            );
-            setEventDate(updated);
+            // Keep the picked date even if the time step is dismissed.
+            if (e.type === "set" && selectedTime) {
+              updated.setHours(selectedTime.getHours(), selectedTime.getMinutes(), 0, 0);
+            }
+            setEventDate(new Date(updated));
           },
         });
       },
     });
   };
 
+  // Only Key Date items (the slice is shared with other content modules).
+  const keyDates = useMemo(
+    () =>
+      (contents || []).filter(
+        (item: any) =>
+          (!item.contentType || item.contentType === KEY_DATE) &&
+          !isNaN(new Date(item.metadata?.eventDate).getTime())
+      ),
+    [contents]
+  );
+
   const filteredData = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-
-    return contents
-      .filter((item) => {
+    return keyDates
+      .filter((item: any) => {
         const d = new Date(item.metadata?.eventDate);
         return filterMode === "upcoming" ? d >= today : d < today;
       })
-      .sort((a, b) => {
+      .sort((a: any, b: any) => {
         const aTime = new Date(a.metadata?.eventDate).getTime();
         const bTime = new Date(b.metadata?.eventDate).getTime();
         return filterMode === "upcoming" ? aTime - bTime : bTime - aTime;
       });
-  }, [contents, filterMode]);
+  }, [keyDates, filterMode]);
 
   const handleSave = async () => {
     if (!title.trim()) {
-      Alert.alert("Error", "Please enter an event title");
+      setTitleError("Please enter an event title");
+      return;
+    }
+    if (!familyId) {
+      Alert.alert("Error", "Missing family. Please go back and try again.");
       return;
     }
 
     setIsSaving(true);
-
     const payload = {
-      familyId: familyId!,
-      contentType: "Key Date",
-      title,
-      description,
+      familyId,
+      contentType: KEY_DATE,
+      title: title.trim(),
+      description: description.trim(),
       metadata: {
         eventDate: eventDate.toISOString(),
-        place,
-        visibility: visibility, // Using the updated visibility state
+        place: place.trim(),
+        visibility,
       },
     };
 
     try {
       if (selectedItem) {
-        await dispatch(
-          updateFamilyContent({ id: selectedItem._id, ...payload })
-        ).unwrap();
+        await dispatch(updateFamilyContent({ id: selectedItem._id, ...payload })).unwrap();
       } else {
         await dispatch(createFamilyContent(payload)).unwrap();
+        // Jump to the tab the new event belongs in.
+        setFilterMode(eventDate >= new Date(new Date().setHours(0, 0, 0, 0)) ? "upcoming" : "past");
       }
       setModalVisible(false);
       resetForm();
     } catch (e: any) {
-      // If saving fails for 'public', check console for specific API error
-      console.error("Save Error:", e);
-      Alert.alert("Error", e.message || "Could not save event");
+      Alert.alert("Error", typeof e === "string" ? e : "Could not save event");
     } finally {
       setIsSaving(false);
     }
   };
 
+  const confirmDelete = (item: any) => {
+    Alert.alert("Delete event?", `"${item.title}" will be removed for everyone.`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await dispatch(deleteFamilyContent(item._id)).unwrap();
+          } catch (e: any) {
+            Alert.alert("Error", typeof e === "string" ? e : "Could not delete event");
+          }
+        },
+      },
+    ]);
+  };
+
   const renderEventCard = ({ item }: { item: any }) => {
     const date = new Date(item.metadata?.eventDate);
     const isPast = date < new Date();
-    const vis = item.metadata?.visibility;
+    const isPrivate = normalizeVisibility(item.metadata?.visibility) === "personal";
+    const canEditItem = !!item.isOwner;
+    const canDeleteItem = !!item.isOwner || isFamilyOwner;
+    const author = item.creator?.firstName;
 
     return (
       <View style={[styles.eventCard, isPast && styles.eventCardPast]}>
@@ -200,25 +268,24 @@ const KeyDatesPage = () => {
 
         <View style={styles.eventInfo}>
           <View style={styles.titleRow}>
-            <AppText type="semibold" style={styles.eventTitle}>
+            <AppText type="bold" style={styles.eventTitle} numberOfLines={2}>
               {item.title}
             </AppText>
-            {vis === "personal" && <Lock size={14} color={BRAND_COLOR} />}
+            {isPrivate && <Lock size={14} color={colors.primary} />}
           </View>
 
           <View style={styles.metaRow}>
-            <Clock size={16} color="#6B7280" />
+            <Clock size={15} color={colors.textMuted} />
             <AppText style={styles.metaText}>
-              {date.toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {date.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+              {" · "}
+              {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
             </AppText>
           </View>
 
           {item.metadata?.place ? (
             <View style={styles.metaRow}>
-              <MapPin size={16} color="#6B7280" />
+              <MapPin size={15} color={colors.textMuted} />
               <AppText style={styles.metaText} numberOfLines={1}>
                 {item.metadata.place}
               </AppText>
@@ -226,145 +293,143 @@ const KeyDatesPage = () => {
           ) : null}
 
           {item.description ? (
-            <AppText style={styles.eventDescription} numberOfLines={2}>
+            <AppText style={styles.eventDescription} numberOfLines={3}>
               {item.description}
             </AppText>
           ) : null}
+
+          {!!author && <AppText style={styles.byText}>Added by {item.isOwner ? "you" : author}</AppText>}
         </View>
 
-        {canEdit && (
-          <TouchableOpacity
-            hitSlop={12}
-            onPress={() => {
-              resetForm(item);
-              setModalVisible(true);
-            }}
-          >
-            <Edit3 size={20} color={BRAND_COLOR} />
-          </TouchableOpacity>
+        {(canEditItem || canDeleteItem) && (
+          <View style={styles.cardActions}>
+            {canEditItem && (
+              <TouchableOpacity hitSlop={12} onPress={() => openEdit(item)}>
+                <Edit3 size={19} color={colors.primary} />
+              </TouchableOpacity>
+            )}
+            {canDeleteItem && (
+              <TouchableOpacity hitSlop={12} onPress={() => confirmDelete(item)}>
+                <Trash2 size={18} color={colors.danger} />
+              </TouchableOpacity>
+            )}
+          </View>
         )}
       </View>
     );
   };
 
+  const showSpinner = loading && keyDates.length === 0 && !refreshing;
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <ChevronLeft size={28} color="#111827" />
+        <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
+          <ChevronLeft size={28} color={colors.text} />
         </TouchableOpacity>
         <AppText type="bold" style={styles.headerTitle}>
-          Family Events
+          Key Dates
         </AppText>
-        <View style={{ width: 28 }} />
+        <TouchableOpacity onPress={openCreate} hitSlop={10}>
+          <Plus size={24} color={colors.primary} />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.filterContainer}>
-        <TouchableOpacity
-          style={[
-            styles.filterTab,
-            filterMode === "upcoming" && styles.filterTabActive,
-          ]}
-          onPress={() => setFilterMode("upcoming")}
-        >
-          <AppText
-            style={[
-              styles.filterTabText,
-              filterMode === "upcoming" && styles.filterTabTextActive,
-            ]}
+        {(["upcoming", "past"] as const).map((m) => (
+          <TouchableOpacity
+            key={m}
+            style={[styles.filterTab, filterMode === m && styles.filterTabActive]}
+            onPress={() => setFilterMode(m)}
           >
-            Upcoming
-          </AppText>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.filterTab,
-            filterMode === "past" && styles.filterTabActive,
-          ]}
-          onPress={() => setFilterMode("past")}
-        >
-          <AppText
-            style={[
-              styles.filterTabText,
-              filterMode === "past" && styles.filterTabTextActive,
-            ]}
-          >
-            Past
-          </AppText>
-        </TouchableOpacity>
+            <AppText
+              type={filterMode === m ? "bold" : "medium"}
+              style={[styles.filterTabText, filterMode === m && styles.filterTabTextActive]}
+            >
+              {m === "upcoming" ? "Upcoming" : "Past"}
+            </AppText>
+          </TouchableOpacity>
+        ))}
       </View>
 
-      {status === "loading" ? (
+      {showSpinner ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={BRAND_COLOR} />
-        </View>
-      ) : filteredData.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <AppText style={styles.emptyText}>No {filterMode} events yet</AppText>
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
         <FlatList
           data={filteredData}
-          keyExtractor={(i) => i._id}
+          keyExtractor={(i: any) => i._id}
           renderItem={renderEventCard}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, filteredData.length === 0 && { flexGrow: 1 }]}
           showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Calendar size={44} color={colors.border} />
+              <AppText style={styles.emptyText}>
+                {filterMode === "upcoming"
+                  ? "No upcoming events yet.\nAdd birthdays, anniversaries and family gatherings."
+                  : "No past events."}
+              </AppText>
+              {filterMode === "upcoming" && (
+                <TouchableOpacity style={styles.emptyBtn} onPress={openCreate}>
+                  <Plus size={18} color={colors.primaryText} />
+                  <AppText type="bold" style={styles.emptyBtnText}>
+                    Add a key date
+                  </AppText>
+                </TouchableOpacity>
+              )}
+            </View>
+          }
         />
       )}
 
-      {canEdit && (
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => {
-            resetForm();
-            setModalVisible(true);
-          }}
-        >
-          <Plus size={32} color="#FFF" />
-        </TouchableOpacity>
-      )}
+      <TouchableOpacity style={styles.fab} onPress={openCreate} activeOpacity={0.85}>
+        <Plus size={30} color={colors.primaryText} />
+      </TouchableOpacity>
 
-      {/* ── MODAL ──────────────────────────────────────────────── */}
-      <Modal visible={modalVisible} animationType="slide" transparent>
+      {/* ── CREATE / EDIT SHEET ─────────────────────────────── */}
+      <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={closeModal}>
         <View style={styles.modalOverlay}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={styles.modalContainer}
-          >
+          <Pressable style={{ flex: 1 }} onPress={closeModal} />
+          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
                 <AppText type="bold" style={styles.modalTitle}>
-                  {selectedItem ? "Edit Event" : "New Event"}
+                  {selectedItem ? "Edit Key Date" : "New Key Date"}
                 </AppText>
-                <TouchableOpacity onPress={() => setModalVisible(false)}>
-                  <X size={28} color="#374151" />
+                <TouchableOpacity onPress={closeModal} hitSlop={10}>
+                  <X size={26} color={colors.textMuted} />
                 </TouchableOpacity>
               </View>
 
-              <ScrollView
-                style={styles.modalScroll}
-                keyboardShouldPersistTaps="handled"
-              >
-                <AppText style={styles.formLabel}>Event Title *</AppText>
+              <ScrollView style={styles.modalScroll} keyboardShouldPersistTaps="handled">
+                <AppText type="bold" style={styles.formLabel}>
+                  Event Title *
+                </AppText>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, !!titleError && { borderColor: colors.danger }]}
                   value={title}
-                  onChangeText={setTitle}
-                  placeholder="Birthday, Anniversary, etc."
-                  placeholderTextColor="#9CA3AF"
+                  onChangeText={(t) => {
+                    setTitle(t);
+                    if (titleError) setTitleError("");
+                  }}
+                  placeholder="Birthday, anniversary, reunion..."
+                  placeholderTextColor={colors.placeholder}
                 />
+                {!!titleError && <AppText style={styles.errorText}>{titleError}</AppText>}
 
-                <AppText style={styles.formLabel}>Date & Time</AppText>
+                <AppText type="bold" style={styles.formLabel}>
+                  Date & Time
+                </AppText>
                 <Pressable
                   style={styles.datePickerTrigger}
                   onPress={() =>
-                    Platform.OS === "android"
-                      ? openAndroidDateTimePicker()
-                      : setShowIOSPicker(true)
+                    Platform.OS === "android" ? openAndroidDateTimePicker() : setShowIOSPicker((v) => !v)
                   }
                 >
-                  <Calendar size={20} color="#4B5563" />
+                  <Calendar size={20} color={colors.textMuted} />
                   <AppText style={styles.dateText}>
                     {eventDate.toLocaleString([], {
                       weekday: "short",
@@ -378,50 +443,71 @@ const KeyDatesPage = () => {
                 </Pressable>
 
                 {Platform.OS === "ios" && showIOSPicker && (
-                  <DateTimePicker
-                    value={eventDate}
-                    mode="datetime"
-                    display="inline"
-                    onChange={(_, d) => d && setEventDate(d)}
-                  />
+                  <View style={styles.iosPickerBox}>
+                    <DateTimePicker
+                      value={eventDate}
+                      mode="datetime"
+                      display="inline"
+                      themeVariant={isDark ? "dark" : "light"}
+                      accentColor={colors.primary}
+                      onChange={(_, d) => d && setEventDate(d)}
+                    />
+                    <TouchableOpacity style={styles.iosDoneBtn} onPress={() => setShowIOSPicker(false)}>
+                      <AppText type="bold" style={{ color: colors.primary }}>
+                        Done
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
                 )}
 
-                <AppText style={styles.formLabel}>Location</AppText>
+                <AppText type="bold" style={styles.formLabel}>
+                  Location
+                </AppText>
                 <TextInput
                   style={styles.input}
                   value={place}
                   onChangeText={setPlace}
                   placeholder="City, venue or online"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={colors.placeholder}
                 />
 
-                <AppText style={styles.formLabel}>Description</AppText>
+                <AppText type="bold" style={styles.formLabel}>
+                  Notes
+                </AppText>
                 <TextInput
                   style={[styles.input, styles.textArea]}
                   value={description}
                   onChangeText={setDescription}
-                  placeholder="Any additional notes..."
-                  placeholderTextColor="#9CA3AF"
+                  placeholder="Anything the family should know..."
+                  placeholderTextColor={colors.placeholder}
                   multiline
                   numberOfLines={4}
                   textAlignVertical="top"
                 />
 
-                <AppText style={styles.formLabel}>Visibility</AppText>
-                <DropDownPicker
-                  open={openDropdown}
-                  value={visibility}
-                  items={[
-                    { label: "Public (all family)", value: "public" },
-                    { label: "Private (admins only)", value: "private" },
-                    { label: "Only for me (private)", value: "personal" },
-                  ]}
-                  setOpen={setOpenDropdown}
-                  setValue={setVisibility}
-                  style={styles.dropdown}
-                  dropDownContainerStyle={styles.dropdownList}
-                  textStyle={{ fontSize: 16 }}
-                />
+                <AppText type="bold" style={styles.formLabel}>
+                  Who can see this
+                </AppText>
+                <View style={styles.visibilityRow}>
+                  {VISIBILITY_OPTIONS.map((opt) => {
+                    const active = visibility === opt.value;
+                    return (
+                      <TouchableOpacity
+                        key={opt.value}
+                        style={[styles.visibilityOption, active && styles.visibilityOptionActive]}
+                        onPress={() => setVisibility(opt.value)}
+                        activeOpacity={0.85}
+                      >
+                        <AppText type="bold" style={[styles.visibilityLabel, active && { color: colors.primaryText }]}>
+                          {opt.label}
+                        </AppText>
+                        <AppText style={[styles.visibilityHint, active && { color: colors.primaryText }]}>
+                          {opt.hint}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
 
                 <TouchableOpacity
                   style={[styles.saveBtn, isSaving && styles.saveBtnDisabled]}
@@ -429,7 +515,7 @@ const KeyDatesPage = () => {
                   disabled={isSaving}
                 >
                   {isSaving ? (
-                    <ActivityIndicator color="#FFF" />
+                    <ActivityIndicator color={colors.primaryText} />
                   ) : (
                     <AppText type="bold" style={styles.saveBtnText}>
                       {selectedItem ? "Update Event" : "Create Event"}
@@ -447,149 +533,87 @@ const KeyDatesPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F8FAFC",
-  },
+const useStyles = makeThemedStyles((c) => ({
+  container: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: c.divider,
   },
-  headerTitle: {
-    fontSize: 20,
-    color: "#111827",
-  },
+  headerTitle: { fontSize: 20, color: c.text },
   filterContainer: {
     flexDirection: "row",
     marginHorizontal: 16,
     marginVertical: 12,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: c.surfaceAlt,
     borderRadius: 12,
-    overflow: "hidden",
+    padding: 4,
   },
-  filterTab: {
-    flex: 1,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
+  filterTab: { flex: 1, paddingVertical: 11, alignItems: "center", borderRadius: 9 },
   filterTabActive: {
-    backgroundColor: "#FFFFFF",
-    shadowColor: "#000",
+    backgroundColor: c.card,
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
+    elevation: 1,
   },
-  filterTabText: {
-    fontSize: 15,
-    color: "#64748B",
-    fontWeight: "500",
-  },
-  filterTabTextActive: {
-    color: "#1E293B",
-    fontWeight: "600",
-  },
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 100,
-  },
+  filterTabText: { fontSize: 15, color: c.textMuted },
+  filterTabTextActive: { color: c.text },
+  listContent: { paddingHorizontal: 16, paddingBottom: 140 },
   eventCard: {
     flexDirection: "row",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderRadius: 16,
     padding: 16,
     marginBottom: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: c.border,
   },
-  eventCardPast: {
-    opacity: 0.75,
-  },
+  eventCardPast: { opacity: 0.7 },
   dateBox: {
-    width: 64,
-    height: 64,
-    backgroundColor: BRAND_COLOR,
+    width: 62,
+    height: 62,
+    backgroundColor: c.primary,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 16,
+    marginRight: 14,
   },
-  dateBoxMonth: {
-    fontSize: 13,
-    color: "#FFF",
-    letterSpacing: 0.5,
-  },
-  dateBoxDay: {
-    fontSize: 26,
-    color: "#FFF",
-    lineHeight: 28,
-  },
-  eventInfo: {
-    flex: 1,
-    justifyContent: "center",
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 6,
-  },
-  eventTitle: {
-    fontSize: 17,
-    color: "#111827",
-  },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 4,
-    gap: 6,
-  },
-  metaText: {
-    fontSize: 14,
-    color: "#64748B",
-  },
-  eventDescription: {
-    fontSize: 14,
-    color: "#475569",
-    marginTop: 8,
-    lineHeight: 20,
-  },
+  dateBoxMonth: { fontSize: 12, color: c.primaryText, letterSpacing: 0.5 },
+  dateBoxDay: { fontSize: 24, color: c.primaryText, lineHeight: 28 },
+  eventInfo: { flex: 1, justifyContent: "center" },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
+  eventTitle: { fontSize: 17, color: c.text, flexShrink: 1 },
+  metaRow: { flexDirection: "row", alignItems: "center", marginTop: 4, gap: 6 },
+  metaText: { fontSize: 13.5, color: c.textMuted, flexShrink: 1 },
+  eventDescription: { fontSize: 14, color: c.textSecondary, marginTop: 8, lineHeight: 20 },
+  byText: { fontSize: 12, color: c.textMuted, marginTop: 8 },
+  cardActions: { justifyContent: "space-between", alignItems: "center", paddingLeft: 8, gap: 18 },
   fab: {
     position: "absolute",
     right: 24,
     bottom: 96,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: BRAND_COLOR,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: c.primary,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: BRAND_COLOR,
+    shadowColor: c.shadow,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 6,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  modalContainer: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
+  modalOverlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
   modalContent: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.modalBackground,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "92%",
@@ -599,94 +623,80 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 24,
-    paddingVertical: 20,
+    paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: c.divider,
   },
-  modalTitle: {
-    fontSize: 20,
-    color: "#111827",
-  },
-  modalScroll: {
-    paddingHorizontal: 24,
-    paddingTop: 8,
-  },
-  formLabel: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#374151",
-    marginTop: 20,
-    marginBottom: 8,
-  },
+  modalTitle: { fontSize: 20, color: c.text },
+  modalScroll: { paddingHorizontal: 24, paddingTop: 4 },
+  formLabel: { fontSize: 14, color: c.textSecondary, marginTop: 18, marginBottom: 8 },
   input: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: c.inputBackground,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: c.border,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 16,
-    color: "#111827",
+    color: c.text,
   },
-  textArea: {
-    minHeight: 96,
-    paddingTop: 14,
-  },
+  errorText: { color: c.danger, fontSize: 12.5, marginTop: 6 },
+  textArea: { minHeight: 96, paddingTop: 14 },
   datePickerTrigger: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: c.inputBackground,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: c.border,
     borderRadius: 12,
     padding: 16,
     gap: 12,
   },
-  dateText: {
-    fontSize: 16,
-    color: "#111827",
+  dateText: { fontSize: 16, color: c.text, flex: 1 },
+  iosPickerBox: {
+    marginTop: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.card,
+    overflow: "hidden",
+  },
+  iosDoneBtn: { alignSelf: "flex-end", paddingHorizontal: 16, paddingVertical: 10 },
+  visibilityRow: { flexDirection: "row", gap: 10 },
+  visibilityOption: {
     flex: 1,
-  },
-  dropdown: {
-    borderColor: "#E2E8F0",
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.inputBackground,
     borderRadius: 12,
-    backgroundColor: "#F8FAFC",
+    padding: 12,
   },
-  dropdownList: {
-    borderColor: "#E2E8F0",
-    borderRadius: 12,
-  },
+  visibilityOptionActive: { backgroundColor: c.primary, borderColor: c.primary },
+  visibilityLabel: { fontSize: 14, color: c.text },
+  visibilityHint: { fontSize: 11.5, color: c.textMuted, marginTop: 3 },
   saveBtn: {
-    marginTop: 32,
-    backgroundColor: BRAND_COLOR, // Changed from black to Brand Color
+    marginTop: 28,
+    backgroundColor: c.primary,
     borderRadius: 14,
-    paddingVertical: 18,
+    paddingVertical: 17,
     alignItems: "center",
   },
-  saveBtnDisabled: {
-    backgroundColor: "#CBD5E1",
-  },
-  saveBtnText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: "center",
+  saveBtnDisabled: { opacity: 0.6 },
+  saveBtnText: { color: c.primaryText, fontSize: 16 },
+  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
+  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center", padding: 40, gap: 12 },
+  emptyText: { fontSize: 15, color: c.textMuted, textAlign: "center", lineHeight: 22 },
+  emptyBtn: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 6,
+    backgroundColor: c.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 12,
+    marginTop: 4,
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 40,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: "#94A3B8",
-    textAlign: "center",
-  },
-});
+  emptyBtnText: { color: c.primaryText, fontSize: 14 },
+}));
 
 export default KeyDatesPage;

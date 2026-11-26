@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   Image,
   Modal,
-  TextInput,
   Alert,
   StyleSheet,
   ActivityIndicator,
@@ -13,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, Check, X, Eye, User, Mail } from "lucide-react-native";
@@ -24,7 +24,12 @@ import {
   verifyContribution,
 } from "@/src/redux/slices/donationSlice";
 
+import { makeThemedStyles } from "@/src/theme/themed";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const VerificationListPage = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const { familyId, campaignId, title, isOwner } = useLocalSearchParams<{
     familyId: string;
@@ -143,10 +148,10 @@ const VerificationListPage = () => {
                 styles.badge,
                 {
                   backgroundColor: isPending
-                    ? "#FEF3C7"
+                    ? tc.primarySoft
                     : item.verificationStatus === "VERIFIED"
-                    ? "#D1FAE5"
-                    : "#FEE2E2",
+                    ? tc.successSoft
+                    : tc.dangerSoft,
                 },
               ]}
             >
@@ -155,10 +160,10 @@ const VerificationListPage = () => {
                   styles.badgeText,
                   {
                     color: isPending
-                      ? "#92400E"
+                      ? tc.warning
                       : item.verificationStatus === "VERIFIED"
-                      ? "#065F46"
-                      : "#991B1B",
+                      ? tc.success
+                      : tc.danger,
                   },
                 ]}
               >
@@ -175,10 +180,10 @@ const VerificationListPage = () => {
             setModalVisible(true);
           }}
         >
-          <Eye size={18} color={!isPending ? "#FFF" : "#000"} />
+          <Eye size={18} color={!isPending ? "#FFF" : tc.text} />
           <AppText
             style={{
-              color: !isPending ? "#FFF" : "#000",
+              color: !isPending ? "#FFF" : tc.text,
               fontWeight: "bold",
               marginLeft: 5,
             }}
@@ -191,29 +196,29 @@ const VerificationListPage = () => {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+    <View style={{ flex: 1, backgroundColor: tc.card }}>
       {/* Full-Screen Activity Indicator Overlay */}
       {(loading || isSubmitting) && (
         <View style={styles.loadingOverlay}>
           <View style={styles.loadingCard}>
-            <ActivityIndicator size="large" color="#EAB308" />
-            <AppText type="bold" style={{ marginTop: 12, color: "#111827" }}>
+            <ActivityIndicator size="large" color={tc.primary} />
+            <AppText type="bold" style={{ marginTop: 12, color: tc.text }}>
               Loading...
             </AppText>
           </View>
         </View>
       )}
 
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
-            <ArrowLeft size={24} color="#000" />
+            <ArrowLeft size={24} color={tc.text} />
           </TouchableOpacity>
           <View style={{ flex: 1, marginLeft: 15 }}>
-            <AppText type="bold" style={{ fontSize: 18, color: "#111827" }}>
+            <AppText type="bold" style={{ fontSize: 18, color: tc.text }}>
               Verification List
             </AppText>
-            <AppText style={{ fontSize: 12, color: "#6B7280" }}>
+            <AppText style={{ fontSize: 12, color: tc.textMuted }}>
               {title}
             </AppText>
           </View>
@@ -262,7 +267,7 @@ const VerificationListPage = () => {
 
         {/* VERIFICATION MODAL */}
         <Modal visible={modalVisible} animationType="slide">
-          <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
+          <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
             <KeyboardAvoidingView
               behavior={Platform.OS === "ios" ? "padding" : "height"}
               style={{ flex: 1 }}
@@ -271,7 +276,7 @@ const VerificationListPage = () => {
                 style={styles.closeBtn}
                 onPress={() => setModalVisible(false)}
               >
-                <X size={24} color="#000" />
+                <X size={24} color={tc.text} />
               </TouchableOpacity>
               <ScrollView contentContainerStyle={{ paddingBottom: 50 }}>
                 {selectedContribution?.paymentProof?.url ? (
@@ -282,7 +287,7 @@ const VerificationListPage = () => {
                   />
                 ) : (
                   <View style={[styles.fullImage, styles.noImage]}>
-                    <AppText style={{ color: "#9CA3AF" }}>
+                    <AppText style={{ color: tc.placeholder }}>
                       No Image Proof Provided
                     </AppText>
                   </View>
@@ -293,14 +298,14 @@ const VerificationListPage = () => {
                     ₦{selectedContribution?.amountSent?.toLocaleString()}
                   </AppText>
                   <View style={styles.modalDetailRow}>
-                    <User size={16} color="#6B7280" />
+                    <User size={16} color={tc.textMuted} />
                     <AppText style={styles.modalDetailText}>
                       From: {selectedContribution?.contributor?.firstName}{" "}
                       {selectedContribution?.contributor?.lastName}
                     </AppText>
                   </View>
                   <View style={styles.modalDetailRow}>
-                    <Mail size={16} color="#6B7280" />
+                    <Mail size={16} color={tc.textMuted} />
                     <AppText style={styles.modalDetailText}>
                       {selectedContribution?.contributor?.email}
                     </AppText>
@@ -312,7 +317,7 @@ const VerificationListPage = () => {
                       <TextInput
                         style={styles.reasonInput}
                         placeholder="Rejection reason (Required if rejecting)..."
-                        placeholderTextColor="#9CA3AF"
+                        placeholderTextColor={tc.placeholder}
                         value={rejectionReason}
                         onChangeText={setRejectionReason}
                         editable={!isSubmitting}
@@ -322,7 +327,7 @@ const VerificationListPage = () => {
                         <TouchableOpacity
                           style={[
                             styles.actionBtn,
-                            { backgroundColor: "#EF4444" },
+                            { backgroundColor: tc.danger },
                             isSubmitting && { opacity: 0.7 },
                           ]}
                           onPress={() => handleAction("REJECTED")}
@@ -340,7 +345,7 @@ const VerificationListPage = () => {
                         <TouchableOpacity
                           style={[
                             styles.actionBtn,
-                            { backgroundColor: "#10B981" },
+                            { backgroundColor: tc.success },
                             isSubmitting && { opacity: 0.7 },
                           ]}
                           onPress={() => handleAction("VERIFIED")}
@@ -362,8 +367,8 @@ const VerificationListPage = () => {
                         color={
                           selectedContribution?.verificationStatus ===
                           "VERIFIED"
-                            ? "#10B981"
-                            : "#EF4444"
+                            ? tc.success
+                            : tc.danger
                         }
                       />
                       <AppText
@@ -373,8 +378,8 @@ const VerificationListPage = () => {
                             color:
                               selectedContribution?.verificationStatus ===
                               "VERIFIED"
-                                ? "#10B981"
-                                : "#EF4444",
+                                ? tc.success
+                                : tc.danger,
                           },
                         ]}
                       >
@@ -392,7 +397,8 @@ const VerificationListPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  return {
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.6)",
@@ -401,7 +407,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   loadingCard: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     padding: 28,
     borderRadius: 20,
     alignItems: "center",
@@ -415,58 +421,58 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.background,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
+    borderBottomColor: c.border,
   },
-  filterWrapper: { backgroundColor: "#FFFFFF", paddingVertical: 10 },
+  filterWrapper: { backgroundColor: c.card, paddingVertical: 10 },
   filterContainer: { paddingHorizontal: 16, gap: 10 },
   filterTab: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
   },
-  activeFilterTab: { backgroundColor: "#EAB308", borderColor: "#EAB308" },
-  filterTabText: { fontSize: 12, color: "#6B7280", fontWeight: "bold" },
-  activeFilterTabText: { color: "#000000" },
+  activeFilterTab: { backgroundColor: c.primary, borderColor: c.primary },
+  filterTabText: { fontSize: 12, color: c.textMuted, fontWeight: "bold" },
+  activeFilterTabText: { color: c.text },
   itemCard: {
     flexDirection: "row",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     padding: 16,
     borderRadius: 16,
     marginBottom: 12,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#F3F4F6",
+    borderColor: c.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 3,
   },
-  senderName: { fontSize: 16, color: "#111827" },
-  amountText: { color: "#6B7280", fontSize: 14, marginTop: 2 },
+  senderName: { fontSize: 16, color: c.text },
+  amountText: { color: c.textMuted, fontSize: 14, marginTop: 2 },
   badgeRow: { flexDirection: "row", marginTop: 8 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   badgeText: { fontSize: 10, fontWeight: "bold", textTransform: "uppercase" },
   viewBtn: {
-    backgroundColor: "#EAB308",
+    backgroundColor: c.primary,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
   },
-  emptyText: { textAlign: "center", marginTop: 50, color: "#9CA3AF" },
+  emptyText: { textAlign: "center", marginTop: 50, color: c.placeholder },
   closeBtn: {
     position: "absolute",
     top: 20,
     right: 20,
     zIndex: 10,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     padding: 8,
     borderRadius: 20,
   },
@@ -474,30 +480,30 @@ const styles = StyleSheet.create({
   noImage: {
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
   },
   actionBox: {
     padding: 24,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
   },
-  modalAmount: { fontSize: 28, color: "#111827", marginBottom: 12 },
+  modalAmount: { fontSize: 28, color: c.text, marginBottom: 12 },
   modalDetailRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     marginBottom: 8,
   },
-  modalDetailText: { color: "#4B5563", fontSize: 14 },
+  modalDetailText: { color: c.textSecondary, fontSize: 14 },
   reasonInput: {
-    backgroundColor: "#F9FAFB",
-    color: "#111827",
+    backgroundColor: c.card,
+    color: c.text,
     padding: 14,
     borderRadius: 12,
     marginTop: 16,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
   },
   row: { flexDirection: "row", gap: 12, marginTop: 20 },
   actionBtn: {
@@ -512,16 +518,17 @@ const styles = StyleSheet.create({
   finalStatusContainer: {
     marginTop: 20,
     padding: 14,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
   },
   finalStatusText: { fontSize: 16, fontWeight: "bold" },
+};
 });
 
 export default VerificationListPage;

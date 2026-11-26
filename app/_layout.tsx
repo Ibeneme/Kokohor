@@ -9,10 +9,10 @@ import {
   Text,
   TouchableOpacity,
   Modal,
-  useColorScheme,
   Platform,
   Linking,
   AppState,
+  DeviceEventEmitter,
 } from "react-native";
 import "react-native-reanimated";
 import * as SplashScreen from "expo-splash-screen";
@@ -29,12 +29,21 @@ import {
   DMSans_500Medium,
   DMSans_700Bold,
 } from "@expo-google-fonts/dm-sans";
+import {
+  BricolageGrotesque_400Regular,
+  BricolageGrotesque_500Medium,
+  BricolageGrotesque_600SemiBold,
+  BricolageGrotesque_700Bold,
+  BricolageGrotesque_800ExtraBold,
+} from "@expo-google-fonts/bricolage-grotesque";
 import { store, RootState, AppDispatch } from "@/src/redux/store";
 
 import { SpinnerProvider } from "@/src/contexts/SpinnerProvider";
 import { SocketProvider } from "@/src/contexts/SocketProvider";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CallProvider, useCall } from "@/src/contexts/CallProvider";
+import { GroupCallProvider } from "@/src/contexts/GroupCallProvider";
+import { ThemeProvider, useTheme } from "@/src/contexts/ThemeProvider";
 import CallBanner from "@/src/components/Callbanner";
 import {
   IncomingCallPayload,
@@ -42,13 +51,21 @@ import {
 } from "@/src/services/callNotifications";
 import { checkAppUpdate } from "@/src/redux/slices/userSlice";
 import { consumePendingAccept } from "@/src/services/Callbackground";
+import { InAppBannerProvider, IN_APP_BANNER_EVENT } from "@/src/components/InAppBanner";
+import { VoicePlayerProvider } from "@/src/contexts/VoicePlayerProvider";
+import { ensureAndroidChannels, registerPushTokenWithServer } from "@/src/services/pushSetup";
+import { hrefForNotification } from "@/src/utils/notificationRouting";
 
+import { makeThemedStyles } from "@/src/theme/themed";
 const isCallPush = (data: any) =>
   data?.type === "incoming_call" ||
   data?.type === "/call/audio-call" ||
   data?.router === "/call/audio-call";
 
 const isCancelPush = (data: any) => data?.type === "call_cancelled";
+
+// Cold-start notification tap already routed (module-level so a remount doesn't repeat it).
+let handledLaunchNotificationId: string | null = null;
 
 // 1. Notification behaviour
 try {
@@ -57,9 +74,11 @@ try {
       const data = notification.request.content.data as any;
       const silent = isCallPush(data) || isCancelPush(data);
 
+      // Foreground: regular notifications are shown with our own in-app
+      // top banner (src/components/InAppBanner.tsx), so the system banner
+      // is suppressed to avoid showing both. They still land in the tray.
       return {
-        shouldShowBanner:
-          Platform.OS === "android" ? !silent : !isCancelPush(data),
+        shouldShowBanner: false,
         shouldShowList: !isCancelPush(data),
         shouldPlaySound: !silent,
         shouldSetBadge: !silent,
@@ -77,11 +96,14 @@ export const unstable_settings = {
 };
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
+  const { colors } = useTheme();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { appUpdateInfo } = useSelector((state: RootState) => state.user);
+  const signedInUserId = useSelector((state: RootState) => state.user.user?._id);
 
   const { handleIncomingCall, handleRemoteEnded, acceptAndOpenCall, callInfo } =
     useCall();
@@ -112,6 +134,11 @@ function RootLayoutNav() {
     DMSansRegular: DMSans_400Regular,
     DMSansMedium: DMSans_500Medium,
     DMSansBold: DMSans_700Bold,
+    BricolageGrotesque_400Regular,
+    BricolageGrotesque_500Medium,
+    BricolageGrotesque_600SemiBold,
+    BricolageGrotesque_700Bold,
+    BricolageGrotesque_800ExtraBold,
   });
 
   // 2. Fire Check App Updates immediately when app loads alongside font/splash routines
@@ -189,34 +216,23 @@ function RootLayoutNav() {
     }
   }, []);
 
-  // Android notification channels
+  // Android notification channels (every channel id the server sends on —
+  // see src/services/pushSetup.ts).
   useEffect(() => {
-    if (Platform.OS !== "android") return;
-    (async () => {
-      try {
-        await Notifications.setNotificationChannelAsync("default", {
-          name: "General Notifications",
-          importance: Notifications.AndroidImportance.DEFAULT,
-          sound: "default",
-          vibrationPattern: [0, 250, 250, 250],
-        });
-        await Notifications.setNotificationChannelAsync("incoming_calls", {
-          name: "Incoming Calls",
-          importance: Notifications.AndroidImportance.MAX,
-          sound: "ringtone",
-          vibrationPattern: [0, 500, 200, 500, 200, 500],
-          lightColor: "#FF0000",
-          lockscreenVisibility:
-            Notifications.AndroidNotificationVisibility.PUBLIC,
-          bypassDnd: true,
-          enableVibrate: true,
-          enableLights: true,
-        });
-      } catch (err) {
-        console.warn("Failed setting up notification channels:", err);
-      }
-    })();
+    ensureAndroidChannels();
   }, []);
+
+  // Keep this device's push token registered on every launch / resume while
+  // signed in (previously only sent at login, so reinstalls and rotated
+  // tokens silently stopped receiving pushes).
+  useEffect(() => {
+    if (!signedInUserId) return;
+    registerPushTokenWithServer();
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st === "active") registerPushTokenWithServer();
+    });
+    return () => sub.remove();
+  }, [signedInUserId]);
 
   // Handle Cold Start and Background-to-Active Call Accept & Incoming Call sync
   useEffect(() => {
@@ -259,6 +275,30 @@ function RootLayoutNav() {
 
   // Push listeners (foreground)
   useEffect(() => {
+    // Family notifications → family chat focused on the item; 1-1 chat
+    // messages → that conversation; anything else → its `router` path.
+    const openFromNotificationData = (data: any) => {
+      if (!data) return;
+      if (data?.type === "chat_message" || data?.router === "/messages/chat") {
+        router.push({
+          pathname: "/messages/chat",
+          params: {
+            uuid: data.uuid || data.roomId || "",
+            receiverId: data.senderId || data.receiverId,
+            receiverName: data.senderName || data.receiverName || "Chat",
+            senderId: data.receiverId || data.senderId,
+            senderName: data.receiverName || data.senderName,
+            receiverProfilePicture: data.senderProfilePicture || "",
+            senderProfilePicture: data.receiverProfilePicture || "",
+            isOnline: "true",
+          },
+        });
+        return;
+      }
+      const href = hrefForNotification(data);
+      if (href) router.push(href as any);
+    };
+
     try {
       notificationListener.current =
         Notifications.addNotificationReceivedListener((notification) => {
@@ -271,7 +311,19 @@ function RootLayoutNav() {
 
           if (isCallPush(data) && data?.roomId && !isStaleCall(data)) {
             callApiRef.current.handleIncomingCall(data);
+            return;
           }
+          if (isCallPush(data) || data?.type === "group_call_incoming") return;
+
+          // Everything else: in-app top banner.
+          const content = notification.request.content;
+          if (!content.title && !content.body) return;
+          DeviceEventEmitter.emit(IN_APP_BANNER_EVENT, {
+            title: content.title || "Kokohor",
+            body: content.body || "",
+            key: String(data?.relatedId || data?.messageUuid || notification.request.identifier),
+            onPress: () => openFromNotificationData(data),
+          });
         });
 
       responseListener.current =
@@ -307,10 +359,20 @@ function RootLayoutNav() {
             return;
           }
 
-          if (typeof route === "string" && route.startsWith("/")) {
-            router.push(route as any);
-          }
+          openFromNotificationData(data);
         });
+
+      // App was launched (cold start) by tapping a notification.
+      Notifications.getLastNotificationResponseAsync()
+        .then((last) => {
+          const id = last?.notification?.request?.identifier;
+          if (!last || !id || handledLaunchNotificationId === id) return;
+          handledLaunchNotificationId = id;
+          const data = last.notification.request.content.data as any;
+          if (isCallPush(data) || isCancelPush(data)) return;
+          setTimeout(() => openFromNotificationData(data), 600);
+        })
+        .catch(() => {});
     } catch (err) {
       console.warn("Notification listener error:", err);
     }
@@ -323,19 +385,35 @@ function RootLayoutNav() {
 
   if (!isAppReady && !loaded && !error) return null;
 
-  const theme = { background: "#fff" };
-
   return (
-    <View style={[styles.rootContainer, { backgroundColor: theme.background }]}>
+    <View style={[styles.rootContainer, { backgroundColor: colors.background }]}>
       <Stack
         screenOptions={{
           headerShown: false,
-          animation: "fade_from_bottom",
+          // Native push/pop transitions with swipe-back; the themed
+          // contentStyle stops a white flash between screens in dark themes.
+          animation: Platform.OS === "ios" ? "default" : "slide_from_right",
+          animationDuration: 260,
+          gestureEnabled: true,
+          fullScreenGestureEnabled: true,
+          contentStyle: { backgroundColor: colors.background },
+          freezeOnBlur: true,
         }}
-      />
+      >
+        {/* Entry / auth / tab roots fade instead of sliding. */}
+        <Stack.Screen name="index" options={{ animation: "fade" }} />
+        <Stack.Screen name="(auth)" options={{ animation: "fade", gestureEnabled: false }} />
+        <Stack.Screen name="(tabs)" options={{ animation: "fade", gestureEnabled: false }} />
+        {/* Calls open like a modal sheet. */}
+        <Stack.Screen name="call/audio-call" options={{ animation: "slide_from_bottom", gestureEnabled: false }} />
+        <Stack.Screen
+          name="(routers)/family/group-call"
+          options={{ animation: "slide_from_bottom", gestureEnabled: false }}
+        />
+      </Stack>
       <StatusBar
-        style={isDark ? "light" : "dark"}
-        backgroundColor={theme.background}
+        style={colors.statusBarStyle}
+        backgroundColor={colors.background}
         translucent={true}
       />
       <CallBanner />
@@ -351,29 +429,29 @@ function RootLayoutNav() {
           }
         }}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.bottomModalContainer}>
-            <View style={styles.modalIndicator} />
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.bottomModalContainer, { backgroundColor: colors.modalBackground }]}>
+            <View style={[styles.modalIndicator, { backgroundColor: colors.border }]} />
 
             <Ionicons
               name="rocket-outline"
               size={48}
-              color="#000"
+              color={colors.text}
               style={{ marginBottom: 16, marginTop: 12 }}
             />
             <View style={styles.modalTitleRow}>
-              <Text style={styles.modalTitle}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>
                 {appUpdateInfo?.title || "New Version Available!"}
               </Text>
             </View>
 
-            <Text style={styles.modalDescription}>
+            <Text style={[styles.modalDescription, { color: colors.textMuted }]}>
               {appUpdateInfo?.description ||
                 "A newer, improved version of Kokohor is available. Please update your app to continue."}
             </Text>
 
             <TouchableOpacity
-              style={styles.updateButton}
+              style={[styles.updateButton, { backgroundColor: colors.primary }]}
               onPress={() => {
                 if (appUpdateInfo?.updateUrl) {
                   Linking.openURL(appUpdateInfo.updateUrl);
@@ -383,10 +461,12 @@ function RootLayoutNav() {
               <Ionicons
                 name="cloud-download-outline"
                 size={20}
-                color="#0F172A"
+                color={colors.primaryText}
                 style={{ marginRight: 8 }}
               />
-              <Text style={styles.updateButtonText}>Update Now</Text>
+              <Text style={[styles.updateButtonText, { color: colors.primaryText }]}>
+                Update Now
+              </Text>
             </TouchableOpacity>
 
             {!appUpdateInfo?.forceUpdate && (
@@ -394,7 +474,9 @@ function RootLayoutNav() {
                 style={styles.laterButton}
                 onPress={() => setShowUpdateModal(false)}
               >
-                <Text style={styles.laterButtonText}>Later</Text>
+                <Text style={[styles.laterButtonText, { color: colors.textMuted }]}>
+                  Later
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -407,31 +489,38 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
     <Provider store={store}>
-      <SafeAreaProvider>
-        <SocketProvider>
-          <CallProvider>
-            <SpinnerProvider>
-              <RootLayoutNav />
-            </SpinnerProvider>
-          </CallProvider>
-        </SocketProvider>
-      </SafeAreaProvider>
+      <ThemeProvider>
+        <SafeAreaProvider>
+          <SocketProvider>
+            <CallProvider>
+              <GroupCallProvider>
+                <SpinnerProvider>
+                  <InAppBannerProvider>
+                    <VoicePlayerProvider>
+                      <RootLayoutNav />
+                    </VoicePlayerProvider>
+                  </InAppBannerProvider>
+                </SpinnerProvider>
+              </GroupCallProvider>
+            </CallProvider>
+          </SocketProvider>
+        </SafeAreaProvider>
+      </ThemeProvider>
     </Provider>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  return {
   rootContainer: {
     flex: 1,
     position: "relative",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
     justifyContent: "flex-end",
   },
   bottomModalContainer: {
-    backgroundColor: "#FFFFFF",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -448,7 +537,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E2E8F0",
     marginBottom: 20,
   },
   modalTitleRow: {
@@ -460,20 +548,17 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontFamily: "DMSansBold",
     fontSize: 20,
-    color: "#0F172A",
     textAlign: "center",
   },
   modalDescription: {
     fontFamily: "DMSansRegular",
     fontSize: 15,
-    color: "#475569",
     textAlign: "center",
     lineHeight: 22,
     marginBottom: 24,
   },
   updateButton: {
     width: "100%",
-    backgroundColor: "#FFC107",
     paddingVertical: 16,
     borderRadius: 12,
     flexDirection: "row",
@@ -485,7 +570,6 @@ const styles = StyleSheet.create({
   updateButtonText: {
     fontFamily: "DMSansBold",
     fontSize: 16,
-    color: "#0F172A",
   },
   laterButton: {
     width: "100%",
@@ -495,6 +579,6 @@ const styles = StyleSheet.create({
   laterButtonText: {
     fontFamily: "DMSansMedium",
     fontSize: 15,
-    color: "#64748B",
   },
+};
 });

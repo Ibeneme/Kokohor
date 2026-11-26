@@ -6,10 +6,7 @@ import {
   StyleSheet,
   RefreshControl,
   Modal,
-  ViewStyle,
-  TextStyle,
   ScrollView,
-  Animated,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -28,38 +25,49 @@ import {
 import { AppText } from "@/src/ui/AppText";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
-import { fetchTasksByFamily, deleteTask } from "@/src/redux/slices/taskSlice";
+import {
+  fetchFamilyFeed,
+  deleteContent,
+  FeedContent,
+} from "@/src/redux/slices/feedSlice";
+import { useFeedSocket } from "@/src/hooks/useFeedSocket";
+import { getFamilyById } from "@/src/redux/slices/familySlice";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 
+import { makeThemedStyles } from "@/src/theme/themed";
 type TaskStatus = "all" | "pending" | "in-progress" | "completed";
 
 // ──────────────────────────────────────────────────────────────
 //             SUB-COMPONENT: EXPANDABLE DETAILS (Read More)
 // ──────────────────────────────────────────────────────────────
 const ExpandableDetails = ({ text }: { text: string }) => {
+  const styles = useStyles();
+
+  const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
   const TEXT_LIMIT = 150;
 
   if (!text) return null;
   if (text.length <= TEXT_LIMIT) {
-    return <AppText style={styles.detailsText}>{text}</AppText>;
+    return <AppText style={[styles.detailsText, { color: colors.textMuted }]}>{text}</AppText>;
   }
 
   return (
     <View style={styles.detailsContainer}>
-      <AppText style={styles.detailsText}>
+      <AppText style={[styles.detailsText, { color: colors.textMuted }]}>
         {expanded ? text : `${text.substring(0, TEXT_LIMIT)}...`}
       </AppText>
       <TouchableOpacity
         onPress={() => setExpanded(!expanded)}
         style={styles.readMoreBtn}
       >
-        <AppText style={styles.readMoreText}>
+        <AppText style={[styles.readMoreText, { color: colors.accent }]}>
           {expanded ? "Show Less" : "Read More"}
         </AppText>
         {expanded ? (
-          <ChevronUp size={14} color="#3B82F6" />
+          <ChevronUp size={14} color={colors.accent} />
         ) : (
-          <ChevronDown size={14} color="#3B82F6" />
+          <ChevronDown size={14} color={colors.accent} />
         )}
       </TouchableOpacity>
     </View>
@@ -70,8 +78,11 @@ const ExpandableDetails = ({ text }: { text: string }) => {
 //                     MAIN COMPONENT
 // ──────────────────────────────────────────────────────────────
 const FamilyTasksPage = () => {
+  const styles = useStyles();
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
+  const { colors } = useTheme();
   const { familyId, familyName } = useLocalSearchParams<{
     familyId: string;
     familyName: string;
@@ -79,28 +90,58 @@ const FamilyTasksPage = () => {
 
   // Requirements Check: Accessing current user for permission logic
   const { user: currentUser } = useSelector((state: RootState) => state.user);
-  const { tasks = [], loading } = useSelector(
-    (state: RootState) => state.tasks
+  const { loading, byId, familyIds } = useSelector(
+    (state: RootState) => state.feed
   );
 
   const [activeFilter, setActiveFilter] = useState<TaskStatus>("all");
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [memberMap, setMemberMap] = useState<Record<string, string>>({});
 
-  console.warn(tasks, "taskstasks");
+  useFeedSocket({ familyIds: familyId ? [familyId as string] : [] });
 
   useEffect(() => {
-    if (familyId) dispatch(fetchTasksByFamily(familyId));
+    if (familyId) dispatch(fetchFamilyFeed({ familyId, type: "task" }));
   }, [familyId]);
+
+  useEffect(() => {
+    const loadMembers = async () => {
+      if (!familyId) return;
+      try {
+        const response: any = await dispatch(getFamilyById(familyId)).unwrap();
+        const members = response?.family?.members || [];
+        const map: Record<string, string> = {};
+        members.forEach((m: any) => {
+          map[m._id] = `${m.firstName} ${m.lastName}`;
+        });
+        setMemberMap(map);
+      } catch (err) {
+        console.error("Failed to fetch members:", err);
+      }
+    };
+    loadMembers();
+  }, [familyId]);
+
+  const tasks = useMemo(() => {
+    const ids = (familyId && familyIds[familyId as string]) || [];
+    return ids
+      .map((id) => byId[id])
+      .filter((c): c is FeedContent => !!c && c.type === "task")
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+  }, [byId, familyIds, familyId]);
 
   const filteredTasks = useMemo(() => {
     if (activeFilter === "all") return tasks;
-    return tasks.filter((task: any) => task.status === activeFilter);
+    return tasks.filter((task) => task.meta?.status === activeFilter);
   }, [tasks, activeFilter]);
 
   const onConfirmDelete = async () => {
     if (selectedTaskId) {
-      await dispatch(deleteTask(selectedTaskId));
+      await dispatch(deleteContent(selectedTaskId));
       setDeleteModalVisible(false);
       setSelectedTaskId(null);
     }
@@ -109,88 +150,90 @@ const FamilyTasksPage = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "completed":
-        return "#10B981";
+        return colors.success;
       case "in-progress":
-        return "#3B82F6";
+        return colors.accent;
       default:
-        return "#F59E0B";
+        return colors.warning;
     }
   };
 
-  const renderTask = ({ item }: { item: any }) => {
-    console.warn(item.createdBy?._id, currentUser?._id, "itemitemitem");
+  const renderTask = ({ item }: { item: FeedContent }) => {
+    const author = typeof item.author === "object" ? item.author : null;
+    const status = item.meta?.status || "pending";
+    const assignedToId = item.meta?.assignedTo;
     // Requirements (III): Only the creator can edit or delete
-    const isCreator = item.createdBy?._id === currentUser?._id;
+    const isCreator = author?._id === currentUser?._id;
 
     return (
-      <View style={styles.taskCard}>
+      <View style={[styles.taskCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         {/* Card Header: Status and Posted Date */}
         <View style={styles.cardHeader}>
           <View
             style={[
               styles.statusBadge,
-              { backgroundColor: getStatusColor(item.status) + "15" },
+              { backgroundColor: getStatusColor(status) + "15" },
             ]}
           >
             <AppText
               style={[
                 styles.statusText,
-                { color: getStatusColor(item.status) },
+                { color: getStatusColor(status) },
               ]}
             >
-              {item.status.toUpperCase()}
+              {status.toUpperCase()}
             </AppText>
           </View>
           <View style={styles.headerDateRow}>
-            <Calendar size={12} color="#6B7280" />
-            <AppText style={styles.dateText}>
+            <Calendar size={12} color={colors.textMuted} />
+            <AppText style={[styles.dateText, { color: colors.textMuted }]}>
               Posted: {new Date(item.createdAt).toLocaleDateString()}
             </AppText>
           </View>
         </View>
 
         {/* Task Title */}
-        <AppText type="bold" style={styles.taskTitle}>
+        <AppText type="bold" style={[styles.taskTitle, { color: colors.text }]}>
           {item.title}
         </AppText>
 
         {/* Requirements (IV): Assigned To Section */}
-        <View style={styles.assignedToBox}>
-          <User size={14} color="#4B5563" />
-          <AppText style={styles.assignedLabel}>
+        <View style={[styles.assignedToBox, { backgroundColor: colors.inputBackground }]}>
+          <User size={14} color={colors.textMuted} />
+          <AppText style={[styles.assignedLabel, { color: colors.textMuted }]}>
             Assigned to:{" "}
-            <AppText type="bold" style={{ color: "#111827" }}>
-              {item.assignedTo
-                ? `${item.assignedTo.firstName} ${item.assignedTo.lastName}`
-                : "Everyone"}
+            <AppText type="bold" style={{ color: colors.text }}>
+              {assignedToId ? memberMap[assignedToId] || "Member" : "Everyone"}
             </AppText>
           </AppText>
         </View>
 
         {/* Requirements (I): Posted By Section */}
         <View style={styles.createdByRow}>
-          <AppText style={styles.creatorLabel}>
+          <AppText style={[styles.creatorLabel, { color: colors.textMuted }]}>
             Created by:{" "}
-            <AppText type="bold" style={{ color: "#4B5563" }}>
-              {item.createdBy?.firstName} {item.createdBy?.lastName}
+            <AppText type="bold" style={{ color: colors.textMuted }}>
+              {author?.firstName} {author?.lastName}
             </AppText>
           </AppText>
         </View>
 
         {/* Requirements (III): Details with Read More */}
-        <ExpandableDetails text={item.details} />
+        <ExpandableDetails text={item.body || ""} />
 
         {/* Deadline Footer */}
-        <View style={styles.deadlineRow}>
-          <Clock size={12} color="#EF4444" />
-          <AppText style={styles.deadlineText}>
-            Due: {new Date(item.deadline).toLocaleDateString()}
-          </AppText>
-        </View>
+        {item.meta?.deadline && (
+          <View style={styles.deadlineRow}>
+            <Clock size={12} color={colors.danger} />
+            <AppText style={[styles.deadlineText, { color: colors.danger }]}>
+              Due: {new Date(item.meta.deadline).toLocaleDateString()}
+            </AppText>
+          </View>
+        )}
 
         {/* Requirements (III): Action Guard */}
         {isCreator && (
-          <View style={styles.actions}>
+          <View style={[styles.actions, { borderColor: colors.divider }]}>
             <TouchableOpacity
               style={styles.actionBtn}
               onPress={() =>
@@ -199,15 +242,15 @@ const FamilyTasksPage = () => {
                   params: {
                     taskId: item._id,
                     title: item.title,
-                    details: item.details,
-                    deadline: item.deadline,
-                    status: item.status,
+                    details: item.body,
+                    deadline: item.meta?.deadline,
+                    status,
                   },
                 })
               }
             >
-              <Edit size={16} color="#111827" />
-              <AppText style={styles.actionLabel}>Edit</AppText>
+              <Edit size={16} color={colors.text} />
+              <AppText style={[styles.actionLabel, { color: colors.text }]}>Edit</AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -217,8 +260,8 @@ const FamilyTasksPage = () => {
                 setDeleteModalVisible(true);
               }}
             >
-              <Trash2 size={16} color="#EF4444" />
-              <AppText style={[styles.actionLabel, { color: "#EF4444" }]}>
+              <Trash2 size={16} color={colors.danger} />
+              <AppText style={[styles.actionLabel, { color: colors.danger }]}>
                 Delete
               </AppText>
             </TouchableOpacity>
@@ -229,48 +272,54 @@ const FamilyTasksPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backBtnCircle}
+          style={[styles.backBtnCircle, { backgroundColor: colors.inputBackground }]}
         >
-          <ArrowLeft color="#111827" size={24} />
+          <ArrowLeft color={colors.text} size={24} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" style={[styles.headerTitle, { color: colors.text }]}>
           {familyName || "Family"} Tasks
         </AppText>
         <View style={{ width: 40 }} />
       </View>
 
       {/* Filter Toggles */}
-      <View style={styles.filterWrapper}>
+      <View style={[styles.filterWrapper, { backgroundColor: colors.surface }]}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterScroll}
         >
           {(["all", "pending", "in-progress", "completed"] as TaskStatus[]).map(
-            (status) => (
-              <TouchableOpacity
-                key={status}
-                onPress={() => setActiveFilter(status)}
-                style={[
-                  styles.filterChip,
-                  activeFilter === status && styles.filterChipActive,
-                ]}
-              >
-                <AppText
+            (status) => {
+              const active = activeFilter === status;
+              return (
+                <TouchableOpacity
+                  key={status}
+                  onPress={() => setActiveFilter(status)}
                   style={[
-                    styles.filterText,
-                    activeFilter === status && styles.filterTextActive,
+                    styles.filterChip,
+                    {
+                      backgroundColor: active ? colors.text : colors.inputBackground,
+                      borderColor: active ? colors.text : colors.border,
+                    },
                   ]}
                 >
-                  {status.charAt(0).toUpperCase() +
-                    status.slice(1).replace("-", " ")}
-                </AppText>
-              </TouchableOpacity>
-            )
+                  <AppText
+                    style={[
+                      styles.filterText,
+                      { color: active ? colors.background : colors.textMuted },
+                    ]}
+                  >
+                    {status.charAt(0).toUpperCase() +
+                      status.slice(1).replace("-", " ")}
+                  </AppText>
+                </TouchableOpacity>
+              );
+            }
           )}
         </ScrollView>
       </View>
@@ -283,13 +332,15 @@ const FamilyTasksPage = () => {
         refreshControl={
           <RefreshControl
             refreshing={loading}
-            onRefresh={() => dispatch(fetchTasksByFamily(familyId))}
-            tintColor="#111827"
+            onRefresh={() =>
+              familyId && dispatch(fetchFamilyFeed({ familyId, type: "task" }))
+            }
+            tintColor={colors.text}
           />
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <AppText style={styles.emptyText}>
+            <AppText style={[styles.emptyText, { color: colors.textMuted }]}>
               No tasks found in this category.
             </AppText>
           </View>
@@ -297,7 +348,7 @@ const FamilyTasksPage = () => {
       />
 
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { backgroundColor: colors.primary }]}
         activeOpacity={0.8}
         onPress={() =>
           router.push({
@@ -306,41 +357,41 @@ const FamilyTasksPage = () => {
           })
         }
       >
-        <Plus color="#FFF" size={30} />
+        <Plus color={colors.primaryText} size={30} />
       </TouchableOpacity>
 
       {/* Delete Confirmation Modal */}
       <Modal visible={deleteModalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.confirmBox}>
-            <View style={styles.alertIconBg}>
-              <AlertTriangle color="#EF4444" size={32} />
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.confirmBox, { backgroundColor: colors.modalBackground }]}>
+            <View style={[styles.alertIconBg, { backgroundColor: colors.danger + "15" }]}>
+              <AlertTriangle color={colors.danger} size={32} />
             </View>
-            <AppText type="bold" style={styles.modalTitle}>
+            <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
               Delete this task?
             </AppText>
-            <AppText style={styles.modalSub}>
+            <AppText style={[styles.modalSub, { color: colors.textMuted }]}>
               Only the person who posted this task can delete it. This action
               cannot be undone.
             </AppText>
 
             <View style={styles.modalRow}>
               <TouchableOpacity
-                style={styles.cancelBtn}
+                style={[styles.cancelBtn, { backgroundColor: colors.inputBackground }]}
                 onPress={() => {
                   setDeleteModalVisible(false);
                   setSelectedTaskId(null);
                 }}
               >
-                <AppText type="bold" style={{ color: "#4B5563" }}>
+                <AppText type="bold" style={{ color: colors.textMuted }}>
                   Cancel
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.deleteBtn}
+                style={[styles.deleteBtn, { backgroundColor: colors.danger }]}
                 onPress={onConfirmDelete}
               >
-                <AppText type="bold" style={{ color: "#FFF" }}>
+                <AppText type="bold" style={{ color: "#FFFFFF" }}>
                   Yes, Delete
                 </AppText>
               </TouchableOpacity>
@@ -355,45 +406,37 @@ const FamilyTasksPage = () => {
 // ──────────────────────────────────────────────────────────────
 //                            STYLES
 // ──────────────────────────────────────────────────────────────
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F9FAFB" },
+const useStyles = makeThemedStyles((c) => {
+  return {
+  container: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     padding: 16,
-    backgroundColor: "#FFF",
     borderBottomWidth: 1,
-    borderColor: "#F3F4F6",
   },
   backBtnCircle: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F3F4F6",
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { fontSize: 18, color: "#111827" },
-  filterWrapper: { backgroundColor: "#FFF", paddingVertical: 12 },
+  headerTitle: { fontSize: 18 },
+  filterWrapper: { paddingVertical: 12 },
   filterScroll: { paddingHorizontal: 16, gap: 8 },
   filterChip: {
     paddingHorizontal: 18,
     paddingVertical: 8,
     borderRadius: 25,
-    backgroundColor: "#F3F4F6",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
   },
-  filterChipActive: { backgroundColor: "#111827", borderColor: "#111827" },
-  filterText: { fontSize: 13, color: "#4B5563", fontWeight: "600" },
-  filterTextActive: { color: "#FFF" },
+  filterText: { fontSize: 13, fontWeight: "600" },
   taskCard: {
     padding: 18,
     borderRadius: 20,
-    backgroundColor: "#FFF",
     borderWidth: 1,
-    borderColor: "#F3F4F6",
     marginBottom: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -410,41 +453,39 @@ const styles = StyleSheet.create({
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
   statusText: { fontSize: 10, fontWeight: "800" },
   headerDateRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dateText: { fontSize: 11, color: "#6B7280" },
-  taskTitle: { fontSize: 18, color: "#111827", marginBottom: 10 },
+  dateText: { fontSize: 11 },
+  taskTitle: { fontSize: 18, marginBottom: 10 },
   assignedToBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F3F4F6",
     padding: 10,
     borderRadius: 10,
     gap: 8,
     marginBottom: 8,
   },
-  assignedLabel: { fontSize: 13, color: "#4B5563" },
+  assignedLabel: { fontSize: 13 },
   createdByRow: { marginBottom: 12 },
-  creatorLabel: { fontSize: 12, color: "#9CA3AF" },
+  creatorLabel: { fontSize: 12 },
   detailsContainer: { marginBottom: 12 },
-  detailsText: { color: "#4B5563", fontSize: 14, lineHeight: 22 },
+  detailsText: { fontSize: 14, lineHeight: 22 },
   readMoreBtn: {
     flexDirection: "row",
     alignItems: "center",
     marginTop: 5,
     gap: 2,
   },
-  readMoreText: { color: "#3B82F6", fontWeight: "700", fontSize: 13 },
+  readMoreText: { fontWeight: "700", fontSize: 13 },
   deadlineRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     marginTop: 4,
   },
-  deadlineText: { fontSize: 12, color: "#EF4444", fontWeight: "700" },
+  deadlineText: { fontSize: 12, fontWeight: "700" },
   actions: {
     flexDirection: "row",
     gap: 25,
     borderTopWidth: 1,
-    borderColor: "#F3F4F6",
     paddingTop: 15,
     marginTop: 15,
   },
@@ -454,7 +495,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 96,
     right: 25,
-    backgroundColor: "#111827",
     width: 64,
     height: 64,
     borderRadius: 32,
@@ -466,29 +506,25 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
   },
   emptyContainer: { alignItems: "center", marginTop: 60 },
-  emptyText: { color: "#9CA3AF", fontSize: 15 },
+  emptyText: { fontSize: 15 },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.7)",
     justifyContent: "center",
     padding: 24,
   },
   confirmBox: {
-    backgroundColor: "#FFF",
     borderRadius: 28,
     padding: 24,
     alignItems: "center",
   },
   alertIconBg: {
-    backgroundColor: "#FEF2F2",
     padding: 20,
     borderRadius: 50,
     marginBottom: 16,
   },
-  modalTitle: { fontSize: 22, color: "#111827", marginBottom: 8 },
+  modalTitle: { fontSize: 22, marginBottom: 8 },
   modalSub: {
     textAlign: "center",
-    color: "#6B7280",
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 24,
@@ -498,16 +534,15 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: "#F3F4F6",
     alignItems: "center",
   },
   deleteBtn: {
     flex: 1,
     padding: 16,
     borderRadius: 16,
-    backgroundColor: "#EF4444",
     alignItems: "center",
   },
+};
 });
 
 export default FamilyTasksPage;

@@ -4,13 +4,13 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  TextInput,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   Animated,
   Keyboard,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
@@ -27,15 +27,25 @@ import {
   setLimitReached,
 } from "@/src/redux/slices/aiSlice";
 
-const COLORS = {
-  primary: "#FACC15",
-  black: "#111827",
-  background: "#F8F9FB",
-  surface: "#FFFFFF",
-  muted: "#9CA3AF",
-};
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/contexts/ThemeProvider";
+const buildPalette = (c: ThemeColors) => ({
+  COLORS: {
+    primary: c.primary,
+    black: c.text,
+    background: c.background,
+    surface: c.card,
+    muted: c.placeholder,
+  },
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const SanctuaryAI = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { familyId, familyData } = useLocalSearchParams();
@@ -160,7 +170,7 @@ const SanctuaryAI = () => {
 
       {/* CREDITS */}
       <View style={styles.credits}>
-        <Zap size={14} color="#854D0E" />
+        <Zap size={14} color={tc.primaryDark} />
         <AppText style={{ fontSize: 13 }}>
           {remaining} / {limit} chats left today
         </AppText>
@@ -181,7 +191,7 @@ const SanctuaryAI = () => {
               <View style={styles.empty}>
                 <Sparkles size={30} />
                 <AppText type="bold">Ask anything</AppText>
-                <AppText style={{ color: "#6B7280" }}>
+                <AppText style={{ color: tc.textMuted }}>
                   I know everything about {familyName}
                 </AppText>
               </View>
@@ -209,7 +219,7 @@ const SanctuaryAI = () => {
                   >
                     <AppText
                       style={{
-                        color: isUser ? "#fff" : "#111827",
+                        color: isUser ? tc.chatBubbleMineText : tc.text,
                       }}
                     >
                       {msg.content}
@@ -271,8 +281,10 @@ const SanctuaryAI = () => {
 
 export default SanctuaryAI;
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8F9FB" },
+const useStyles = makeThemedStyles((c) => {
+  const { COLORS } = buildPalette(c);
+  return {
+  container: { flex: 1, backgroundColor: c.background },
 
   header: {
     flexDirection: "row",
@@ -318,7 +330,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 8,
-    backgroundColor: "#FEF9C3",
+    backgroundColor: c.primarySoft,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 6,
@@ -327,23 +339,23 @@ const styles = StyleSheet.create({
   bubble: {
     padding: 12,
     borderRadius: 16,
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
   },
 
   userBubble: {
-    backgroundColor: "#111827",
+    backgroundColor: c.chatBubbleMine,
   },
 
   aiBubble: {
     borderWidth: 1,
-    borderColor: "#eee",
+    borderColor: c.border,
   },
 
   limit: {
     margin: 12,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: "#FEF3C7",
+    backgroundColor: c.primarySoft,
     alignItems: "center",
   },
 
@@ -351,12 +363,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 10,
-    backgroundColor: "#fff",
+    backgroundColor: c.card,
   },
 
   input: {
     flex: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: c.surfaceAlt,
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -365,8 +377,9 @@ const styles = StyleSheet.create({
 
   send: {
     marginLeft: 10,
-    backgroundColor: "#FACC15",
+    backgroundColor: c.primary,
     padding: 12,
     borderRadius: 14,
   },
+};
 });

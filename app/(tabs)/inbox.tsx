@@ -6,10 +6,10 @@ import {
   StyleSheet,
   Image,
   RefreshControl,
-  TextInput,
   Animated,
   Modal,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { useSelector } from "react-redux";
 import { RootState } from "@/src/redux/store";
 import { useSocket } from "@/src/contexts/SocketProvider";
@@ -26,8 +26,14 @@ import {
   PhoneIncoming,
   PhoneOutgoing,
   AlertTriangle,
+  Users,
 } from "lucide-react-native";
+import { useGroupCall } from "@/src/contexts/GroupCallProvider";
+import { cleanSystemText } from "@/src/utils/chatText";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 export interface Conversation {
   _id: string; // This is the roomUuid
   lastMessage: string;
@@ -57,26 +63,36 @@ export interface CallLogItem {
   receiverName: string;
   receiverProfilePicture: string;
   isCaller: string;
+  /** Group call log (sockets/kokohor/groupCallSocket.js -> GroupCallLog). */
+  isGroup?: boolean;
+  familyIds?: string[];
+  familyName?: string;
+  participantsCount?: number;
+  callType?: "audio" | "video";
 }
 
 type TabType = "messages" | "calls";
 
-const COLORS = {
-  primary: "#EAB308",
-  primaryMuted: "#FEF9C3",
-  black: "#0F172A",
-  background: "#FAFAFA",
-  surface: "#FFFFFF",
-  border: "#F3F4F6",
-  textGrey: "#64748B",
-  muted: "#94A3B8",
-  danger: "#EF4444",
-  dangerBg: "#FEF2F2",
-  success: "#10B981",
-  successBg: "#F0FDF4",
-  blueBg: "#EFF6FF",
-  blueIcon: "#3B82F6",
-};
+const buildPalette = (c: ThemeColors) => ({
+  COLORS: {
+    primary: c.primary,
+    primaryMuted: c.primarySoft,
+    black: c.text,
+    background: c.background,
+    surface: c.card,
+    border: c.border,
+    textGrey: c.textMuted,
+    muted: c.placeholder,
+    danger: c.danger,
+    dangerBg: c.dangerSoft,
+    success: c.success,
+    successBg: c.successSoft,
+    blueBg: c.accentSoft,
+    blueIcon: c.accent,
+  },
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const formatCallDuration = (totalSeconds: number) => {
   if (!totalSeconds) return "";
@@ -108,6 +124,9 @@ const resolveCallStatus = (
 
 // Shimmer Loader Component
 const ShimmerLoader = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const animatedValue = useRef(new Animated.Value(0.3)).current;
 
   useEffect(() => {
@@ -129,13 +148,13 @@ const ShimmerLoader = () => {
 
   const SkeletonCard = () => (
     <Animated.View style={[styles.convCard, { opacity: animatedValue }]}>
-      <View style={[styles.avatarImg, { backgroundColor: "#E2E8F0" }]} />
+      <View style={[styles.avatarImg, { backgroundColor: tc.surfaceAlt }]} />
       <View style={styles.convContent}>
         <View
           style={{
             height: 16,
             width: "60%",
-            backgroundColor: "#E2E8F0",
+            backgroundColor: tc.surfaceAlt,
             borderRadius: 8,
             marginBottom: 10,
           }}
@@ -144,7 +163,7 @@ const ShimmerLoader = () => {
           style={{
             height: 14,
             width: "90%",
-            backgroundColor: "#F1F5F9",
+            backgroundColor: tc.surfaceAlt,
             borderRadius: 8,
           }}
         />
@@ -162,9 +181,14 @@ const ShimmerLoader = () => {
 };
 
 const InboxScreen = () => {
+  const { COLORS } = usePalette();
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const { socket } = useSocket();
   const { user } = useSelector((state: RootState) => state.user);
+  const { startGroupCall } = useGroupCall();
 
   const [activeTab, setActiveTab] = useState<TabType>("messages");
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -221,6 +245,32 @@ const InboxScreen = () => {
 
     socket.on("calls_list", (data: any[]) => {
       const mappedLogs: CallLogItem[] = data.map((item) => {
+        if (item?.isGroup) {
+          // Server already resolved the status for this viewer.
+          return {
+            _id: item._id,
+            roomUuid: item.roomUuid || item.roomId,
+            messageUuid: item.uuid,
+            timestamp: item.timestamp,
+            duration: item.duration || 0,
+            isOutgoing: item.isCaller === "true",
+            callStatus: item.callStatus === "missed" ? "missed" : "ended",
+            otherPersonId: item.receiverId || "",
+            otherPersonName: item.familyName || "Family",
+            otherPersonProfilePicture: null,
+            roomId: item.roomId,
+            callerId: item.senderId,
+            receiverId: item.receiverId || "",
+            receiverName: item.familyName || "Family",
+            receiverProfilePicture: "",
+            isCaller: item.isCaller,
+            isGroup: true,
+            familyIds: item.familyIds || [],
+            familyName: item.familyName,
+            participantsCount: item.participantsCount || 0,
+            callType: item.callType,
+          } as CallLogItem;
+        }
         const isOutgoingCall = item?.senderId === user._id;
         const duration = item?.duration || 0;
 
@@ -351,14 +401,21 @@ const InboxScreen = () => {
       });
     };
 
+    // A group call just ended (or was missed) — refresh the call list.
+    const handleGroupCallLogged = () => {
+      socket.emit("get_calls", { userId: user._id });
+    };
+
     socket.on(`latest_msg_${user._id}`, handleLatestMsg);
     socket.on("receive_message", handleCallMessage);
+    socket.on("kokohor:group-call:logged", handleGroupCallLogged);
 
     return () => {
       socket.off("conversations_list");
       socket.off("calls_list");
       socket.off(`latest_msg_${user._id}`, handleLatestMsg);
       socket.off("receive_message", handleCallMessage);
+      socket.off("kokohor:group-call:logged", handleGroupCallLogged);
     };
   }, [socket, user?._id]);
 
@@ -430,6 +487,10 @@ const InboxScreen = () => {
 
   // Intercept the dial press with the beta warning modal
   const handleDialPress = (item: CallLogItem) => {
+    if (item.isGroup) {
+      if (item.familyIds?.length) startGroupCall({ familyIds: item.familyIds });
+      return;
+    }
     setPendingCallItem(item);
     setShowBetaModal(true);
   };
@@ -457,6 +518,16 @@ const InboxScreen = () => {
   };
 
   const handleMessagePress = (item: CallLogItem) => {
+    if (item.isGroup) {
+      const familyId = item.familyIds?.[0];
+      if (familyId) {
+        router.push({
+          pathname: "/family/chat",
+          params: { familyId, familyName: item.familyName || "" },
+        });
+      }
+      return;
+    }
     openChat(
       item.roomUuid,
       item.otherPersonId,
@@ -510,7 +581,7 @@ const InboxScreen = () => {
               numberOfLines={1}
               style={[styles.msgSnippet, isUnread && styles.msgSnippetUnread]}
             >
-              {item.lastMessage}
+              {cleanSystemText(item.lastMessage)}
             </AppText>
             {isUnread && (
               <View style={styles.unreadBadge}>
@@ -540,8 +611,13 @@ const InboxScreen = () => {
       : PhoneIncoming;
 
     const callColor = isMissed || isRejected ? COLORS.danger : COLORS.textGrey;
-    const callTimeDetail =
-      item.duration > 0 ? formatCallDuration(item.duration) : time;
+    const callTimeDetail = item.isGroup
+      ? `${isMissed ? "Missed group call" : `Group call · ${item.participantsCount || 0} joined`} · ${
+          item.duration > 0 ? formatCallDuration(item.duration) : time
+        }`
+      : item.duration > 0
+      ? formatCallDuration(item.duration)
+      : time;
 
     return (
       <TouchableOpacity
@@ -550,7 +626,11 @@ const InboxScreen = () => {
         onPress={() => handleMessagePress(item)}
       >
         <View style={styles.avatarContainer}>
-          {item.otherPersonProfilePicture ? (
+          {item.isGroup ? (
+            <View style={styles.avatarPlaceholder}>
+              <Users size={22} color={COLORS.muted} />
+            </View>
+          ) : item.otherPersonProfilePicture ? (
             <Image
               source={{ uri: item.otherPersonProfilePicture }}
               style={styles.avatarImg}
@@ -761,7 +841,7 @@ const InboxScreen = () => {
           <View style={styles.bottomModalContainer}>
             <View style={styles.modalIndicator} />
             <View style={styles.warningIconCircle}>
-              <AlertTriangle size={48} color="#D97706" />
+              <AlertTriangle size={48} color={tc.warning} />
             </View>
             <View style={styles.modalHeaderRow}>
               <AppText type="bold" style={styles.modalTitle}>
@@ -813,7 +893,9 @@ const InboxScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { COLORS } = buildPalette(c);
+  return {
   mainContainer: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -1103,7 +1185,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   bottomModalContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.modalBackground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -1120,7 +1202,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: c.surfaceAlt,
     marginBottom: 20,
   },
   modalHeaderRow: {
@@ -1132,7 +1214,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 12,
-    backgroundColor: "#FEF9C3",
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
@@ -1172,6 +1254,7 @@ const styles = StyleSheet.create({
     color: COLORS.textGrey,
     marginBottom: 36,
   },
+};
 });
 
 export default InboxScreen;

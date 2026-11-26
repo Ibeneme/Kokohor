@@ -7,12 +7,19 @@ import * as TaskManager from "expo-task-manager";
 import * as Notifications from "expo-notifications";
 import io from "socket.io-client";
 import { BASE_SOCKET } from "@/src/redux/services/config";
+import { getAuthToken } from "@/src/redux/services/secureStore";
 import {
     IncomingCallPayload,
     showIncomingCallNotification,
     cancelCallNotification,
     isStaleCall,
 } from "@/src/services/callNotifications";
+
+import { registerCallForegroundService } from "@/src/services/callForegroundService";
+
+// notifee requires the foreground-service runner to be registered at module
+// load, before any call starts one (src/services/callForegroundService.ts).
+registerCallForegroundService();
 
 const CALL_PUSH_TASK = "KOKOHOR_CALL_PUSH_TASK";
 
@@ -38,7 +45,15 @@ function emitEndCallOnce(data: {
     receiverId?: string;
 }) {
     try {
-        const s = io(BASE_SOCKET, { transports: ["websocket"], reconnection: false });
+        const s = io(BASE_SOCKET, {
+            transports: ["websocket"],
+            reconnection: false,
+            auth: (cb: (d: object) => void) => {
+                getAuthToken()
+                    .then((token) => cb({ token: token || "" }))
+                    .catch(() => cb({}));
+            },
+        });
         const done = () => s.disconnect();
         s.on("connect", () => {
             s.emit("kookohor-end-call", data);

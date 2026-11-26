@@ -7,7 +7,6 @@ import React, {
 } from "react";
 import {
   View,
-  TextInput,
   TouchableOpacity,
   FlatList,
   StyleSheet,
@@ -19,7 +18,9 @@ import {
   ActivityIndicator,
   Keyboard,
   Animated,
+  Alert,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { Audio } from "expo-av";
@@ -44,6 +45,8 @@ import {
   Phone,
   Video,
   AlertTriangle,
+  MoreVertical,
+  BellOff,
 } from "lucide-react-native";
 import {
   SafeAreaView,
@@ -51,7 +54,16 @@ import {
 } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSocket } from "@/src/contexts/SocketProvider";
+import { useSelector } from "react-redux";
+import { RootState } from "@/src/redux/store";
+import { isUserBlocked, activeSnooze } from "@/src/redux/slices/moderationSlice";
+import { MuteBlockSheet } from "@/src/components/MuteBlockSheet";
+import { cleanSystemText } from "@/src/utils/chatText";
+import { useVoicePlayer, useVoicePlayerSource } from "@/src/contexts/VoicePlayerProvider";
 
+import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 interface Message {
   uuid: string;
   message: string;
@@ -74,11 +86,15 @@ type ListRow =
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const EDIT_DELETE_WINDOW_MINUTES = 5;
 
-const PRIMARY_YELLOW = "#FBBF24";
-const PRIMARY_YELLOW_DARK = "#D97706";
-const BG_COLOR = "#F8FAFC";
-const GRAY = "#94A3B8";
-const READ_BLUE = "#60A5FA";
+const buildPalette = (c: ThemeColors) => ({
+  PRIMARY_YELLOW: c.primary,
+  PRIMARY_YELLOW_DARK: c.warning,
+  BG_COLOR: c.background,
+  GRAY: c.placeholder,
+  READ_BLUE: c.accent,
+});
+const usePalette = makeThemedPalette(buildPalette);
+
 
 const TYPING_DEBOUNCE_MS = 400;
 const TYPING_STOP_MS = 1800;
@@ -114,6 +130,8 @@ const formatDayLabel = (dateStr: string) => {
 
 // ── Animated typing bubble ──────────────────────────────────
 const TypingBubble = () => {
+  const styles = useStyles();
+
   const d1 = useRef(new Animated.Value(0)).current;
   const d2 = useRef(new Animated.Value(0)).current;
   const d3 = useRef(new Animated.Value(0)).current;
@@ -167,6 +185,10 @@ const TypingBubble = () => {
 };
 
 const ChatScreen = () => {
+  const { PRIMARY_YELLOW_DARK, GRAY, READ_BLUE } = usePalette();
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const { socket } = useSocket();
   const flatListRef = useRef<FlatList>(null);
@@ -197,6 +219,10 @@ const ChatScreen = () => {
   const INBOX_KEY = `last_msg_${receiverId}`;
 
   const [messages, setMessages] = useState<Message[]>([]);
+  const [muteSheetVisible, setMuteSheetVisible] = useState(false);
+  const moderation = useSelector((state: RootState) => state.moderation);
+  const iBlockedThem = isUserBlocked(moderation, receiverId);
+  const userSnoozed = !!activeSnooze(moderation, "user", receiverId);
   const [inputText, setInputText] = useState("");
   const [isOtherUserTyping, setIsOtherUserTyping] = useState(false);
   const [typingName, setTypingName] = useState("");
@@ -209,8 +235,10 @@ const ChatScreen = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [recordDuration, setRecordDuration] = useState(0);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const soundRef = useRef<Audio.Sound | null>(null);
+  const voicePlayer = useVoicePlayer();
+  // Hide the global mini-player while this DM (which has inline controls) is open.
+  useVoicePlayerSource(uuid ? `dm:${uuid}` : undefined);
+  const playingId = voicePlayer.playing && voicePlayer.track ? voicePlayer.track.id : null;
   const [isAudioBusy, setIsAudioBusy] = useState(false);
   const [imageViewerVisible, setImageViewerVisible] = useState(false);
   const [currentImageUri, setCurrentImageUri] = useState<string>("");
@@ -461,6 +489,22 @@ const ChatScreen = () => {
       );
     });
 
+    // Server refused delivery (one of us blocked the other).
+    const onMessageError = (payload: any) => {
+      if (!payload?.messageUuid) return;
+      updateAndPersist((prev) =>
+        prev.map((m) => (m.uuid === payload.messageUuid ? { ...m, status: "failed" as const } : m))
+      );
+      if (payload.error === "blocked") {
+        Alert.alert("Message not sent", payload.message || "You can't message this user.");
+      }
+    };
+    socket.on("message_error", onMessageError);
+    const onCallBlocked = (payload: any) => {
+      Alert.alert("Call not placed", payload?.message || "You can't call this user.");
+    };
+    socket.on("kookohor-call-blocked", onCallBlocked);
+
     socket.on("message_deleted", ({ uuid: msgUuid }: any) => {
       updateAndPersist((prev) => prev.filter((m) => m.uuid !== msgUuid));
     });
@@ -494,6 +538,8 @@ const ChatScreen = () => {
       socket.off("messages_marked_read");
       socket.off("message_deleted");
       socket.off("user_typing");
+      socket.off("message_error", onMessageError);
+      socket.off("kookohor-call-blocked", onCallBlocked);
     };
   }, [
     socket,
@@ -510,6 +556,10 @@ const ChatScreen = () => {
 
   // ---------- call interception ----------
   const handleInitiateCall = (type: "audio" | "video") => {
+    if (iBlockedThem) {
+      Alert.alert("Blocked", `Unblock ${receiverName || "this user"} to call them.`);
+      return;
+    }
     setPendingCallType(type);
     setShowBetaModal(true);
   };
@@ -549,6 +599,10 @@ const ChatScreen = () => {
   // ---------- send / edit ----------
   const handleSendOrEditMessage = () => {
     if (!socket) return;
+    if (iBlockedThem) {
+      Alert.alert("Blocked", `Unblock ${receiverName || "this user"} to send messages.`);
+      return;
+    }
 
     ensureSocketAndJoin();
 
@@ -611,6 +665,8 @@ const ChatScreen = () => {
     });
 
   const startRecording = async () => {
+    // Stop any voice note that's playing before the mic opens.
+    await voicePlayer.stop();
     try {
       emitStopTyping();
       const { status } = await Audio.requestPermissionsAsync();
@@ -732,37 +788,18 @@ const ChatScreen = () => {
     });
   };
 
-  const handleToggleAudioPlayback = async (
-    uri: string,
-    messageUuid: string
-  ) => {
-    if (isAudioBusy) return;
-    try {
-      setIsAudioBusy(true);
-      if (playingId === messageUuid) {
-        if (soundRef.current) {
-          await soundRef.current.unloadAsync();
-          soundRef.current = null;
-        }
-        setPlayingId(null);
-        return;
-      }
-      if (soundRef.current)
-        await soundRef.current.unloadAsync().catch(() => {});
-      const { sound } = await Audio.Sound.createAsync(
-        { uri },
-        { shouldPlay: true },
-        (s) => {
-          if (s.isLoaded && s.didJustFinish) setPlayingId(null);
-        }
-      );
-      soundRef.current = sound;
-      setPlayingId(messageUuid);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsAudioBusy(false);
-    }
+  // Voice notes play through the global player (src/contexts/VoicePlayerProvider)
+  // so they keep playing — with a top mini-player — after leaving this chat.
+  const handleToggleAudioPlayback = async (uri: string, messageUuid: string) => {
+    const msg = messages.find((m) => m.uuid === messageUuid);
+    const fromMe = msg?.senderId === senderId;
+    await voicePlayer.toggle({
+      id: messageUuid,
+      uri,
+      title: fromMe ? "You" : receiverName || "Voice note",
+      subtitle: `Voice note${receiverName ? ` · ${fromMe ? `to ${receiverName}` : "DM"}` : ""}`,
+      sourceId: `dm:${uuid}`,
+    });
   };
 
   const renderStatusIcon = (item: Message) => {
@@ -778,7 +815,7 @@ const ChatScreen = () => {
       case "read":
         return <CheckCheck size={14} color={READ_BLUE} />;
       case "failed":
-        return <Clock size={12} color="#FCA5A5" />;
+        return <Clock size={12} color={tc.danger} />;
       default:
         return <Check size={14} color="rgba(255,255,255,0.75)" />;
     }
@@ -821,11 +858,11 @@ const ChatScreen = () => {
                 size={14}
                 color={
                   item.message?.toLowerCase().includes("missed")
-                    ? "#EF4444"
+                    ? tc.danger
                     : PRIMARY_YELLOW_DARK
                 }
               />
-              <AppText style={styles.callText}>{item.message}</AppText>
+              <AppText style={styles.callText}>{cleanSystemText(item.message)}</AppText>
             </View>
             <AppText style={styles.callTime}>{time}</AppText>
           </View>
@@ -894,13 +931,13 @@ const ChatScreen = () => {
                       <Pause
                         size={20}
                         color={isMe ? "#FFF" : PRIMARY_YELLOW_DARK}
-                        fill={isMe ? "#FFF" : PRIMARY_YELLOW_DARK}
+                        fill={isMe ? tc.card : PRIMARY_YELLOW_DARK}
                       />
                     ) : (
                       <Play
                         size={20}
                         color={isMe ? "#FFF" : PRIMARY_YELLOW_DARK}
-                        fill={isMe ? "#FFF" : PRIMARY_YELLOW_DARK}
+                        fill={isMe ? tc.card : PRIMARY_YELLOW_DARK}
                       />
                     )}
                   </View>
@@ -908,7 +945,7 @@ const ChatScreen = () => {
                     <AppText
                       style={[
                         styles.voiceLabel,
-                        { color: isMe ? "#FFF" : "#1E293B" },
+                        { color: isMe ? "#FFF" : tc.text },
                       ]}
                     >
                       {item.status === "pending"
@@ -919,7 +956,7 @@ const ChatScreen = () => {
                       style={[
                         styles.voiceDuration,
                         {
-                          color: isMe ? "rgba(255,255,255,0.7)" : "#64748B",
+                          color: isMe ? "rgba(255,255,255,0.7)" : tc.textMuted,
                         },
                       ]}
                     >
@@ -945,7 +982,7 @@ const ChatScreen = () => {
               <AppText
                 style={[
                   styles.msgTime,
-                  { color: isMe ? "rgba(255,255,255,0.7)" : "#94A3B8" },
+                  { color: isMe ? "rgba(255,255,255,0.7)" : tc.placeholder },
                 ]}
               >
                 {time}
@@ -985,7 +1022,7 @@ const ChatScreen = () => {
   const statusColor = isOtherUserTyping
     ? PRIMARY_YELLOW_DARK
     : isPeerOnline
-    ? "#10B981"
+    ? tc.success
     : GRAY;
 
   return (
@@ -995,7 +1032,7 @@ const ChatScreen = () => {
           onPress={() => router.back()}
           style={styles.headerIconBtn}
         >
-          <ChevronLeft size={24} color="#1E293B" />
+          <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.headerInfo}
@@ -1020,7 +1057,7 @@ const ChatScreen = () => {
             <View
               style={[
                 styles.onlineStatus,
-                { backgroundColor: isPeerOnline ? "#10B981" : GRAY },
+                { backgroundColor: isPeerOnline ? tc.success : GRAY },
               ]}
             />
           </View>
@@ -1037,15 +1074,33 @@ const ChatScreen = () => {
           style={[styles.headerIconBtn, { marginRight: 6 }]}
           onPress={() => handleInitiateCall("video")}
         >
-          <Video size={22} color="#1E293B" />
+          <Video size={22} color={tc.text} />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.headerIconBtn}
           onPress={() => handleInitiateCall("audio")}
         >
-          <Phone size={22} color="#1E293B" />
+          <Phone size={22} color={tc.text} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.headerIconBtn, { marginLeft: 6 }]}
+          onPress={() => setMuteSheetVisible(true)}
+        >
+          {iBlockedThem || userSnoozed ? (
+            <BellOff size={20} color={iBlockedThem ? tc.danger : tc.textMuted} />
+          ) : (
+            <MoreVertical size={20} color={tc.text} />
+          )}
         </TouchableOpacity>
       </View>
+
+      <MuteBlockSheet
+        visible={muteSheetVisible}
+        onClose={() => setMuteSheetVisible(false)}
+        targetType="user"
+        targetId={receiverId}
+        targetName={receiverName}
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -1076,9 +1131,9 @@ const ChatScreen = () => {
                 onPress={handlePickImage}
               >
                 <View
-                  style={[styles.optionRound, { backgroundColor: "#EFF6FF" }]}
+                  style={[styles.optionRound, { backgroundColor: tc.accentSoft }]}
                 >
-                  <ImageIcon color="#3B82F6" size={20} />
+                  <ImageIcon color={tc.accent} size={20} />
                 </View>
                 <AppText style={styles.optionLabel}>Gallery</AppText>
               </TouchableOpacity>
@@ -1087,9 +1142,9 @@ const ChatScreen = () => {
                 onPress={startRecording}
               >
                 <View
-                  style={[styles.optionRound, { backgroundColor: "#ECFDF5" }]}
+                  style={[styles.optionRound, { backgroundColor: tc.successSoft }]}
                 >
-                  <Mic color="#10B981" size={20} />
+                  <Mic color={tc.success} size={20} />
                 </View>
                 <AppText style={styles.optionLabel}>Voice</AppText>
               </TouchableOpacity>
@@ -1108,13 +1163,13 @@ const ChatScreen = () => {
                   onPress={stopRecording}
                   style={styles.stopRecCircle}
                 >
-                  <Square size={16} color="#FFF" fill="#FFF" />
+                  <Square size={16} color="#FFF" fill={tc.card} />
                 </TouchableOpacity>
               </View>
             ) : previewUri ? (
               <View style={styles.previewPanel}>
                 <TouchableOpacity onPress={() => setPreviewUri(null)}>
-                  <Trash2 size={20} color="#EF4444" />
+                  <Trash2 size={20} color={tc.danger} />
                 </TouchableOpacity>
                 <AppText style={styles.previewText}>Voice Note Ready</AppText>
                 <TouchableOpacity
@@ -1192,8 +1247,8 @@ const ChatScreen = () => {
                 setMessageOptionsVisible(false);
               }}
             >
-              <Trash2 size={20} color="#EF4444" />
-              <AppText style={{ color: "#EF4444", marginLeft: 10 }}>
+              <Trash2 size={20} color={tc.danger} />
+              <AppText style={{ color: tc.danger, marginLeft: 10 }}>
                 Delete Message
               </AppText>
             </TouchableOpacity>
@@ -1212,7 +1267,7 @@ const ChatScreen = () => {
           <View style={styles.bottomModalContainer}>
             <View style={styles.modalIndicator} />
             <View style={styles.warningIconCircle}>
-                <AlertTriangle size={32} color="#D97706" />
+                <AlertTriangle size={32} color={tc.warning} />
               </View>
             <View style={styles.modalHeaderRow}>
          
@@ -1225,7 +1280,7 @@ const ChatScreen = () => {
               Voice and video calling features are currently in beta testing.
               You may experience connection drops or other occasional issues
               while calling{" "}
-              <AppText type="bold" style={{ color: "#0F172A" }}>
+              <AppText type="bold" style={{ color: tc.text }}>
                 {receiverName || "this user"}
               </AppText>
               .
@@ -1236,7 +1291,7 @@ const ChatScreen = () => {
               onPress={executeCall}
               activeOpacity={0.8}
             >
-              <Phone size={18} color="#0F172A" style={{ marginRight: 8 }} />
+              <Phone size={18} color={tc.text} style={{ marginRight: 8 }} />
               <AppText type="bold" style={styles.continueButtonText}>
                 Proceed to Call
               </AppText>
@@ -1258,18 +1313,20 @@ const ChatScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { PRIMARY_YELLOW, PRIMARY_YELLOW_DARK, BG_COLOR, GRAY, READ_BLUE } = buildPalette(c);
+  return {
   safeArea: { flex: 1, backgroundColor: BG_COLOR },
   header: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "#FFF",
+    backgroundColor: c.background,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: c.border,
   },
-  headerIconBtn: { padding: 8, borderRadius: 12, backgroundColor: "#F8FAFC" },
+  headerIconBtn: { padding: 8, borderRadius: 12, backgroundColor: c.card },
   headerInfo: {
     flex: 1,
     flexDirection: "row",
@@ -1281,7 +1338,7 @@ const styles = StyleSheet.create({
   avatarFallback: {
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: c.surfaceAlt,
   },
   onlineStatus: {
     position: "absolute",
@@ -1291,10 +1348,10 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#FFF",
+    borderColor: c.card,
   },
   nameContainer: { marginLeft: 10 },
-  receiverName: { fontSize: 16, color: "#1E293B" },
+  receiverName: { fontSize: 16, color: c.text },
   onlineSub: { fontSize: 11 },
   messagesList: {
     paddingHorizontal: 16,
@@ -1306,14 +1363,14 @@ const styles = StyleSheet.create({
     marginVertical: 14,
   },
   daySeparatorPill: {
-    backgroundColor: "#EEF1F5",
+    backgroundColor: c.surfaceAlt,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 14,
   },
   daySeparatorText: {
     fontSize: 11.5,
-    color: "#64748B",
+    color: c.textMuted,
     fontWeight: "600",
     letterSpacing: 0.2,
   },
@@ -1322,11 +1379,11 @@ const styles = StyleSheet.create({
   theirMsgWrapper: { alignSelf: "flex-start" },
   bubble: { padding: 12, borderRadius: 20 },
   myBubble: { backgroundColor: PRIMARY_YELLOW, borderBottomRightRadius: 4 },
-  theirBubble: { backgroundColor: "#FFF", borderBottomLeftRadius: 4 },
+  theirBubble: { backgroundColor: c.card, borderBottomLeftRadius: 4 },
   imageBubble: { padding: 4 },
   messageText: { fontSize: 15, lineHeight: 22 },
-  myText: { color: "#1E293B" },
-  theirText: { color: "#1E293B" },
+  myText: { color: c.text },
+  theirText: { color: c.text },
   bubbleFooter: {
     flexDirection: "row",
     alignItems: "center",
@@ -1355,10 +1412,10 @@ const styles = StyleSheet.create({
   voiceMeta: { marginLeft: 10, flex: 1 },
   voiceLabel: { fontSize: 14, fontWeight: "600" },
   voiceDuration: { fontSize: 11 },
-  bottomWrapper: { backgroundColor: "#FFF" },
+  bottomWrapper: { backgroundColor: c.card },
   optionsPopup: {
     flexDirection: "row",
-    backgroundColor: "#FFF",
+    backgroundColor: c.modalBackground,
     padding: 15,
     position: "absolute",
     top: -85,
@@ -1377,15 +1434,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 5,
   },
-  optionLabel: { fontSize: 11, color: "#64748B" },
+  optionLabel: { fontSize: 11, color: c.textMuted },
   inputBarWrapper: { padding: 10, paddingHorizontal: 16 },
   textInputRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: c.card,
     borderRadius: 25,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: c.border,
   },
   attachBtn: { padding: 10 },
   mainInput: {
@@ -1393,7 +1450,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 10,
     fontSize: 15,
-    color: "#1E293B",
+    color: c.text,
   },
   sendFab: {
     width: 40,
@@ -1408,7 +1465,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#FEF2F2",
+    backgroundColor: c.dangerSoft,
     borderRadius: 25,
     padding: 6,
     paddingHorizontal: 15,
@@ -1418,28 +1475,28 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
   },
-  recTime: { color: "#EF4444", fontWeight: "700" },
-  recHint: { color: "#EF4444", fontSize: 12 },
+  recTime: { color: c.danger, fontWeight: "700" },
+  recHint: { color: c.danger, fontSize: 12 },
   stopRecCircle: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
     justifyContent: "center",
     alignItems: "center",
   },
   previewPanel: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F0FDF4",
+    backgroundColor: c.successSoft,
     borderRadius: 25,
     padding: 6,
     paddingHorizontal: 15,
     gap: 15,
   },
-  previewText: { color: "#166534", fontWeight: "700", flex: 1 },
+  previewText: { color: c.success, fontWeight: "700", flex: 1 },
   fullScreenImg: { flex: 1, backgroundColor: "#000", justifyContent: "center" },
   fullScreenClose: {
     position: "absolute",
@@ -1457,7 +1514,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   bottomSheet: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.modalBackground,
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     padding: 24,
@@ -1466,7 +1523,7 @@ const styles = StyleSheet.create({
   sheetHandle: {
     width: 40,
     height: 4,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: c.surfaceAlt,
     borderRadius: 2,
     alignSelf: "center",
     marginBottom: 20,
@@ -1484,7 +1541,7 @@ const styles = StyleSheet.create({
   callBubble: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: c.surfaceAlt,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
@@ -1492,10 +1549,10 @@ const styles = StyleSheet.create({
   },
   callText: {
     fontSize: 13,
-    color: "#475569",
+    color: c.textSecondary,
     fontFamily: "DMSansMedium",
   },
-  callTime: { fontSize: 10, color: "#94A3B8", marginTop: 4 },
+  callTime: { fontSize: 10, color: c.placeholder, marginTop: 4 },
   typingRow: {
     alignSelf: "flex-start",
     marginBottom: 12,
@@ -1504,7 +1561,7 @@ const styles = StyleSheet.create({
   typingBubble: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     borderRadius: 20,
     borderBottomLeftRadius: 4,
     paddingHorizontal: 16,
@@ -1515,7 +1572,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: "#94A3B8",
+    backgroundColor: c.skeleton,
   },
   // Modal Styles
   modalOverlay: {
@@ -1524,7 +1581,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   bottomModalContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: c.modalBackground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -1541,7 +1598,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: c.surfaceAlt,
     marginBottom: 20,
   },
   modalHeaderRow: {
@@ -1553,18 +1610,18 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 12,
-    backgroundColor: "#FEF9C3",
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 10,
   },
   modalTitle: {
     fontSize: 20,
-    color: "#0F172A",
+    color: c.text,
   },
   modalDescription: {
     fontSize: 14,
-    color: "#64748B",
+    color: c.textMuted,
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 24,
@@ -1581,7 +1638,7 @@ const styles = StyleSheet.create({
   },
   continueButtonText: {
     fontSize: 16,
-    color: "#0F172A",
+    color: c.text,
   },
   cancelButton: {
     width: "100%",
@@ -1591,8 +1648,9 @@ const styles = StyleSheet.create({
   },
   cancelButtonText: {
     fontSize: 15,
-    color: "#64748B",
+    color: c.textMuted,
   },
+};
 });
 
 export default ChatScreen;

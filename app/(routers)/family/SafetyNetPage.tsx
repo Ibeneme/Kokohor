@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
   StyleSheet,
   RefreshControl,
-  TextInput,
   ScrollView,
   Modal,
   Image,
@@ -21,6 +20,7 @@ import {
   Animated,
   Dimensions,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -62,6 +62,8 @@ import {
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 import SecurityPasscodeScreen from "./security-passcode";
 
+import { makeThemedStyles } from "@/src/theme/themed";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 // ---------- BOTTOM MODAL ----------
@@ -91,6 +93,9 @@ const BottomModal: React.FC<BottomModalProps> = ({
   onSecondary,
   onClose,
 }) => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
 
   useEffect(() => {
@@ -111,7 +116,7 @@ const BottomModal: React.FC<BottomModalProps> = ({
   }, [visible, slideAnim]);
 
   const iconColor =
-    type === "success" ? "#10B981" : type === "error" ? "#EF4444" : "#6B7280";
+    type === "success" ? tc.success : type === "error" ? tc.danger : tc.textMuted;
   const Icon = type === "success" ? CheckCircle : AlertCircle;
 
   return (
@@ -175,6 +180,9 @@ const BottomModal: React.FC<BottomModalProps> = ({
 // ---------- MAIN PAGE ----------
 
 const SafetyNetPage = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const { familyId, familyName, currentMembers } = useLocalSearchParams<{
     familyId: string;
@@ -304,7 +312,7 @@ const SafetyNetPage = () => {
           { justifyContent: "center", alignItems: "center" },
         ]}
       >
-        <ActivityIndicator size="large" color="#10B981" />
+        <ActivityIndicator size="large" color={tc.success} />
       </SafeAreaView>
     );
   }
@@ -629,13 +637,13 @@ const SafetyNetPage = () => {
           <View
             style={[
               styles.iconContainer,
-              { backgroundColor: isReleased ? "#D1FAE5" : "#FEF3C7" },
+              { backgroundColor: isReleased ? tc.successSoft : tc.primarySoft },
             ]}
           >
             {isReleased ? (
-              <Unlock size={20} color="#10B981" />
+              <Unlock size={20} color={tc.success} />
             ) : (
-              <Lock size={20} color="#F59E0B" />
+              <Lock size={20} color={tc.warning} />
             )}
           </View>
           <AppText type="bold" style={styles.netTitle}>
@@ -653,7 +661,7 @@ const SafetyNetPage = () => {
                   }}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Edit3 size={18} color="#3B82F6" />
+                  <Edit3 size={18} color={tc.accent} />
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -663,14 +671,14 @@ const SafetyNetPage = () => {
                 }}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                <Trash2 size={18} color="#EF4444" />
+                <Trash2 size={18} color={tc.danger} />
               </TouchableOpacity>
             </View>
           )}
         </View>
 
         <View style={styles.detailRow}>
-          <Clock size={14} color="#6B7280" />
+          <Clock size={14} color={tc.textMuted} />
           <AppText style={styles.detailText}>
             {isReleased ? "Released on: " : "Releases: "}
             {new Date(item.triggerDate).toLocaleString([], {
@@ -689,7 +697,7 @@ const SafetyNetPage = () => {
               />
             ) : (
               <View style={styles.creatorAvatarPlaceholder}>
-                <User size={12} color="#9CA3AF" />
+                <User size={12} color={tc.placeholder} />
               </View>
             )}
             <View>
@@ -706,19 +714,19 @@ const SafetyNetPage = () => {
 
           <View style={styles.mediaCountRow}>
             <View style={styles.mediaTag}>
-              <ImageIcon size={10} color="#6B7280" />
+              <ImageIcon size={10} color={tc.textMuted} />
               <AppText style={styles.mediaTagText}>
                 {item.imageUrls?.length || 0}
               </AppText>
             </View>
             <View style={styles.mediaTag}>
-              <Mic size={10} color="#6B7280" />
+              <Mic size={10} color={tc.textMuted} />
               <AppText style={styles.mediaTagText}>
                 {item.audioUrls?.length || 0}
               </AppText>
             </View>
             <View style={styles.mediaTag}>
-              <Video size={10} color="#6B7280" />
+              <Video size={10} color={tc.textMuted} />
               <AppText style={styles.mediaTagText}>
                 {item.videoUrls?.length || 0}
               </AppText>
@@ -733,7 +741,7 @@ const SafetyNetPage = () => {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
-          <ArrowLeft size={24} color="#000" />
+          <ArrowLeft size={24} color={tc.text} />
         </TouchableOpacity>
         <View style={{ alignItems: "center" }}>
           <AppText type="bold" style={styles.headerTitle}>
@@ -777,7 +785,7 @@ const SafetyNetPage = () => {
 
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#10B981" />
+          <ActivityIndicator size="large" color={tc.success} />
         </View>
       ) : (
         <FlatList
@@ -789,13 +797,13 @@ const SafetyNetPage = () => {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor="#10B981"
+              tintColor={tc.success}
             />
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Shield size={40} color="#D1D5DB" />
-              <AppText style={{ color: "#9CA3AF", marginTop: 10 }}>
+              <Shield size={40} color={tc.placeholder} />
+              <AppText style={{ color: tc.placeholder, marginTop: 10 }}>
                 {activeTab === "created"
                   ? "You haven't created any vaults."
                   : "No shared vaults yet."}
@@ -818,13 +826,13 @@ const SafetyNetPage = () => {
         presentationStyle="pageSheet"
         onRequestClose={() => setModalVisible(false)}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: "#FFF" }}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
           <View style={styles.modalHeader}>
             <AppText type="bold" style={styles.modalTitle}>
               {editingId ? "Edit Vault" : "Setup New Vault"}
             </AppText>
             <TouchableOpacity onPress={() => setModalVisible(false)}>
-              <X size={24} color="#000" />
+              <X size={24} color={tc.text} />
             </TouchableOpacity>
           </View>
 
@@ -838,7 +846,7 @@ const SafetyNetPage = () => {
               value={title}
               onChangeText={setTitle}
               placeholder="e.g. A message for the future"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={tc.placeholder}
             />
 
             <AppText style={styles.label}>
@@ -849,7 +857,7 @@ const SafetyNetPage = () => {
               value={description}
               onChangeText={setDescription}
               placeholder="Write a message or instructions for your beneficiaries..."
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor={tc.placeholder}
               multiline
             />
 
@@ -859,7 +867,7 @@ const SafetyNetPage = () => {
                 style={styles.dateTimeBtn}
                 onPress={() => showMode("date")}
               >
-                <Calendar size={18} color="#111827" />
+                <Calendar size={18} color={tc.text} />
                 <AppText style={styles.dateTimeText}>
                   {date.toLocaleDateString()}
                 </AppText>
@@ -868,7 +876,7 @@ const SafetyNetPage = () => {
                 style={styles.dateTimeBtn}
                 onPress={() => showMode("time")}
               >
-                <Clock size={18} color="#111827" />
+                <Clock size={18} color={tc.text} />
                 <AppText style={styles.dateTimeText}>
                   {date.toLocaleTimeString([], {
                     hour: "2-digit",
@@ -896,7 +904,7 @@ const SafetyNetPage = () => {
                 style={[styles.modeCard, isEditable && styles.activeModeCard]}
                 onPress={() => setIsEditable(true)}
               >
-                <Unlock size={20} color={isEditable ? "#10B981" : "#6B7280"} />
+                <Unlock size={20} color={isEditable ? tc.success : tc.textMuted} />
                 <AppText
                   type="bold"
                   style={[
@@ -914,7 +922,7 @@ const SafetyNetPage = () => {
                 style={[styles.modeCard, !isEditable && styles.activeModeCard]}
                 onPress={() => setIsEditable(false)}
               >
-                <Lock size={20} color={!isEditable ? "#EF4444" : "#6B7280"} />
+                <Lock size={20} color={!isEditable ? tc.danger : tc.textMuted} />
                 <AppText
                   type="bold"
                   style={[
@@ -935,7 +943,7 @@ const SafetyNetPage = () => {
             </AppText>
             <View style={styles.mediaPickerRow}>
               <TouchableOpacity style={styles.pickerBtn} onPress={pickImage}>
-                <ImageIcon size={18} color="#10B981" />
+                <ImageIcon size={18} color={tc.success} />
                 <AppText style={styles.pickerText}>
                   Images ({images.length}/4)
                 </AppText>
@@ -947,7 +955,7 @@ const SafetyNetPage = () => {
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity style={styles.pickerBtn} onPress={pickVideo}>
-                <Video size={18} color="#EF4444" />
+                <Video size={18} color={tc.danger} />
                 <AppText style={styles.pickerText}>
                   Video ({videos.length}/4)
                 </AppText>
@@ -1026,12 +1034,12 @@ const SafetyNetPage = () => {
             >
               <AppText
                 style={{
-                  color: selectedUsers.length > 0 ? "#111827" : "#9CA3AF",
+                  color: selectedUsers.length > 0 ? tc.text : tc.placeholder,
                 }}
               >
                 {selectedUsersLabel}
               </AppText>
-              <ChevronDown size={20} color="#6B7280" />
+              <ChevronDown size={20} color={tc.textMuted} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1066,18 +1074,18 @@ const SafetyNetPage = () => {
                   Select Beneficiaries
                 </AppText>
                 <TouchableOpacity onPress={() => setUserSelectorVisible(false)}>
-                  <X size={24} color="#000" />
+                  <X size={24} color={tc.text} />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.searchContainer}>
-                <Search size={18} color="#9CA3AF" />
+                <Search size={18} color={tc.placeholder} />
                 <TextInput
                   style={styles.searchInput}
                   placeholder="Search members..."
                   value={searchQuery}
                   onChangeText={setSearchQuery}
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor={tc.placeholder}
                 />
               </View>
 
@@ -1090,13 +1098,13 @@ const SafetyNetPage = () => {
                     onPress={() => toggleUser(item._id)}
                   >
                     <View style={styles.userAvatar}>
-                      <User size={20} color="#6B7280" />
+                      <User size={20} color={tc.textMuted} />
                     </View>
                     <AppText style={styles.userName}>
                       {item.firstName} {item.lastName}
                     </AppText>
                     {selectedUsers.includes(item._id) && (
-                      <Check size={20} color="#10B981" />
+                      <Check size={20} color={tc.success} />
                     )}
                   </TouchableOpacity>
                 )}
@@ -1107,7 +1115,7 @@ const SafetyNetPage = () => {
                 style={styles.doneBtn}
                 onPress={() => setUserSelectorVisible(false)}
               >
-                <AppText type="bold" style={{ color: "#FFF" }}>
+                <AppText type="bold" style={{ color: tc.background }}>
                   Done
                 </AppText>
               </TouchableOpacity>
@@ -1131,7 +1139,7 @@ const SafetyNetPage = () => {
         <View style={styles.deleteOverlay}>
           <View style={styles.deleteModal}>
             <View style={styles.deleteIconWrap}>
-              <Trash2 size={28} color="#EF4444" />
+              <Trash2 size={28} color={tc.danger} />
             </View>
             <AppText type="bold" style={styles.deleteTitle}>
               Remove From View?
@@ -1148,7 +1156,7 @@ const SafetyNetPage = () => {
                 }}
                 disabled={isDeleting}
               >
-                <AppText type="bold" style={{ color: "#4B5563" }}>
+                <AppText type="bold" style={{ color: tc.textSecondary }}>
                   Cancel
                 </AppText>
               </TouchableOpacity>
@@ -1186,7 +1194,8 @@ const SafetyNetPage = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  return {
   // ---------- BOTTOM MODAL ----------
   modalBackdrop: {
     flex: 1,
@@ -1194,7 +1203,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalSheet: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.modalBackground,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
@@ -1205,7 +1214,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#D1D5DB",
+    backgroundColor: c.skeleton,
     alignSelf: "center",
     marginBottom: 20,
   },
@@ -1215,28 +1224,28 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 20,
-    color: "#111827",
+    color: c.text,
     textAlign: "center",
     marginBottom: 8,
   },
   modalMessage: {
     fontSize: 15,
-    color: "#6B7280",
+    color: c.textMuted,
     textAlign: "center",
     lineHeight: 22,
     marginBottom: 24,
   },
   modalPrimaryBtn: {
-    backgroundColor: "#10B981",
+    backgroundColor: c.success,
     paddingVertical: 16,
     borderRadius: 14,
     alignItems: "center",
   },
   modalPrimaryBtnSuccess: {
-    backgroundColor: "#10B981",
+    backgroundColor: c.success,
   },
   modalPrimaryBtnError: {
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
   },
   modalPrimaryBtnText: {
     color: "#FFF",
@@ -1248,35 +1257,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   modalSecondaryBtnText: {
-    color: "#6B7280",
+    color: c.textMuted,
     fontSize: 15,
   },
   // ---------- PAGE STYLES ----------
-  container: { flex: 1, backgroundColor: "#F9FAFB" },
+  container: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     padding: 16,
-    backgroundColor: "#FFF",
+    backgroundColor: c.background,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
+    borderBottomColor: c.border,
   },
   headerTitle: { fontSize: 18 },
-  headerSub: { fontSize: 12, color: "#6B7280" },
+  headerSub: { fontSize: 12, color: c.textMuted },
   tabContainer: {
     flexDirection: "row",
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     padding: 5,
     marginHorizontal: 20,
     marginTop: 10,
     borderRadius: 15,
-    borderColor: "#F3F4F6",
+    borderColor: c.border,
   },
   tab: { flex: 1, paddingVertical: 10, alignItems: "center", borderRadius: 12 },
-  activeTab: { backgroundColor: "#111827" },
-  tabText: { color: "#6B7280", fontSize: 13 },
-  activeTabText: { color: "#FFF" },
+  activeTab: { backgroundColor: c.text },
+  tabText: { color: c.textMuted, fontSize: 13 },
+  activeTabText: { color: c.background },
   fab: {
     position: "absolute",
     bottom: 96,
@@ -1284,7 +1293,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#EAB308",
+    backgroundColor: c.primary,
     justifyContent: "center",
     alignItems: "center",
     elevation: 5,
@@ -1295,7 +1304,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   netCard: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     padding: 20,
     borderRadius: 24,
     marginBottom: 15,
@@ -1306,7 +1315,7 @@ const styles = StyleSheet.create({
   },
   netHeader: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
   iconContainer: { padding: 8, borderRadius: 12, marginRight: 12 },
-  netTitle: { flex: 1, fontSize: 16, color: "#111827" },
+  netTitle: { flex: 1, fontSize: 16, color: c.text },
   detailRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1320,7 +1329,7 @@ const styles = StyleSheet.create({
     marginTop: 15,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
+    borderTopColor: c.border,
   },
   creatorInfo: {
     flexDirection: "row",
@@ -1331,75 +1340,75 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
   },
   creatorAvatarPlaceholder: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     justifyContent: "center",
     alignItems: "center",
   },
   creatorLabel: {
     fontSize: 10,
-    color: "#9CA3AF",
+    color: c.placeholder,
     marginBottom: 1,
   },
   creatorName: {
     fontSize: 13,
-    color: "#111827",
+    color: c.text,
   },
-  detailText: { fontSize: 13, color: "#6B7280" },
+  detailText: { fontSize: 13, color: c.textMuted },
   mediaCountRow: { flexDirection: "row", gap: 8 },
   mediaTag: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
   },
-  mediaTagText: { fontSize: 12, color: "#4B5563", fontWeight: "600" },
+  mediaTagText: { fontSize: 12, color: c.textSecondary, fontWeight: "600" },
   modalHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     padding: 20,
     alignItems: "center",
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
+    borderBottomColor: c.border,
   },
-  modalTitle: { fontSize: 18, color: "#111827" },
+  modalTitle: { fontSize: 18, color: c.text },
   label: {
     fontSize: 14,
-    color: "#4B5563",
+    color: c.textSecondary,
     marginTop: 22,
     marginBottom: 10,
     fontWeight: "700",
   },
   input: {
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
     borderRadius: 14,
     padding: 16,
     fontSize: 16,
-    color: "#111827",
+    color: c.text,
   },
   dateTimeContainer: { flexDirection: "row", gap: 12 },
   dateTimeBtn: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
     borderRadius: 14,
     padding: 16,
     gap: 10,
   },
-  dateTimeText: { fontSize: 14, color: "#111827", fontWeight: "500" },
+  dateTimeText: { fontSize: 14, color: c.text, fontWeight: "500" },
   editModeToggleContainer: {
     flexDirection: "row",
     gap: 12,
@@ -1407,30 +1416,30 @@ const styles = StyleSheet.create({
   },
   modeCard: {
     flex: 1,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
     borderRadius: 14,
     padding: 14,
     alignItems: "flex-start",
   },
   activeModeCard: {
-    borderColor: "#111827",
-    backgroundColor: "#FFF",
+    borderColor: c.text,
+    backgroundColor: c.card,
     elevation: 2,
   },
   modeTitle: {
     fontSize: 14,
-    color: "#4B5563",
+    color: c.textSecondary,
     marginTop: 8,
     marginBottom: 2,
   },
   activeModeText: {
-    color: "#111827",
+    color: c.text,
   },
   modeDesc: {
     fontSize: 10,
-    color: "#9CA3AF",
+    color: c.placeholder,
     lineHeight: 14,
   },
   mediaPickerRow: {
@@ -1442,15 +1451,15 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     padding: 14,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderRadius: 14,
     marginHorizontal: 4,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
   },
   pickerText: {
     fontSize: 9,
-    color: "#6B7280",
+    color: c.textMuted,
     marginTop: 6,
     fontWeight: "bold",
   },
@@ -1460,7 +1469,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 12,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
   },
   videoPreviewPlaceholder: {
     backgroundColor: "#111827",
@@ -1484,27 +1493,27 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -5,
     right: -5,
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
     width: 20,
     height: 20,
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
-    borderColor: "#FFF",
+    borderColor: c.card,
   },
   dropdownButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#F9FAFB",
+    backgroundColor: c.card,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: c.border,
     borderRadius: 14,
     padding: 16,
   },
   submitBtn: {
-    backgroundColor: "#10B981",
+    backgroundColor: c.success,
     padding: 20,
     borderRadius: 18,
     alignItems: "center",
@@ -1518,7 +1527,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   dropdownContent: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     height: "85%",
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
@@ -1529,12 +1538,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 24,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
+    borderBottomColor: c.border,
   },
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     margin: 20,
     paddingHorizontal: 16,
     borderRadius: 14,
@@ -1544,27 +1553,27 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginLeft: 10,
     fontSize: 15,
-    color: "#111827",
+    color: c.text,
   },
   userRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#F9FAFB",
+    borderBottomColor: c.card,
   },
   userAvatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 15,
   },
-  userName: { flex: 1, fontSize: 15, color: "#111827", fontWeight: "500" },
+  userName: { flex: 1, fontSize: 15, color: c.text, fontWeight: "500" },
   doneBtn: {
-    backgroundColor: "#111827",
+    backgroundColor: c.text,
     margin: 24,
     padding: 20,
     borderRadius: 18,
@@ -1579,7 +1588,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   deleteModal: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.modalBackground,
     borderRadius: 24,
     padding: 28,
     width: "100%",
@@ -1590,19 +1599,19 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#FEE2E2",
+    backgroundColor: c.dangerSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
   },
   deleteTitle: {
     fontSize: 18,
-    color: "#111827",
+    color: c.text,
     marginBottom: 8,
   },
   deleteMessage: {
     fontSize: 14,
-    color: "#6B7280",
+    color: c.textMuted,
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 24,
@@ -1616,16 +1625,17 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: c.surfaceAlt,
     alignItems: "center",
   },
   confirmDeleteBtn: {
     flex: 1,
     paddingVertical: 14,
     borderRadius: 14,
-    backgroundColor: "#EF4444",
+    backgroundColor: c.danger,
     alignItems: "center",
   },
+};
 });
 
 export default SafetyNetPage;

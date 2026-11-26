@@ -3,6 +3,7 @@ import io, { Socket } from "socket.io-client";
 import { useSelector } from "react-redux";
 import { RootState } from "@/src/redux/store";
 import { BASE_SOCKET } from "@/src/redux/services/config";
+import { getAuthToken } from "@/src/redux/services/secureStore";
 
 interface SocketContextValue {
   socket: Socket | null;
@@ -22,11 +23,19 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (!userId) return;
 
+    // The server authenticates kokohor socket events with the same JWT as
+    // the API (middlewares/kokohor/socketAuth.js). `auth` is a function so
+    // every reconnect re-reads the current token.
     const s = io(BASE_SOCKET, {
       transports: ["websocket"],
       reconnection: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 1000,
+      auth: (cb: (data: object) => void) => {
+        getAuthToken()
+          .then((token) => cb({ token: token || "" }))
+          .catch(() => cb({}));
+      },
     });
 
     setSocket(s);
@@ -36,10 +45,6 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({
       s.emit("register_user", { userId });
     });
 
-    s.on("reconnect", () => {
-      console.log("♻️ Socket reconnected");
-      s.emit("register_user", { userId });
-    });
 
     return () => {
       s.disconnect();

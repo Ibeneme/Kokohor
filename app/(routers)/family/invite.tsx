@@ -6,12 +6,12 @@ import {
   StyleSheet,
   ActivityIndicator,
   Alert,
-  TextInput,
   Share,
   Clipboard,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch } from "react-redux";
@@ -31,7 +31,12 @@ import {
   getFamilyById,
 } from "@/src/redux/slices/familySlice";
 
+import { makeThemedStyles } from "@/src/theme/themed";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 const InviteMembersPage = () => {
+  const styles = useStyles();
+  const tc = useTheme().colors;
+
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
 
@@ -99,7 +104,7 @@ See you there!`;
             onPress={() => router.back()}
             style={styles.iconCircle}
           >
-            <ChevronLeft size={22} color="#111827" />
+            <ChevronLeft size={22} color={tc.text} />
           </TouchableOpacity>
           <View style={styles.headerTitleContainer}>
             <AppText type="bold" style={styles.headerTitle}>
@@ -112,7 +117,7 @@ See you there!`;
 
         <ScrollView contentContainerStyle={styles.scrollBody}>
           <View style={styles.guideContainer}>
-            <Info size={18} color="#1E40AF" />
+            <Info size={18} color={tc.accent} />
             <AppText style={styles.guideText}>
               Share the family code below with your relatives so they can join
               this group.
@@ -121,7 +126,7 @@ See you there!`;
 
           {/* Display the Code for the Admin */}
           <View style={styles.codeDisplayBox}>
-            <Hash size={16} color="#64748B" />
+            <Hash size={16} color={tc.textMuted} />
             <AppText style={styles.codeLabel}>FAMILY CODE: </AppText>
             <AppText type="bold" style={styles.codeValue}>
               {familyCode || familyId}
@@ -135,17 +140,17 @@ See you there!`;
 
             <View style={styles.shareActionsRow}>
               <TouchableOpacity
-                style={[styles.actionCard, { backgroundColor: "#111827" }]}
+                style={[styles.actionCard, { backgroundColor: tc.text }]}
                 onPress={handleShareInvite}
               >
-                <Share2 size={24} color="#FFF" />
-                <AppText style={styles.actionCardText}>
+                <Share2 size={24} color={tc.background} />
+                <AppText style={[styles.actionCardText, { color: tc.background }]}>
                   Share Code & Link
                 </AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.actionCard, { backgroundColor: "#EAB308" }]}
+                style={[styles.actionCard, { backgroundColor: tc.primary }]}
                 onPress={copyToClipboard}
               >
                 <Copy size={24} color="#FFF" />
@@ -163,7 +168,7 @@ See you there!`;
           </View>
 
           <View style={styles.searchBar}>
-            <Search size={18} color="#94A3B8" />
+            <Search size={18} color={tc.placeholder} />
             <TextInput
               placeholder="Enter email address..."
               style={styles.input}
@@ -181,10 +186,10 @@ See you there!`;
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator color="#EAB308" />
+                <ActivityIndicator color={tc.primary} />
               ) : (
                 <>
-                  <MailPlus size={28} color="#EAB308" />
+                  <MailPlus size={28} color={tc.primary} />
                   <View style={{ flex: 1, marginLeft: 16 }}>
                     <AppText type="bold" style={styles.inviteTitle}>
                       Invite "{searchQuery.trim()}"
@@ -203,55 +208,56 @@ See you there!`;
   );
 };
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAFAFA" },
+const useStyles = makeThemedStyles((c) => {
+  return {
+  container: { flex: 1, backgroundColor: c.background },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: "#FFF",
+    backgroundColor: c.background,
   },
   iconCircle: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: c.surfaceAlt,
     justifyContent: "center",
     alignItems: "center",
   },
   headerTitleContainer: { alignItems: "center" },
-  headerTitle: { fontSize: 18, color: "#111827" },
-  headerSubtitle: { fontSize: 12, color: "#64748B", marginTop: 2 },
+  headerTitle: { fontSize: 18, color: c.text },
+  headerSubtitle: { fontSize: 12, color: c.textMuted, marginTop: 2 },
   scrollBody: { padding: 16 },
   guideContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#EFF6FF",
+    backgroundColor: c.accentSoft,
     padding: 14,
     borderRadius: 12,
     marginBottom: 15,
   },
-  guideText: { flex: 1, fontSize: 13, color: "#1E40AF", marginLeft: 10 },
+  guideText: { flex: 1, fontSize: 13, color: c.accent, marginLeft: 10 },
   codeDisplayBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: c.surfaceAlt,
     padding: 12,
     borderRadius: 10,
     marginBottom: 25,
     alignSelf: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: c.border,
   },
-  codeLabel: { fontSize: 12, color: "#64748B", marginLeft: 6 },
-  codeValue: { fontSize: 16, color: "#111827", letterSpacing: 1 },
+  codeLabel: { fontSize: 12, color: c.textMuted, marginLeft: 6 },
+  codeValue: { fontSize: 16, color: c.text, letterSpacing: 1 },
   section: { marginBottom: 24 },
   sectionLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#64748B",
+    color: c.textMuted,
     marginBottom: 15,
     textTransform: "uppercase",
   },
@@ -275,37 +281,38 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   divider: { flexDirection: "row", alignItems: "center", marginVertical: 30 },
-  line: { flex: 1, height: 1, backgroundColor: "#E2E8F0" },
+  line: { flex: 1, height: 1, backgroundColor: c.surfaceAlt },
   dividerText: {
     marginHorizontal: 15,
     fontSize: 11,
     fontWeight: "bold",
-    color: "#94A3B8",
+    color: c.placeholder,
   },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     paddingHorizontal: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: c.border,
     height: 54,
   },
-  input: { flex: 1, marginLeft: 12, fontSize: 16, color: "#1E293B" },
+  input: { flex: 1, marginLeft: 12, fontSize: 16, color: c.text },
   inviteCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFF",
+    backgroundColor: c.card,
     padding: 20,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: "#EAB308",
+    borderColor: c.primary,
     borderStyle: "dashed",
     marginTop: 15,
   },
-  inviteTitle: { fontSize: 15, color: "#111827" },
-  inviteSubtitle: { fontSize: 13, color: "#64748B", marginTop: 2 },
+  inviteTitle: { fontSize: 15, color: c.text },
+  inviteSubtitle: { fontSize: 13, color: c.textMuted, marginTop: 2 },
+};
 });
 
 export default InviteMembersPage;

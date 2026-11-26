@@ -15,7 +15,11 @@
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": ["voip", "audio", "remote-notification"],
+        "UIBackgroundModes": [
+          "voip",
+          "audio",
+          "remote-notification"
+        ],
         "NSMicrophoneUsageDescription": "Kokohor needs microphone access for your family calls.",
         "NSCameraUsageDescription": "Kokohor needs camera access for your family video calls."
       },
@@ -23,7 +27,11 @@
         "aps-environment": "development",
         "com.apple.developer.pushkit.unrestricted-voip": true
       },
-      "bitcode": false
+      "bitcode": false,
+      "associatedDomains": [
+        "applinks:kokokorcircle.com",
+        "applinks:www.kokokorcircle.com"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -59,10 +67,33 @@
         "android.permission.BLUETOOTH_CONNECT",
         "android.permission.USE_FULL_SCREEN_INTENT",
         "android.permission.VIBRATE"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "kokokorcircle.com",
+              "pathPrefix": "/post"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokokorcircle.com",
+              "pathPrefix": "/post"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "plugins": [
       "./plugins/withManifestFix",
+      "./plugins/withCallForegroundService",
       "./plugins/withFirebaseNoSpm",
       [
         "expo-build-properties",
@@ -73,7 +104,9 @@
           },
           "android": {
             "packagingOptions": {
-              "pickFirst": ["**/libjingle_peerconnection_so.so"]
+              "pickFirst": [
+                "**/libjingle_peerconnection_so.so"
+              ]
             }
           }
         }
@@ -118,7 +151,11 @@
         "expo-notifications",
         {
           "icon": "./assets/images/icon.png",
-          "color": "#E6F4FE"
+          "color": "#E6F4FE",
+          "sounds": [
+            "./assets/sounds/ringtone.mp3"
+          ],
+          "defaultChannel": "default"
         }
       ],
       "expo-dev-client",
@@ -133,7 +170,8 @@
       "router": {},
       "eas": {
         "projectId": "2fd816d8-3a52-468a-8214-feaafe2ed91c"
-      }
+      },
+      "shareBaseUrl": "https://kokokorcircle.com"
     },
     "owner": "benson-eas-team",
     "runtimeVersion": {

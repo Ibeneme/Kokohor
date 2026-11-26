@@ -14,6 +14,7 @@ import {
   User,
   AlertOctagon,
   RefreshCcw,
+  Users,
 } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
@@ -23,21 +24,35 @@ import { Conversation } from "./inbox";
 import { useSocket } from "@/src/contexts/SocketProvider";
 import { getFamilies } from "@/src/redux/slices/familySlice";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
+import { useTheme } from "@/src/contexts/ThemeProvider";
+import { useFamilyActivityTracker } from "@/src/hooks/useFamilyActivityTracker";
+import { isFamilyBlocked } from "@/src/redux/slices/moderationSlice";
 
+import { makeThemedStyles, makeThemedPalette, withAlpha } from "@/src/theme/themed";
+import { ThemeColors } from "@/src/theme/tokens";
 // ---- THEME ----
-const BAR_BG = "#1A1B1F";
-const ACCENT = "#EAB308";
-const ACCENT_SOFT = "rgba(234, 179, 8, 0.16)";
-const INACTIVE_ICON = "#8B93A1";
-const ACTIVE_ICON = "#EAB308";
-const INACTIVE_LABEL = "#8B93A1";
-const ACTIVE_LABEL = "#F4F4F5";
-const BADGE_RED = "#EF4444";
+// The floating pill follows the active theme's tab-bar tokens.
+const buildPalette = (c: ThemeColors) => ({
+  BAR_BG: c.tabBarBackground,
+  BAR_BORDER: c.border,
+  ACCENT: c.primary,
+  ACCENT_SOFT: withAlpha(c.primary, 0.16),
+  INACTIVE_ICON: c.tabBarIconInactive,
+  ACTIVE_ICON: c.primary,
+  INACTIVE_LABEL: c.tabBarIconInactive,
+  ACTIVE_LABEL: c.tabBarIconActive,
+  BADGE_RED: c.danger,
+});
+const usePalette = makeThemedPalette(buildPalette);
 
 export default function TabLayout() {
+  const { BADGE_RED } = usePalette();
+  const styles = useStyles();
+
   const dispatch = useDispatch<AppDispatch>();
   const { socket } = useSocket();
   const { user } = useSelector((state: RootState) => state.user);
+  const { colors } = useTheme();
 
   // Local loading state for the retry button
   const [isRetrying, setIsRetrying] = useState(false);
@@ -65,6 +80,20 @@ export default function TabLayout() {
 
   const { unreadCount: notificationUnreadCount } = useSelector(
     (state: RootState) => state.notifications
+  );
+
+  // Family chat unread counts (Families tab badge).
+  useFamilyActivityTracker();
+  const unreadByFamily = useSelector((state: RootState) => state.feed.unreadByFamily);
+  const moderation = useSelector((state: RootState) => state.moderation);
+  const familyList = useSelector((state: RootState) => state.family.families);
+  const familiesUnread = useMemo(
+    () =>
+      familyList.reduce(
+        (sum, f) => sum + (isFamilyBlocked(moderation, f._id) ? 0 : unreadByFamily[f._id] || 0),
+        0
+      ),
+    [familyList, unreadByFamily, moderation]
   );
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -162,14 +191,19 @@ export default function TabLayout() {
               {...props}
               unreadMessages={totalUnreadMessages}
               notificationCount={notificationUnreadCount}
+              familiesUnread={familiesUnread}
             />
           )
         }
         screenOptions={{
           headerShown: false,
+          // Cross-fade between tabs instead of an instant swap.
+          animation: "fade",
+          sceneStyle: { backgroundColor: colors.background },
         }}
       >
         <Tabs.Screen name="home" options={{ title: "Home" }} />
+        <Tabs.Screen name="families" options={{ title: "Families" }} />
         <Tabs.Screen name="inbox" options={{ title: "Inbox" }} />
         <Tabs.Screen name="notifications" options={{ title: "Alerts" }} />
         <Tabs.Screen name="profile" options={{ title: "Profile" }} />
@@ -177,17 +211,17 @@ export default function TabLayout() {
 
       {/* SUSPENSION MODAL OVERLAY */}
       <Modal visible={isSuspended} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.bottomSheet}>
-            <View style={styles.indicator} />
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.bottomSheet, { backgroundColor: colors.modalBackground }]}>
+            <View style={[styles.indicator, { backgroundColor: colors.border }]} />
             <View style={styles.content}>
               <View style={styles.iconCircle}>
                 <AlertOctagon color={BADGE_RED} size={40} />
               </View>
-              <AppText type="bold" style={styles.modalTitle}>
+              <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
                 Account Suspended
               </AppText>
-              <AppText style={styles.modalMessage}>
+              <AppText style={[styles.modalMessage, { color: colors.textMuted }]}>
                 Your account has been suspended for violating our community
                 guidelines. Please contact support if you believe this is an
                 error.
@@ -223,7 +257,11 @@ const CustomTabBar = ({
   navigation,
   unreadMessages,
   notificationCount,
+  familiesUnread,
 }: any) => {
+  const { INACTIVE_ICON, ACTIVE_ICON, INACTIVE_LABEL, ACTIVE_LABEL } = usePalette();
+  const styles = useStyles();
+
   return (
     <View style={styles.tabContainer}>
       <View style={styles.tabBarPill}>
@@ -232,6 +270,8 @@ const CustomTabBar = ({
           const label =
             route.name === "home"
               ? "Home"
+              : route.name === "families"
+              ? "Families"
               : route.name === "inbox"
               ? "Inbox"
               : route.name === "notifications"
@@ -243,6 +283,8 @@ const CustomTabBar = ({
               ? unreadMessages
               : route.name === "notifications"
               ? notificationCount
+              : route.name === "families"
+              ? familiesUnread
               : 0;
 
           const onPress = () => {
@@ -269,6 +311,13 @@ const CustomTabBar = ({
                 <View style={styles.iconWrapper}>
                   {route.name === "home" && (
                     <Home
+                      color={isFocused ? ACTIVE_ICON : INACTIVE_ICON}
+                      size={19}
+                      strokeWidth={isFocused ? 2.4 : 2}
+                    />
+                  )}
+                  {route.name === "families" && (
+                    <Users
                       color={isFocused ? ACTIVE_ICON : INACTIVE_ICON}
                       size={19}
                       strokeWidth={isFocused ? 2.4 : 2}
@@ -328,7 +377,9 @@ const CustomTabBar = ({
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = makeThemedStyles((c) => {
+  const { BAR_BG, BAR_BORDER, ACCENT, ACCENT_SOFT, BADGE_RED } = buildPalette(c);
+  return {
   tabContainer: {
     position: "absolute",
     bottom: Platform.OS === "ios" ? 48 : 96,
@@ -338,6 +389,8 @@ const styles = StyleSheet.create({
   },
   tabBarPill: {
     backgroundColor: BAR_BG,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: BAR_BORDER,
     minHeight: 68,
     borderRadius: 28,
     flexDirection: "row",
@@ -410,7 +463,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   bottomSheet: {
-    backgroundColor: "#FFF",
+    backgroundColor: c.modalBackground,
     borderTopLeftRadius: 32,
     borderTopRightRadius: 32,
     paddingHorizontal: 24,
@@ -420,7 +473,7 @@ const styles = StyleSheet.create({
   indicator: {
     width: 36,
     height: 5,
-    backgroundColor: "#CBD5E1",
+    backgroundColor: c.skeleton,
     borderRadius: 3,
     alignSelf: "center",
     marginBottom: 24,
@@ -432,19 +485,19 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: c.dangerSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 20,
   },
   modalTitle: {
     fontSize: 22,
-    color: "#0F172A",
+    color: c.text,
     marginBottom: 10,
   },
   modalMessage: {
     fontSize: 16,
-    color: "#475569",
+    color: c.textSecondary,
     textAlign: "center",
     lineHeight: 24,
     marginBottom: 32,
@@ -462,4 +515,5 @@ const styles = StyleSheet.create({
     color: "#FFF",
     fontSize: 16,
   },
+};
 });

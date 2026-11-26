@@ -15,6 +15,8 @@ export interface Family {
     familyName: string;
     familyType: string;
     description: string;
+    /** Family / group profile photo URL ("" when unset). */
+    familyPhoto?: string;
     owner: FamilyMember[] | string[]; // ← now always an array
     members: FamilyMember[];
     pendingInvites?: string[];
@@ -107,6 +109,44 @@ export const getFamilies = createAsyncThunk(
             return res.data;
         } catch (err: any) {
             return rejectWithValue(err.response?.data?.message);
+        }
+    }
+);
+
+/** Upload / replace the family photo (owner only). `uri` from expo-image-picker. */
+export const updateFamilyPhoto = createAsyncThunk(
+    "family/updatePhoto",
+    async (
+        { familyId, uri, mimeType }: { familyId: string; uri: string; mimeType?: string },
+        { rejectWithValue }
+    ) => {
+        try {
+            const name = uri.split("/").pop() || `family-${Date.now()}.jpg`;
+            const ext = (name.split(".").pop() || "jpg").toLowerCase();
+            const form = new FormData();
+            form.append("photo", {
+                uri,
+                name: name.includes(".") ? name : `${name}.jpg`,
+                type: mimeType || `image/${ext === "jpg" ? "jpeg" : ext}`,
+            } as any);
+            const res = await axiosInstance.put(`/families/${familyId}/photo`, form, {
+                headers: { "Content-Type": "multipart/form-data" },
+            });
+            return { familyId, familyPhoto: res.data.familyPhoto as string };
+        } catch (err: any) {
+            return rejectWithValue(err?.message || err.response?.data?.message || "Failed to update photo");
+        }
+    }
+);
+
+export const removeFamilyPhoto = createAsyncThunk(
+    "family/removePhoto",
+    async (familyId: string, { rejectWithValue }) => {
+        try {
+            await axiosInstance.delete(`/families/${familyId}/photo`);
+            return { familyId, familyPhoto: "" };
+        } catch (err: any) {
+            return rejectWithValue(err?.message || "Failed to remove photo");
         }
     }
 );
@@ -370,6 +410,18 @@ const familySlice = createSlice({
     extraReducers: (builder) => {
         builder
             // ===== fulfilled cases =====
+            .addCase(updateFamilyPhoto.fulfilled, (state, action) => {
+                const { familyId, familyPhoto } = action.payload;
+                const f = state.families.find((x) => x._id === familyId);
+                if (f) f.familyPhoto = familyPhoto;
+                if (state.selectedFamily?._id === familyId) state.selectedFamily.familyPhoto = familyPhoto;
+            })
+            .addCase(removeFamilyPhoto.fulfilled, (state, action) => {
+                const { familyId } = action.payload;
+                const f = state.families.find((x) => x._id === familyId);
+                if (f) f.familyPhoto = "";
+                if (state.selectedFamily?._id === familyId) state.selectedFamily.familyPhoto = "";
+            })
             .addCase(getFamilies.fulfilled, (state, action: PayloadAction<Family[]>) => {
                 state.loading = false;
                 state.families = action.payload;

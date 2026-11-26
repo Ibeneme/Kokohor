@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   View,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   Platform,
@@ -11,6 +10,7 @@ import {
   TextStyle,
   ActivityIndicator,
 } from "react-native";
+import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Check, Calendar } from "lucide-react-native";
@@ -18,14 +18,16 @@ import { AppText } from "@/src/ui/AppText";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
-import { updateTask } from "@/src/redux/slices/taskSlice";
+import { updateContent } from "@/src/redux/slices/feedSlice";
+import { useTheme } from "@/src/contexts/ThemeProvider";
 
 const EditTaskPage = () => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<any>();
 
-  const { loading } = useSelector((state: RootState) => state.tasks);
+  const { loading } = useSelector((state: RootState) => state.feed);
 
   const [title, setTitle] = useState(params.title || "");
   const [details, setDetails] = useState(params.details || "");
@@ -39,12 +41,16 @@ const EditTaskPage = () => {
 
     try {
       await dispatch(
-        updateTask({
-          taskId: params.taskId,
-          title: title.trim(),
-          details: details.trim(),
-          deadline: date.toISOString(),
-          status,
+        updateContent({
+          id: params.taskId,
+          changes: {
+            title: title.trim(),
+            body: details.trim(),
+            meta: {
+              deadline: date.toISOString(),
+              status,
+            },
+          },
         })
       ).unwrap();
       router.back();
@@ -81,53 +87,57 @@ const EditTaskPage = () => {
     padding: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: status === s ? colors.text : colors.border,
     alignItems: "center",
-    backgroundColor: status === s ? "#111827" : "transparent",
+    backgroundColor: status === s ? colors.text : "transparent",
   });
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.header, { borderColor: colors.divider }]}>
         <TouchableOpacity onPress={() => router.back()}>
-          <ArrowLeft color="#111827" />
+          <ArrowLeft color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={{ fontSize: 18 }}>
+        <AppText type="bold" style={{ fontSize: 18, color: colors.text }}>
           Edit Task
         </AppText>
         <TouchableOpacity onPress={handleUpdate} disabled={loading}>
           {loading ? (
-            <ActivityIndicator size="small" color="#FBBF24" />
+            <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <Check color="#FBBF24" size={28} />
+            <Check color={colors.primary} size={28} />
           )}
         </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={{ padding: 20 }}>
-        <AppText style={styles.label}>Title</AppText>
-        <TextInput style={styles.input} value={title} onChangeText={setTitle} />
-
-        <AppText style={styles.label}>Details</AppText>
+        <AppText style={[styles.label, { color: colors.textMuted }]}>Title</AppText>
         <TextInput
-          style={[styles.input, { height: 80, textAlignVertical: "top" }]}
+          style={[styles.input, { borderColor: colors.divider, color: colors.text }]}
+          value={title}
+          onChangeText={setTitle}
+        />
+
+        <AppText style={[styles.label, { color: colors.textMuted }]}>Details</AppText>
+        <TextInput
+          style={[styles.input, { height: 80, textAlignVertical: "top", borderColor: colors.divider, color: colors.text }]}
           value={details}
           onChangeText={setDetails}
           multiline
         />
 
-        <AppText style={styles.label}>Deadline</AppText>
+        <AppText style={[styles.label, { color: colors.textMuted }]}>Deadline</AppText>
         <TouchableOpacity
-          style={styles.dateBtn}
+          style={[styles.dateBtn, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
           onPress={() => {
             setPickerMode("date");
             setShowPicker(true);
           }}
         >
-          <Calendar size={18} color="#111827" />
-          <AppText style={{ marginLeft: 10 }}>{date.toLocaleString()}</AppText>
+          <Calendar size={18} color={colors.text} />
+          <AppText style={{ marginLeft: 10, color: colors.text }}>{date.toLocaleString()}</AppText>
         </TouchableOpacity>
 
-        <AppText style={styles.label}>Status</AppText>
+        <AppText style={[styles.label, { color: colors.textMuted }]}>Status</AppText>
         <View style={styles.statusRow}>
           {["pending", "in-progress", "completed"].map((s) => (
             <TouchableOpacity
@@ -137,7 +147,7 @@ const EditTaskPage = () => {
             >
               <AppText
                 style={{
-                  color: status === s ? "#FFF" : "#111827",
+                  color: status === s ? colors.background : colors.text,
                   fontSize: 11,
                   fontWeight: "bold",
                 }}
@@ -161,38 +171,32 @@ const EditTaskPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFF" } as ViewStyle,
+  container: { flex: 1 } as ViewStyle,
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     padding: 16,
     borderBottomWidth: 1,
-    borderColor: "#E5E7EB",
   } as ViewStyle,
   label: {
     fontSize: 12,
-    color: "#6B7280",
     marginBottom: 8,
     marginTop: 20,
     fontWeight: "bold",
   } as TextStyle,
   input: {
     borderBottomWidth: 1,
-    borderColor: "#E5E7EB",
     paddingVertical: 10,
     fontSize: 16,
-    color: "#111827",
   } as TextStyle,
   dateBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9FAFB",
     padding: 12,
     borderRadius: 8,
     marginTop: 5,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
   } as ViewStyle,
   statusRow: { flexDirection: "row", gap: 8, marginTop: 10 } as ViewStyle,
 });

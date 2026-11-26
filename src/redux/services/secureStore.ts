@@ -3,14 +3,17 @@ import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import axios from "axios"; // FIX: Import standard axios instead of axiosInstance to break the require cycle
 import { router } from "expo-router";
+import { config } from "./config";
 
 const TOKEN_KEY = "co_authTokens";
 const LAST_ACCESS_KEY = "co_lastAccesss";
 const SECURE_STORE_EMAIL_KEY = "userEmails";
 const SECURE_STORE_PASSWORD_KEY = "userPasswords";
 
-// Replace with your API base URL
-const BASE_URL = "YOUR_API_BASE_URL"; 
+// Was a literal unfilled placeholder ("YOUR_API_BASE_URL"), which made the
+// best-effort server-logout POST below always fail. Use the same
+// apiBaseUrl the rest of the app talks to.
+const BASE_URL = config.apiBaseUrl;
 
 // Safe Base64 decoding for Hermes / React Native environment
 const decodeJwt = (token: string) => {
