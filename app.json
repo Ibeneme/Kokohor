@@ -2,7 +2,7 @@
   "expo": {
     "name": "kokohor",
     "slug": "kindred",
-    "version": "31.0.0",
+    "version": "32.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kokohor",
@@ -40,7 +40,7 @@
         "backgroundImage": "./assets/images/icon.png",
         "monochromeImage": "./assets/images/icon.png"
       },
-      "versionCode": 31,
+      "versionCode": 32,
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.kokohor.app",

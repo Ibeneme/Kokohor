@@ -220,30 +220,26 @@ export const updateNotificationSettings = createAsyncThunk(
     }
 );
 
-// New Check App Update Thunk
-// New Check App Update Thunk
+// Check App Update — version comes from app.json via src/utils/appVersion.ts
 export const checkAppUpdate = createAsyncThunk(
     "user/checkAppUpdate",
-    async (payload: { platform: string; currentVersion: number }, { rejectWithValue }) => {
+    async (
+        payload: { platform: string; currentVersion: number; versionName?: string; buildNumber?: number },
+        { rejectWithValue }
+    ) => {
         try {
-            console.log("🚀 [checkAppUpdate Thunk] Dispatching update check request:", {
-                platform: payload.platform,
-                currentVersion: payload.currentVersion,
-            });
-
             const response = await axiosInstance.get(`/auth/check-update`, {
                 params: {
                     platform: payload.platform,
                     currentVersion: payload.currentVersion,
+                    versionName: payload.versionName,
+                    buildNumber: payload.buildNumber,
                 },
             });
-
-            console.log("✅ [checkAppUpdate Thunk] Received successful response:", response.data);
             return response.data as AppUpdateInfo;
         } catch (error: any) {
-            const errorMessage = error.response?.data?.error || "Failed to check app update";
-            console.error("🔥 [checkAppUpdate Thunk] Error checking for update:", errorMessage);
-            console.error("   Full error details:", error.response?.data || error.message);
+            const errorMessage =
+                error?.data?.error || error.response?.data?.error || "Failed to check app update";
             return rejectWithValue(errorMessage);
         }
     }
@@ -379,7 +375,7 @@ const userSlice = createSlice({
                 (action) => action.type.startsWith("user/") && action.type.endsWith("/rejected") && action.type !== verifyUserPasscode.rejected.type,
                 (state, action) => {
                     state.loading = false;
-                    state.error = action.payload as string;
+                    state.error = action.payload as any;
                     state.updateSuccess = false;
                 }
             );

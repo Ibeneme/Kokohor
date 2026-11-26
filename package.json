@@ -47,6 +47,7 @@
     "date-fns": "^4.4.0",
     "domexception": "^4.0.0",
     "expo": "~54.0.37",
+    "expo-application": "~7.0.7",
     "expo-av": "~16.0.8",
     "expo-blur": "~15.0.8",
     "expo-build-properties": "~1.0.10",
