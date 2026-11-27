@@ -15,6 +15,7 @@ import { FeedContent, FeedAuthor, ReactionType } from "@/src/redux/slices/feedSl
 import { FeedTypeBody } from "@/src/components/feed/FeedTypeBody";
 import { ImageViewerModal } from "@/src/components/feed/ImageViewerModal";
 
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 function authorName(author: FeedAuthor | string | null | undefined): string {
   if (!author || typeof author === "string") return "Someone";
   return [author.firstName, author.lastName].filter(Boolean).join(" ") || "Someone";
@@ -68,6 +69,7 @@ export function ContentDetailModal({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoider>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={[styles.header, { borderBottomColor: colors.divider }]}>
           <View style={[styles.typeBadge, { backgroundColor: colors.inputBackground }]}>
@@ -180,6 +182,7 @@ export function ContentDetailModal({
         initialIndex={viewerIndex || 0}
         onClose={() => setViewerIndex(null)}
       />
+      </KeyboardAvoider>
     </Modal>
   );
 }

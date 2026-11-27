@@ -2,7 +2,7 @@
   "expo": {
     "name": "kokohor",
     "slug": "kindred",
-    "version": "32.0.0",
+    "version": "34.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kokohor",
@@ -40,7 +40,7 @@
         "backgroundImage": "./assets/images/icon.png",
         "monochromeImage": "./assets/images/icon.png"
       },
-      "versionCode": 32,
+      "versionCode": 34,
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.kokohor.app",
@@ -141,12 +141,6 @@
         }
       ],
       "@react-native-firebase/app",
-      [
-        "@react-native-firebase/messaging",
-        {
-          "notificationColor": "#E6F4FE"
-        }
-      ],
       [
         "expo-notifications",
         {

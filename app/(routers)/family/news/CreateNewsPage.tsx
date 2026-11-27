@@ -4,7 +4,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   Dimensions,
   Platform,
@@ -31,6 +30,7 @@ import { Image } from "expo-image";
 
 import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
+import { appAlert } from "@/src/ui/Dialog";
 const { width } = Dimensions.get("window");
 const buildPalette = (c: ThemeColors) => ({
   PRIMARY_YELLOW: c.primary,
@@ -74,7 +74,7 @@ const CreateNewsPage = () => {
 
   const handlePost = async () => {
     if (!title.trim() || !content.trim()) {
-      return Alert.alert(
+      return appAlert(
         "Missing Info",
         "Please provide both a title and a description."
       );

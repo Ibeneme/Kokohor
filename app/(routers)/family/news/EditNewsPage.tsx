@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -20,6 +19,7 @@ import { AppDispatch, RootState } from "@/src/redux/store";
 
 import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
+import { appAlert } from "@/src/ui/Dialog";
 const buildPalette = (c: ThemeColors) => ({
   DARK: c.text,
   PRIMARY_YELLOW: c.primary,
@@ -50,7 +50,7 @@ const EditNewsPage = () => {
 
   const handleUpdate = async () => {
     if (!title.trim() || !content.trim()) {
-      return Alert.alert("Required", "Title and Description cannot be empty.");
+      return appAlert("Required", "Title and Description cannot be empty.");
     }
 
     setLoading(true);
@@ -68,7 +68,7 @@ const EditNewsPage = () => {
         router.back();
       }
     } catch (err) {
-      Alert.alert("Update Failed", "We couldn't save your changes right now.");
+      appAlert("Update Failed", "We couldn't save your changes right now.");
     } finally {
       setLoading(false);
     }
@@ -78,7 +78,7 @@ const EditNewsPage = () => {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         {/* --- CUSTOM HEADER --- */}
         <View style={styles.header}>

@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   Linking,
   Text,
@@ -38,6 +37,7 @@ import axiosInstance from "@/src/redux/services/axiosInstance";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 async function getExpoPushTokenAsync(): Promise<string | null> {
   try {
     if (Platform.OS === "android") {
@@ -141,7 +141,7 @@ const AuthPage = () => {
 
   const openLink = (url: string) => {
     Linking.openURL(url).catch(() => {
-      Alert.alert("Error", "Could not open the link.");
+      appAlert("Error", "Could not open the link.");
     });
   };
 
@@ -166,7 +166,7 @@ const AuthPage = () => {
   const handleSignIn = async () => {
     if (isLoading) return;
     if (!email.trim() || !password.trim()) {
-      Alert.alert("Missing Fields", "Please enter both email and password.");
+      appAlert("Missing Fields", "Please enter both email and password.");
       return;
     }
     setIsLoading(true);
@@ -193,7 +193,7 @@ const AuthPage = () => {
         err?.data?.isVerified === false ||
         err?.response?.data?.isVerified === false
       ) {
-        Alert.alert(
+        appAlert(
           "Verification Required",
           "Your account is not verified. We've sent a code to your email.",
           [{ text: "Enter Code", onPress: () => setView("otp") }]
@@ -201,14 +201,14 @@ const AuthPage = () => {
         return;
       }
       if (statusCode === 400 || statusCode === 401) {
-        Alert.alert(
+        appAlert(
           "Invalid Credentials",
           serverMessage || "The email or password you entered is incorrect."
         );
       } else if (serverMessage?.toLowerCase().includes("verify")) {
         setView("otp");
       } else {
-        Alert.alert("Login Failed", serverMessage || "Something went wrong.");
+        appAlert("Login Failed", serverMessage || "Something went wrong.");
       }
     }
   };
@@ -223,15 +223,15 @@ const AuthPage = () => {
       !phone.trim() ||
       !dob
     ) {
-      Alert.alert("Missing fields", "Please fill all required fields");
+      appAlert("Missing fields", "Please fill all required fields");
       return;
     }
     if (password !== confirmPassword) {
-      Alert.alert("Password Mismatch", "Passwords do not match");
+      appAlert("Password Mismatch", "Passwords do not match");
       return;
     }
     if (!agreedToTerms) {
-      Alert.alert(
+      appAlert(
         "Terms Required",
         "You must accept the Terms of Service and Privacy Policy to continue."
       );
@@ -253,14 +253,14 @@ const AuthPage = () => {
       if (register.fulfilled.match(result)) {
         setView("otp");
       } else {
-        Alert.alert(
+        appAlert(
           "Registration Failed",
           (result.payload as string) || "Please try again."
         );
       }
     } catch (err: any) {
       setIsLoading(false);
-      Alert.alert("Error", err?.message || "Something went wrong.");
+      appAlert("Error", err?.message || "Something went wrong.");
     }
   };
 
@@ -268,7 +268,7 @@ const AuthPage = () => {
     if (isLoading) return;
     const otpCode = getOtpString();
     if (otpCode.length !== 6) {
-      Alert.alert("Required", "Please enter the full 6-digit code.");
+      appAlert("Required", "Please enter the full 6-digit code.");
       return;
     }
     setIsLoading(true);
@@ -278,18 +278,18 @@ const AuthPage = () => {
       );
       setIsLoading(false);
       if (verifyOtp.fulfilled.match(result)) {
-        Alert.alert("Success", "Account verified! Please sign in.");
+        appAlert("Success", "Account verified! Please sign in.");
         setView("signin");
         setOtp(["", "", "", "", "", ""]);
       } else {
-        Alert.alert(
+        appAlert(
           "Verification Failed",
           (result.payload as string) || "Invalid or expired code."
         );
       }
     } catch (err: any) {
       setIsLoading(false);
-      Alert.alert(
+      appAlert(
         "Verification Failed",
         err?.message || "Invalid or expired code."
       );
@@ -304,23 +304,23 @@ const AuthPage = () => {
       const result = await dispatch(resendOtp({ email: email.trim() }));
       setIsLoading(false);
       if (resendOtp.fulfilled.match(result)) {
-        Alert.alert("Sent", "A new code has been sent to your email.");
+        appAlert("Sent", "A new code has been sent to your email.");
       } else {
-        Alert.alert(
+        appAlert(
           "Error",
           (result.payload as string) || "Could not resend code."
         );
       }
     } catch (err: any) {
       setIsLoading(false);
-      Alert.alert("Error", err?.message || "Could not resend code.");
+      appAlert("Error", err?.message || "Could not resend code.");
     }
   };
 
   const handleForgotPassword = async () => {
     if (isLoading) return;
     if (!email.trim()) {
-      return Alert.alert("Required", "Please enter your email");
+      return appAlert("Required", "Please enter your email");
     }
     setIsLoading(true);
     try {
@@ -329,11 +329,11 @@ const AuthPage = () => {
       if (forgotPassword.fulfilled.match(result)) {
         setView("new_password");
       } else {
-        Alert.alert("Error", (result.payload as string) || "Email not found.");
+        appAlert("Error", (result.payload as string) || "Email not found.");
       }
     } catch (err: any) {
       setIsLoading(false);
-      Alert.alert(
+      appAlert(
         "Error",
         err?.message || err?.data?.message || "Could not process request."
       );
@@ -344,7 +344,7 @@ const AuthPage = () => {
     if (isLoading) return;
     const otpCode = getOtpString();
     if (!otpCode || !password) {
-      return Alert.alert("Required", "Fill in OTP and new password");
+      return appAlert("Required", "Fill in OTP and new password");
     }
     setIsLoading(true);
     try {
@@ -357,18 +357,18 @@ const AuthPage = () => {
       );
       setIsLoading(false);
       if (resetPassword.fulfilled.match(result)) {
-        Alert.alert("Success", "Password updated successfully");
+        appAlert("Success", "Password updated successfully");
         setView("signin");
         setOtp(["", "", "", "", "", ""]);
       } else {
-        Alert.alert(
+        appAlert(
           "Error",
           (result.payload as string) || "Could not reset password."
         );
       }
     } catch (err: any) {
       setIsLoading(false);
-      Alert.alert("Error", err?.message || "Could not reset password.");
+      appAlert("Error", err?.message || "Could not reset password.");
     }
   };
 
@@ -395,7 +395,7 @@ const AuthPage = () => {
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         style={styles.keyboardView}
       >
         <ScrollView

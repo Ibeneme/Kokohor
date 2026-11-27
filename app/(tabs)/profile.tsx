@@ -61,6 +61,7 @@ import { router } from "expo-router";
 
 import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 type UserCategory = "privacySettings" | "notificationPreferences";
 
 interface CacheItem {
@@ -741,6 +742,7 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
+      <KeyboardAvoider>
       <View style={styles.modalContainer}>
         <View style={styles.modalHeader}>
           <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
@@ -827,6 +829,7 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
           </View>
         </ScrollView>
       </View>
+      </KeyboardAvoider>
     </Modal>
   );
 };

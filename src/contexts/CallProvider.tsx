@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { AppState, DeviceEventEmitter, PermissionsAndroid, Platform } from "react-native";
+import { AppState, DeviceEventEmitter, Platform } from "react-native";
 import {
   RTCPeerConnection,
   RTCIceCandidate,
@@ -20,7 +20,12 @@ import { Socket } from "socket.io-client";
 import { router } from "expo-router";
 import notifee, { EventType, Event } from "@notifee/react-native";
 import { useSocket } from "@/src/contexts/SocketProvider";
-import { getIceServers } from "@/src/services/iceServers";
+import { getIceServers, invalidateIceServers } from "@/src/services/iceServers";
+import {
+  ensureCallPermissions,
+  ensureCameraPermission,
+  alertMicPermission,
+} from "@/src/services/callPermissions";
 import {
   IncomingCallPayload,
   showIncomingCallNotification,
@@ -148,7 +153,10 @@ interface CallContextValue {
 // ICE servers come from our API now (no TURN key in the app bundle).
 
 const RING_TIMEOUT_MS = 45_000;
-const DISCONNECT_GRACE_MS = 8_000;
+// How long a dropped connection may try to recover (ICE restart / socket
+// rejoin after a Wi-Fi <-> mobile data switch) before the call is ended.
+const DISCONNECT_GRACE_MS = 30_000;
+const MAX_ICE_RESTARTS = 3;
 
 const CallContext = createContext<CallContextValue | undefined>(undefined);
 
@@ -196,6 +204,14 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   const makingOfferRef = useRef(false);
   const firstNegotiationDoneRef = useRef(false);
   const iceRestartedRef = useRef(false);
+  const iceRestartCountRef = useRef(0);
+  const needsIceRestartRef = useRef(false);
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restartIceRef = useRef<(why: string) => void>(() => {});
+  const joinedRoomRef = useRef<string | null>(null);
+  // Incoming call that arrived while the app was in the background: if the
+  // user opens the app while it's still ringing, it rings in-app.
+  const backgroundRingRef = useRef<{ data: IncomingCallPayload; at: number } | null>(null);
   const handleIncomingCallRef = useRef<(d: IncomingCallPayload) => void>(
     () => {}
   );
@@ -232,7 +248,21 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       const inFocus = nextAppState === "active";
       isAppInFocusRef.current = inFocus;
       setIsAppInFocus(inFocus);
-      if (inFocus) dismissStrayCallNotifications();
+      if (inFocus) {
+        dismissStrayCallNotifications();
+        const bg = backgroundRingRef.current;
+        backgroundRingRef.current = null;
+        if (bg && Date.now() - bg.at < RING_TIMEOUT_MS && callStatusRef.current === "idle") {
+          // Still ringing: show it in-app (with ringtone) instead of the notification.
+          setTimeout(() => {
+            if (callStatusRef.current !== "idle") return;
+            handleIncomingCallRef.current(bg.data);
+            if (callInfoRef.current?.roomId === bg.data.roomId) {
+              cancelCallNotification(bg.data.roomId);
+            }
+          }, 300);
+        }
+      }
       console.log(`📱 [CallProvider] App focus changed: active = ${inFocus}`);
     });
 
@@ -306,9 +336,25 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       clearTimeout(disconnectTimerRef.current);
       disconnectTimerRef.current = null;
     }
-    localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    if (restartTimerRef.current) {
+      clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+    }
+    // Stop every local track (mic + camera) so the OS releases the devices
+    // (and the green privacy dot) the moment the call ends.
+    const local = localStreamRef.current;
+    local?.getTracks().forEach((t) => {
+      try {
+        t.stop();
+      } catch {}
+    });
+    try {
+      (local as any)?.release?.();
+    } catch {}
     localStreamRef.current = null;
-    localVideoTrackRef.current?.stop();
+    try {
+      localVideoTrackRef.current?.stop();
+    } catch {}
     localVideoTrackRef.current = null;
     setLocalVideoStream(null);
     setRemoteVideoStream(null);
@@ -319,7 +365,15 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     makingOfferRef.current = false;
     firstNegotiationDoneRef.current = false;
     iceRestartedRef.current = false;
+    iceRestartCountRef.current = 0;
+    needsIceRestartRef.current = false;
+    joinedRoomRef.current = null;
     if (pc.current) {
+      const old = pc.current;
+      old.onicecandidate = null as any;
+      (old as any).ontrack = null;
+      (old as any).onconnectionstatechange = null;
+      (old as any).oniceconnectionstatechange = null;
       try {
         pc.current.close();
       } catch (err) {
@@ -420,14 +474,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   const acquireCameraTrack = useCallback(async () => {
     try {
       console.log(`📷 [CallProvider] Acquiring camera track...`);
-      if (Platform.OS === "android") {
-        const res = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.CAMERA
-        );
-        if (res !== PermissionsAndroid.RESULTS.GRANTED) {
-          console.warn("📷 [CallProvider] Camera permission denied");
-          return null;
-        }
+      if (!(await ensureCameraPermission())) {
+        console.warn("📷 [CallProvider] Camera permission denied");
+        return null;
       }
       const camStream = (await mediaDevices.getUserMedia({
         audio: false,
@@ -481,6 +530,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsCameraOff(false);
     setIsFrontCamera(true);
     setIsVideoCall(true);
+    // Add the "camera" type to the call's foreground service so video keeps
+    // running when the app is backgrounded (Android 14+).
+    startCallForegroundService("Kokohor call", "Video call in progress", { video: true });
     console.log(`✅ [CallProvider] Local video added to peer connection`);
     return true;
   }, [acquireCameraTrack]);
@@ -662,13 +714,12 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       const stillCurrent = () => connectingRoomRef.current === info.roomId;
 
       try {
-        if (Platform.OS === "android") {
-          const res = await PermissionsAndroid.request(
-            PermissionsAndroid.PERMISSIONS.RECORD_AUDIO
-          );
-          if (res !== PermissionsAndroid.RESULTS.GRANTED) {
-            throw new Error("Microphone permission denied");
-          }
+        // Mic (+ camera for video, + Bluetooth headset) BEFORE the foreground
+        // service: Android 14 refuses a microphone service without it.
+        const perms = await ensureCallPermissions({ video: wantsVideo });
+        if (!perms.mic) {
+          alertMicPermission(perms.blocked);
+          throw new Error("Microphone permission denied");
         }
         if (!stillCurrent()) return;
 
@@ -683,7 +734,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         if (info.isCaller && callStatusRef.current === "ringing") startOutgoingRing();
         else stopAllRinging();
         // Keeps the mic alive if the app is backgrounded / screen locks (Android).
-        startCallForegroundService("Kokohor call", wantsVideo ? "Video call in progress" : "Voice call in progress");
+        startCallForegroundService(
+          "Kokohor call",
+          wantsVideo ? "Video call in progress" : "Voice call in progress",
+          { video: wantsVideo && perms.camera }
+        );
 
         const iceServers = await getIceServers();
         if (!stillCurrent()) return;
@@ -738,76 +793,138 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
           if (track?.kind === "video") {
             console.log("📹 [CallProvider] remote video track received");
-            if (stream) {
-              setRemoteVideoStream(stream);
-            } else {
-              setRemoteVideoStream(new MediaStream([track]));
-            }
+            const videoStream = stream || new MediaStream([track]);
+            setRemoteVideoStream(videoStream);
+            // Unmount the remote <RTCView> as soon as that track ends.
+            const onEnded = () => {
+              if (pc.current !== connection) return;
+              setRemoteVideoStream((cur: MediaStream | null) => (cur === videoStream ? null : cur));
+            };
+            try {
+              track.addEventListener?.("ended", onEnded);
+            } catch {}
             setIsVideoCall(true);
             applySpeaker(true);
           }
         };
 
-        (connection as any).oniceconnectionstatechange = () => {
-          if (pc.current !== connection) return;
-          const s = connection.iceConnectionState;
-          console.log(`🧊 [${Date.now() % 100000}] iceConnectionState:`, s);
+        // ---- Connection health: recover instead of hanging up ----
+        // Wi-Fi <-> mobile data switches, CGNAT rebinding and lifts make the
+        // connection go "disconnected" / "failed" for a while. Restart ICE
+        // (new candidates, incl. TURN relay) and only end the call if it
+        // hasn't recovered within DISCONNECT_GRACE_MS.
+        const isConnectedState = () => {
+          const st = (connection as any).connectionState;
+          const ice = (connection as any).iceConnectionState;
+          // ICE state is the leading signal (connectionState lags behind it).
+          return ice ? ice === "connected" || ice === "completed" : st === "connected";
         };
 
-        connection.onconnectionstatechange = () => {
-          if (pc.current !== connection) return;
-          const state = connection.connectionState;
-          console.log(`🔄 [${Date.now() % 100000}] connectionState:`, state);
-
-          if (state === "disconnected") {
-            console.warn(
-              "⚠️ [CallProvider] Peer connection DISCONNECTED. Starting grace timer..."
-            );
-            if (!disconnectTimerRef.current) {
-              disconnectTimerRef.current = setTimeout(() => {
-                disconnectTimerRef.current = null;
-                console.log(
-                  "⏰ [CallProvider] Disconnect grace timer expired. Ending call."
-                );
-                if (pc.current === connection) endCallRef.current();
-              }, DISCONNECT_GRACE_MS);
+        const restartIce = async (why: string) => {
+          if (pc.current !== connection || isConnectedState()) return;
+          const s = socketRef.current;
+          if (!s || !s.connected) {
+            // Signaling is down: do it once the socket has rejoined the call.
+            needsIceRestartRef.current = true;
+            return;
+          }
+          if (iceRestartCountRef.current >= MAX_ICE_RESTARTS) return;
+          if (connection.signalingState !== "stable" || makingOfferRef.current) {
+            // Mid-negotiation: try again shortly instead of giving up.
+            if (!restartTimerRef.current) {
+              restartTimerRef.current = setTimeout(() => {
+                restartTimerRef.current = null;
+                restartIce(why);
+              }, 2000);
             }
-          } else if (state === "failed") {
-            console.warn(
-              "⚠️ [CallProvider] Peer connection FAILED. Triggering ICE restart..."
-            );
-
-            const s = socketRef.current;
-            if (
-              callInfoRef.current?.isCaller &&
-              !iceRestartedRef.current &&
-              s
-            ) {
-              iceRestartedRef.current = true;
-
-              (async () => {
-                try {
-                  console.log(
-                    `🔄 [CallProvider] Creating ICE restart offer...`
-                  );
-                  const offer = await connection.createOffer({
-                    iceRestart: true,
-                  } as any);
-                  await connection.setLocalDescription(offer);
-                  s.emit("kookohor-offer", {
-                    offer,
-                    roomId: activeRoomIdRef.current,
-                  });
-                } catch (err) {
-                  console.error("❌ ICE restart failed:", err);
-                  endCallRef.current();
-                }
-              })();
-            } else {
-              endCallRef.current();
-            }
+            return;
+          }
+          iceRestartCountRef.current += 1;
+          needsIceRestartRef.current = false;
+          iceRestartedRef.current = true;
+          console.log(`🔄 [CallProvider] ICE restart #${iceRestartCountRef.current} (${why})`);
+          makingOfferRef.current = true;
+          try {
+            // Fresh TURN credentials in case the old ones expired.
+            invalidateIceServers();
+            const fresh = await getIceServers();
+            try {
+              (connection as any).setConfiguration?.({
+                iceServers: fresh,
+                bundlePolicy: "max-bundle",
+                rtcpMuxPolicy: "require",
+              });
+            } catch {}
+            if (pc.current !== connection) return;
+            const offer = await connection.createOffer({ iceRestart: true } as any);
+            await connection.setLocalDescription(offer);
+            s.emit("kookohor-offer", { offer, roomId: activeRoomIdRef.current });
+          } catch (err) {
+            console.warn("❌ [CallProvider] ICE restart failed:", err);
+          } finally {
+            makingOfferRef.current = false;
           }
         };
+        restartIceRef.current = restartIce;
+
+        const onHealthChange = () => {
+          if (pc.current !== connection) return;
+          const st = (connection as any).connectionState;
+          const ice = (connection as any).iceConnectionState;
+          console.log(`🔄 [${Date.now() % 100000}] connection: ${st} / ice: ${ice}`);
+
+          if (isConnectedState()) {
+            if (disconnectTimerRef.current) {
+              clearTimeout(disconnectTimerRef.current);
+              disconnectTimerRef.current = null;
+            }
+            if (restartTimerRef.current) {
+              clearTimeout(restartTimerRef.current);
+              restartTimerRef.current = null;
+            }
+            iceRestartCountRef.current = 0;
+            needsIceRestartRef.current = false;
+            const cs = callStatusRef.current;
+            if (cs === "connecting" || cs === "ringing") {
+              if (connectionDelayTimerRef.current) {
+                clearTimeout(connectionDelayTimerRef.current);
+                connectionDelayTimerRef.current = null;
+              }
+              stopAllRinging();
+              setStatus("connected");
+            }
+            return;
+          }
+
+          const broken = st === "failed" || ice === "failed";
+          const shaky = st === "disconnected" || ice === "disconnected";
+          if (!broken && !shaky) return;
+
+          // Give up only if it never comes back.
+          if (!disconnectTimerRef.current) {
+            disconnectTimerRef.current = setTimeout(() => {
+              disconnectTimerRef.current = null;
+              if (pc.current === connection && !isConnectedState()) {
+                console.log("⏰ [CallProvider] Connection didn't recover. Ending call.");
+                endCallRef.current();
+              }
+            }, DISCONNECT_GRACE_MS);
+          }
+
+          // The caller restarts first; the callee only as a backup, later,
+          // so both sides don't offer at the same time.
+          const delay = broken
+            ? callInfoRef.current?.isCaller ? 0 : 2500
+            : callInfoRef.current?.isCaller ? 1500 : 5000;
+          if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+          restartTimerRef.current = setTimeout(() => {
+            restartTimerRef.current = null;
+            restartIce(broken ? "failed" : "disconnected");
+          }, delay);
+        };
+
+        (connection as any).oniceconnectionstatechange = onHealthChange;
+        connection.onconnectionstatechange = onHealthChange;
 
         console.log(
           `🎙️ [CallProvider] Requesting local audio media stream via getUserMedia...`
@@ -839,13 +956,15 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         console.log(
           `📡 [CallProvider] Emitting kookohor-join-room for room: ${info.roomId}`
         );
-        activeSocket.emit("kookohor-join-room", {
+        // Use the live socket (it may have been replaced while we awaited).
+        (socketRef.current || activeSocket).emit("kookohor-join-room", {
           roomId: info.roomId,
           callerId: info.callerId,
           receiverId: info.receiverId,
           isCaller: info.isCaller,
           callType: wantsVideo ? "video" : "audio",
         });
+        joinedRoomRef.current = info.roomId;
       } catch (err) {
         console.error("💥 [CallProvider] connectCall error:", err);
         if (stillCurrent()) endCallRef.current();
@@ -945,8 +1064,6 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
-      shownCallsRef.current.add(roomId);
-
       const newCallInfo: CallInfo = {
         roomId,
         callerId: String(data.callerId),
@@ -962,14 +1079,19 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
       if (!isAppInFocusRef.current) {
         console.log(
-          "📴 [CallProvider] App is NOT in focus. Skipping in-app banner, triggering push notification."
+          "📴 [CallProvider] App is NOT in focus. Showing the call notification."
         );
+        // Remembered so that opening the app while it still rings switches
+        // to the in-app ringing screen + ringtone (see the AppState effect).
+        backgroundRingRef.current = { data: { ...data, roomId }, at: Date.now() };
         if (Platform.OS === "android") {
           showIncomingCallNotification({ ...data, roomId });
         }
         return;
       }
 
+      backgroundRingRef.current = null;
+      shownCallsRef.current.add(roomId);
       applyCallInfo(newCallInfo);
       setStatus("ringing");
     },
@@ -1223,8 +1345,14 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     };
 
     const onIce = async ({ candidate }: { candidate: RTCIceCandidateInit }) => {
+      if (!candidate) return;
       const connection = pc.current;
-      if (!connection || !candidate) return;
+      if (!connection) {
+        // The peer connection is still being created (permissions / ICE
+        // server fetch): keep the candidate for this call instead of dropping it.
+        if (activeRoomIdRef.current) pendingIceRef.current.push(candidate);
+        return;
+      }
       if (!connection.remoteDescription) {
         console.log(
           `🧊 [CallProvider] Remote description not set yet. Queuing ICE candidate.`
@@ -1271,10 +1399,21 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!cur || cur.roomId !== roomId) return;
       if (callKey && cur.callKey && callKey !== cur.callKey) return;
       const st = callStatusRef.current;
+      stopAllRinging();
       if (st === "ringing" || st === "connecting") {
-        console.log(
-          `⏳ [CallProvider] Call accepted. Delaying 'connected' status by 24 seconds...`
-        );
+        // "connected" is normally set by the peer connection itself (see
+        // onHealthChange). This is only a fallback for devices that never
+        // report it.
+        const conn = pc.current as any;
+        if (
+          conn &&
+          (conn.connectionState === "connected" ||
+            conn.iceConnectionState === "connected" ||
+            conn.iceConnectionState === "completed")
+        ) {
+          setStatus("connected");
+          return;
+        }
         if (connectionDelayTimerRef.current)
           clearTimeout(connectionDelayTimerRef.current);
         connectionDelayTimerRef.current = setTimeout(() => {
@@ -1288,6 +1427,62 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       }
     };
 
+    // ---- Socket reconnected (network switch / app resumed) ----
+    // Put the new socket back in the call room; the ack says whether the
+    // call still exists, so a call that ended while we were offline doesn't
+    // stay on screen as a ghost.
+    const onSocketConnect = () => {
+      const info = callInfoRef.current;
+      const st = callStatusRef.current;
+      if (!info || st === "idle" || st === "ended") return;
+      if (joinedRoomRef.current === info.roomId) {
+        socket.emit(
+          "kookohor-rejoin-room",
+          { roomId: info.roomId },
+          (ack: { ok: boolean; reason?: string } | undefined) => {
+            if (callInfoRef.current?.roomId !== info.roomId) return;
+            if (ack && !ack.ok) {
+              console.log(`👻 [CallProvider] Call ${info.roomId} is gone on the server (${ack.reason}).`);
+              handleRemoteEnded(info.roomId, info.callKey);
+              return;
+            }
+            const conn = pc.current as any;
+            const healthy =
+              conn &&
+              (conn.connectionState === "connected" ||
+                conn.iceConnectionState === "connected" ||
+                conn.iceConnectionState === "completed");
+            if (conn && !healthy && (info.isCaller || needsIceRestartRef.current)) {
+              restartIceRef.current("socket rejoined");
+            }
+          }
+        );
+      } else if (!info.isCaller && st === "ringing") {
+        socket.emit(
+          "kookohor-call-alive",
+          { roomId: info.roomId, callKey: info.callKey },
+          (ack: { alive: boolean } | undefined) => {
+            if (ack && !ack.alive && callInfoRef.current?.roomId === info.roomId) {
+              handleRemoteEnded(info.roomId, info.callKey);
+            }
+          }
+        );
+      }
+    };
+
+    const onPeerRejoined = ({ roomId }: { roomId?: string } = {}) => {
+      if (!roomId || roomId !== activeRoomIdRef.current) return;
+      const conn = pc.current as any;
+      if (!conn) return;
+      const healthy =
+        conn.connectionState === "connected" ||
+        conn.iceConnectionState === "connected" ||
+        conn.iceConnectionState === "completed";
+      if (!healthy && callInfoRef.current?.isCaller) restartIceRef.current("peer rejoined");
+    };
+
+    socket.on("connect", onSocketConnect);
+    socket.on("kookohor-peer-rejoined", onPeerRejoined);
     socket.on("incoming-call", onIncoming);
     socket.on("kookohor-user-connected", onUserConnected);
     socket.on("kookohor-offer", onOffer);
@@ -1298,6 +1493,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     socket.on("call-accepted", onAccepted);
 
     return () => {
+      socket.off("connect", onSocketConnect);
+      socket.off("kookohor-peer-rejoined", onPeerRejoined);
       socket.off("incoming-call", onIncoming);
       socket.off("kookohor-user-connected", onUserConnected);
       socket.off("kookohor-offer", onOffer);

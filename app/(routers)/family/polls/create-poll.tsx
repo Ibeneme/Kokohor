@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -26,6 +25,7 @@ import { AppText } from "@/src/ui/AppText";
 import { AppDispatch } from "@/src/redux/store";
 import { createContent } from "@/src/redux/slices/feedSlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 
 const CreatePollPage = () => {
   const router = useRouter();
@@ -61,7 +61,7 @@ const CreatePollPage = () => {
     if (form.options.length < 6) {
       setForm({ ...form, options: [...form.options, ""] });
     } else {
-      Alert.alert("Limit Reached", "Max 6 options.");
+      appAlert("Limit Reached", "Max 6 options.");
     }
   };
 
@@ -77,13 +77,13 @@ const CreatePollPage = () => {
     const now = new Date();
 
     if (!form.title.trim())
-      return Alert.alert("Required", "Please enter a question.");
+      return appAlert("Required", "Please enter a question.");
     if (validOptions.length < 2)
-      return Alert.alert("Required", "Minimum 2 options.");
+      return appAlert("Required", "Minimum 2 options.");
 
     // Future Check (1-minute buffer)
     if (form.endDate.getTime() <= now.getTime() + 60000) {
-      return Alert.alert("Invalid Date", "The deadline must be in the future.");
+      return appAlert("Invalid Date", "The deadline must be in the future.");
     }
 
     setIsSubmitting(true);
@@ -105,7 +105,7 @@ const CreatePollPage = () => {
       if (createContent.fulfilled.match(action)) {
         router.back();
       } else {
-        Alert.alert("Error", "Failed to launch poll.");
+        appAlert("Error", "Failed to launch poll.");
       }
     } finally {
       setIsSubmitting(false);

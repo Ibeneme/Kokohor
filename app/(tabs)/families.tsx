@@ -6,8 +6,7 @@ import {
   StyleSheet,
   RefreshControl,
   Animated,
-  Alert,
-} from "react-native";
+  } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -40,6 +39,8 @@ import { useTheme } from "@/src/contexts/ThemeProvider";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { appAlert } from "@/src/ui/Dialog";
 // ---------- Native Animated Shimmer Component ----------
 const ShimmerPlaceholder = ({ style }: { style?: any }) => {
   const styles = useStyles();
@@ -251,7 +252,7 @@ const HomePage = () => {
       router.push(`/(routers)/family/${result?.family._id}`);
       setInviteCode("");
     } catch (err: any) {
-      Alert.alert("Invalid Entry", "The invite code provided is incorrect.");
+      appAlert("Invalid Entry", "The invite code provided is incorrect.");
     } finally {
       setIsSearchingCode(false);
     }
@@ -300,7 +301,9 @@ const HomePage = () => {
           </View>
         </View>
 
+        <KeyboardAvoider>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
@@ -502,6 +505,7 @@ const HomePage = () => {
             </View>
           )}
         </ScrollView>
+        </KeyboardAvoider>
       </Animated.View>
     </SafeAreaView>
   );

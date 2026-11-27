@@ -158,3 +158,26 @@ Pair with the matching server build (`full-server-kokohor`), which adds the
 - **Security:** the app sends its JWT in the socket handshake, and TURN
   credentials come from the server. See `SECURITY.md` in the server for the
   full audit and what is and isn't end-to-end encrypted.
+
+## Android reliability pass (calls, push, keyboard)
+
+- Keyboard: every input screen / sheet now avoids the soft keyboard on Android
+  (edge-to-edge needs `behavior="height"`/`"padding"`, not `undefined`).
+  New `src/ui/KeyboardAvoider.tsx` wraps modals and list screens with inputs.
+- Incoming calls: socket never gives up reconnecting (was 10 attempts) and
+  reconnects on network change / app resume; a call that arrived while the
+  app was backgrounded rings in-app when the app is opened.
+- Push: removed `@react-native-firebase/messaging` (unused in JS) — its FCM
+  service took every push away from expo-notifications on Android.
+  `app.config.js` + `.easignore` deliver google-services.json to EAS.
+- TURN: ICE servers are only cached when a TURN server is present; refreshed
+  on ICE restart. Server supports own TURN via TURN_URLS / TURN_USERNAME /
+  TURN_CREDENTIAL.
+- Media: <RTCView> only renders streams with a live video track; remote video
+  never mirrored; ICE candidates queued until the peer connection and remote
+  description exist; all tracks stopped and released on hang-up.
+- Android 14+: permissions requested before the foreground service; service
+  types microphone|camera.
+- Reconnects: ICE restart on disconnected/failed (call ends only after 30s
+  without recovery); socket rejoin of the call room after reconnect with
+  server-side 20s grace; ghost calls cleared via rejoin / call-alive acks.

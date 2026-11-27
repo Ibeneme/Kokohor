@@ -30,7 +30,11 @@ import {
   Plus,
   MoreVertical,
   BellOff,
+  Search,
 } from "lucide-react-native";
+import { SearchBar } from "@/src/components/SearchBar";
+import { useChatSearch } from "@/src/hooks/useChatSearch";
+import { feedContentSearchText } from "@/src/utils/searchText";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { useGroupCall } from "@/src/contexts/GroupCallProvider";
@@ -262,7 +266,12 @@ export default function FamilyChatScreen() {
   }, [chronological, dispatch, highlightAnim]);
 
   useEffect(() => {
-    if (chronological.length > 0 && !focusPendingRef.current && !highlightId) {
+    if (
+      chronological.length > 0 &&
+      !focusPendingRef.current &&
+      !highlightId &&
+      !searchOpenRef.current
+    ) {
       requestAnimationFrame(() =>
         listRef.current?.scrollToEnd({ animated: true }),
       );
@@ -270,11 +279,49 @@ export default function FamilyChatScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chronological.length]);
 
+  // ---- Find in chat: messages, posts, polls, donations, comments, ... ----
+  const search = useChatSearch<FeedContent>(
+    chronological,
+    (item) => feedContentSearchText(item),
+    (item) => item._id,
+  );
+  const searchOpenRef = useRef(false);
+  searchOpenRef.current = search.open;
+
+  useEffect(() => {
+    if (search.activeRowIndex === null) return;
+    const index = search.activeRowIndex;
+    requestAnimationFrame(() =>
+      listRef.current?.scrollToIndex({
+        index,
+        animated: true,
+        viewPosition: 0.4,
+      }),
+    );
+  }, [search.activeRowIndex, search.activeId]);
+
   const renderWithFocus = (
     item: FeedContent,
     render: () => React.ReactElement | null,
   ) => {
     const el = render();
+    if (search.open && search.activeId === item._id) {
+      return (
+        <View
+          style={{
+            borderRadius: 18,
+            borderWidth: 2,
+            borderColor: colors.warning,
+            backgroundColor: withAlpha(colors.warning, 0.12),
+            marginHorizontal: -6,
+            paddingHorizontal: 6,
+            paddingTop: 4,
+          }}
+        >
+          {el}
+        </View>
+      );
+    }
     if (item._id !== highlightId) return el;
     return (
       <Animated.View
@@ -377,75 +424,141 @@ export default function FamilyChatScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={["top"]}
     >
-      {/* Header */}
+      {/* Header: family name full width, actions in their own row below */}
       <View style={[styles.header, { borderBottomColor: colors.divider }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <ChevronLeft size={24} color={colors.text} />
-        </TouchableOpacity>
-
-        <FamilyAvatar
-          name={familyName || family?.familyName || "Family"}
-          photo={(family as any)?.familyPhoto}
-          seed={familyId}
-          size={38}
-          style={{ marginRight: 8 }}
-        />
-        <TouchableOpacity
-          style={styles.headerTitleWrap}
-          onPress={() =>
-            familyId && router.push(`/(routers)/family/${familyId}`)
-          }
-          activeOpacity={0.7}
-        >
-          <AppText
-            type="bold"
-            style={[typeStyle.h3, { color: colors.text }]}
-            numberOfLines={1}
+        <View style={styles.headerTop}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backBtn}
           >
-            {familyName || family?.familyName || "Family"}
-          </AppText>
-          <AppText style={[typeStyle.caption, { color: colors.textMuted }]}>
-            {(family?.members?.length || 0) + 1} members · tap for family info
-          </AppText>
-        </TouchableOpacity>
+            <ChevronLeft size={24} color={colors.text} />
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.callBtn, { backgroundColor: colors.card }]}
-          onPress={() =>
-            familyId &&
-            router.push({
-              pathname: "/family/create-post",
-              params: { familyId },
-            })
-          }
-          activeOpacity={0.8}
-        >
-          <Plus size={18} color={colors.primary} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.callBtn, { backgroundColor: colors.card }]}
-          onPress={() => setCallPickerVisible(true)}
-          activeOpacity={0.8}
-        >
-          <Phone size={18} color={colors.primary} />
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.callBtn, { backgroundColor: colors.card }]}
-          onPress={() => setMuteSheetVisible(true)}
-          activeOpacity={0.8}
-        >
-          {familySnoozed || familyBlocked ? (
-            <BellOff
-              size={18}
-              color={familyBlocked ? colors.danger : colors.textMuted}
+          <TouchableOpacity
+            style={styles.headerTitleWrap}
+            onPress={() =>
+              familyId && router.push(`/(routers)/family/${familyId}`)
+            }
+            activeOpacity={0.7}
+          >
+            <FamilyAvatar
+              name={familyName || family?.familyName || "Family"}
+              photo={(family as any)?.familyPhoto}
+              seed={familyId}
+              size={40}
+              style={{ marginRight: 10 }}
             />
-          ) : (
-            <MoreVertical size={18} color={colors.textMuted} />
-          )}
-        </TouchableOpacity>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText
+                type="bold"
+                style={[typeStyle.h3, { color: colors.text }]}
+                numberOfLines={1}
+              >
+                {familyName || family?.familyName || "Family"}
+              </AppText>
+              <AppText
+                style={[typeStyle.caption, { color: colors.textMuted }]}
+                numberOfLines={1}
+              >
+                {(family?.members?.length || 0) + 1} members · tap for family
+                info
+              </AppText>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            onPress={search.openSearch}
+            activeOpacity={0.8}
+            accessibilityLabel="Search in chat"
+          >
+            <Search size={17} color={colors.primary} />
+            <AppText
+              type="medium"
+              style={[styles.actionLabel, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              Search
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            onPress={() =>
+              familyId &&
+              router.push({
+                pathname: "/family/create-post",
+                params: { familyId },
+              })
+            }
+            activeOpacity={0.8}
+            accessibilityLabel="New post"
+          >
+            <Plus size={17} color={colors.primary} />
+            <AppText
+              type="medium"
+              style={[styles.actionLabel, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              Post
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            onPress={() => setCallPickerVisible(true)}
+            activeOpacity={0.8}
+            accessibilityLabel="Call family"
+          >
+            <Phone size={17} color={colors.primary} />
+            <AppText
+              type="medium"
+              style={[styles.actionLabel, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              Call
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            onPress={() => setMuteSheetVisible(true)}
+            activeOpacity={0.8}
+            accessibilityLabel="More options"
+          >
+            {familySnoozed || familyBlocked ? (
+              <BellOff
+                size={17}
+                color={familyBlocked ? colors.danger : colors.textMuted}
+              />
+            ) : (
+              <MoreVertical size={17} color={colors.textMuted} />
+            )}
+            <AppText
+              type="medium"
+              style={[styles.actionLabel, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              More
+            </AppText>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {search.open && (
+        <SearchBar
+          value={search.query}
+          onChangeText={search.setQuery}
+          onClose={search.close}
+          placeholder="Search this family's chat"
+          matchCount={search.matches.length}
+          activeIndex={search.activeIndex}
+          onPrev={search.prev}
+          onNext={search.next}
+        />
+      )}
 
       <MuteBlockSheet
         visible={muteSheetVisible}
@@ -569,8 +682,8 @@ export default function FamilyChatScreen() {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={90}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
         <FlatList
           ref={listRef}
@@ -578,7 +691,11 @@ export default function FamilyChatScreen() {
           keyExtractor={(item) => item._id}
           contentContainerStyle={{ padding: 12, paddingBottom: 24 }}
           onContentSizeChange={() => {
-            if (!focusPendingRef.current && !highlightId)
+            if (
+              !focusPendingRef.current &&
+              !highlightId &&
+              !searchOpenRef.current
+            )
               listRef.current?.scrollToEnd({ animated: false });
           }}
           ListEmptyComponent={
@@ -899,15 +1016,40 @@ export default function FamilyChatScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
     paddingHorizontal: 8,
     paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 4,
+    gap: 10,
+  },
+  headerTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
   },
   backBtn: { padding: 8 },
-  headerTitleWrap: { flex: 1 },
+  headerTitleWrap: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  headerActions: {
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 8,
+  },
+  actionBtn: {
+    flex: 1,
+    minWidth: 0,
+    height: 38,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 6,
+  },
+  actionLabel: { fontSize: 12.5 },
   callBtn: {
     width: 38,
     height: 38,

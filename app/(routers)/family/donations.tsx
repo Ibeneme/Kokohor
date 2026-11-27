@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   StyleSheet,
   RefreshControl,
-  Alert,
   ScrollView,
   Modal,
   Image,
@@ -45,6 +44,7 @@ import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 const CURRENCIES = [
   { code: "NGN", symbol: "₦", flag: "🇳🇬", rate: 1 },
   { code: "USD", symbol: "$", flag: "🇺🇸", rate: 1400 },
@@ -171,7 +171,7 @@ const DonationCampaignPage = () => {
 
   const handleSaveCampaign = async () => {
     if (!title || !targetAmount || !bankName || !accountNumber) {
-      Alert.alert("Error", "Required fields missing.");
+      appAlert("Error", "Required fields missing.");
       return;
     }
 
@@ -180,7 +180,7 @@ const DonationCampaignPage = () => {
     const alreadyRaised = Number(editingItem?.totalRaised) || 0;
 
     if (targetInNaira <= alreadyRaised) {
-      Alert.alert(
+      appAlert(
         "Invalid Target",
         `Target amount must be greater than the amount already raised (${formatDisplay(
           alreadyRaised
@@ -190,7 +190,7 @@ const DonationCampaignPage = () => {
     }
 
     if (minInNaira <= 0) {
-      Alert.alert("Error", "Minimum donation must be greater than 0.");
+      appAlert("Error", "Minimum donation must be greater than 0.");
       return;
     }
 
@@ -217,7 +217,7 @@ const DonationCampaignPage = () => {
       }
       onRefresh();
     } catch (err: any) {
-      Alert.alert(
+      appAlert(
         "Error",
         typeof err === "string" ? err : err?.message || "Error"
       );
@@ -231,13 +231,13 @@ const DonationCampaignPage = () => {
       (selectedCampaign?.totalRaised || 0) >=
       (selectedCampaign?.targetAmount || 0)
     ) {
-      Alert.alert("Closed", "This campaign has already reached its goal.");
+      appAlert("Closed", "This campaign has already reached its goal.");
       setDonateModalVisible(false);
       return;
     }
 
     if (!donationAmount || !paymentProof) {
-      Alert.alert("Error", "Missing amount or proof.");
+      appAlert("Error", "Missing amount or proof.");
       return;
     }
 
@@ -245,7 +245,7 @@ const DonationCampaignPage = () => {
     const minRequired = selectedCampaign?.minimumDonation || 0;
 
     if (amountInNaira < minRequired) {
-      Alert.alert(
+      appAlert(
         "Below Minimum",
         `Minimum contribution is ${formatDisplay(minRequired)}`
       );
@@ -270,10 +270,10 @@ const DonationCampaignPage = () => {
       ).unwrap();
       setPaymentProof(null);
       setDonationAmount("");
-      Alert.alert("Success", "Contribution submitted!");
+      appAlert("Success", "Contribution submitted!");
       onRefresh();
     } catch (err: any) {
-      Alert.alert(
+      appAlert(
         "Error",
         typeof err === "string" ? err : err?.message || "Something went wrong"
       );

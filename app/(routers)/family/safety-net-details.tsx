@@ -6,7 +6,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Linking,
-  Alert,
   Modal,
   ActivityIndicator,
   Dimensions,
@@ -41,6 +40,8 @@ import {
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { appAlert } from "@/src/ui/Dialog";
 const { width, height } = Dimensions.get("window");
 
 const SafetyNetDetails = () => {
@@ -126,13 +127,13 @@ const SafetyNetDetails = () => {
       setDeleteModalVisible(false);
       router.back();
     } catch (err: any) {
-      Alert.alert("Error", err || "Failed to delete");
+      appAlert("Error", err || "Failed to delete");
     }
   };
 
   const handleUpdate = async () => {
     if (!title.trim()) {
-      Alert.alert("Error", "Title cannot be empty.");
+      appAlert("Error", "Title cannot be empty.");
       return;
     }
 
@@ -145,11 +146,11 @@ const SafetyNetDetails = () => {
       ).unwrap();
 
       setEditModalVisible(false);
-      Alert.alert("Success", "Vault updated successfully.");
+      appAlert("Success", "Vault updated successfully.");
       // Refresh details
       dispatch(getSafetyNetById(activeData._id));
     } catch (err: any) {
-      Alert.alert("Error", err || "Failed to update vault");
+      appAlert("Error", err || "Failed to update vault");
     }
   };
 
@@ -380,6 +381,7 @@ const SafetyNetDetails = () => {
 
       {/* EDIT MODAL */}
       <Modal visible={editModalVisible} transparent animationType="slide">
+        <KeyboardAvoider sheet>
         <View style={styles.modalOverlay}>
           <View style={styles.editModalContent}>
             <View style={styles.modalHeaderRow}>
@@ -439,6 +441,7 @@ const SafetyNetDetails = () => {
             </View>
           </View>
         </View>
+        </KeyboardAvoider>
       </Modal>
 
       {/* IMAGE ZOOM MODAL */}

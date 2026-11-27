@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   Image,
   Modal,
-  Alert,
   StyleSheet,
   ActivityIndicator,
   ScrollView,
@@ -26,6 +25,7 @@ import {
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 const VerificationListPage = () => {
   const styles = useStyles();
   const tc = useTheme().colors;
@@ -88,7 +88,7 @@ const VerificationListPage = () => {
     if (!selectedContribution?._id) return;
 
     if (status === "REJECTED" && !rejectionReason.trim()) {
-      Alert.alert(
+      appAlert(
         "Reason Required",
         "Please provide a reason for rejecting this payment."
       );
@@ -114,14 +114,14 @@ const VerificationListPage = () => {
         await dispatch(getAdminFamilyContributions(familyId)).unwrap();
       }
 
-      Alert.alert(
+      appAlert(
         "Success",
         `Payment ${
           status === "VERIFIED" ? "Approved" : "Rejected"
         } successfully.`
       );
     } catch (err: any) {
-      Alert.alert(
+      appAlert(
         "Error",
         typeof err === "string" ? err : err?.message || "Something went wrong"
       );

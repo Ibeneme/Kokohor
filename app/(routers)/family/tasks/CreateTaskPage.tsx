@@ -4,7 +4,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Alert,
   ScrollView,
   Modal,
   FlatList,
@@ -29,6 +28,7 @@ import { AppDispatch, RootState } from "@/src/redux/store";
 import { createContent } from "@/src/redux/slices/feedSlice";
 import { getFamilyById } from "@/src/redux/slices/familySlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 
 const CreateTaskPage = () => {
   const router = useRouter();
@@ -72,7 +72,7 @@ const CreateTaskPage = () => {
 
   const handleSave = async () => {
     if (!title.trim())
-      return Alert.alert("Required", "Please enter a task title.");
+      return appAlert("Required", "Please enter a task title.");
     try {
       await dispatch(
         createContent({
@@ -90,7 +90,7 @@ const CreateTaskPage = () => {
       ).unwrap();
       router.back();
     } catch (error: any) {
-      Alert.alert("Error", error || "Failed to create task.");
+      appAlert("Error", error || "Failed to create task.");
     }
   };
 

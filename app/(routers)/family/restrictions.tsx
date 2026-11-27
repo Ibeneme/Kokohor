@@ -7,7 +7,6 @@ import {
   Switch,
   TextInput,
   ActivityIndicator,
-  Alert,
   Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,6 +23,8 @@ import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { updateMemberRights } from "@/src/redux/slices/familySlice";
 
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { appAlert } from "@/src/ui/Dialog";
 const PERMISSION_CONFIG = [
   { key: "canPostNews", label: "Can post family news" },
   { key: "canPostSuggestions", label: "Can post suggestions" },
@@ -78,10 +79,10 @@ const MemberRestrictionsPage = () => {
         })
       ).unwrap();
 
-      Alert.alert("Success", "Member permissions updated successfully");
+      appAlert("Success", "Member permissions updated successfully");
       router.back();
     } catch (err: any) {
-      Alert.alert("Error", err || "Failed to update permissions");
+      appAlert("Error", err || "Failed to update permissions");
     } finally {
       setIsSaving(false);
     }
@@ -109,7 +110,8 @@ const MemberRestrictionsPage = () => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView
+      <KeyboardAvoider>
+      <ScrollView keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollBody}
         showsVerticalScrollIndicator={false}
       >
@@ -213,6 +215,7 @@ const MemberRestrictionsPage = () => {
           </AppText>
         </TouchableOpacity>
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 };

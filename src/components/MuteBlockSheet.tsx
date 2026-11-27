@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, Modal, Pressable, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, TouchableOpacity, View } from "react-native";
 import { BellOff, Bell, Ban, ShieldCheck } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppText } from "@/src/ui/AppText";
@@ -15,6 +15,7 @@ import {
   ModerationTarget,
 } from "@/src/redux/slices/moderationSlice";
 import { fetchUnreadCounts } from "@/src/redux/slices/feedSlice";
+import { appAlert } from "@/src/ui/Dialog";
 
 export interface MuteBlockSheetProps {
   visible: boolean;
@@ -54,7 +55,7 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
       dispatch(fetchUnreadCounts());
       onClose();
     } catch (e: any) {
-      Alert.alert("Couldn't update", typeof e === "string" ? e : "Please try again.");
+      appAlert("Couldn't update", typeof e === "string" ? e : "Please try again.");
     } finally {
       setBusy(null);
     }
@@ -70,7 +71,7 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
       targetType === "user"
         ? `${name} won't be able to message or call you, their posts will be hidden, and you won't get notifications from them.`
         : `${name} will be hidden from your feed and you won't get notifications or calls from it. You stay a member and can unblock any time.`;
-    Alert.alert(`Block ${name}?`, detail, [
+    appAlert(`Block ${name}?`, detail, [
       { text: "Cancel", style: "cancel" },
       { text: "Block", style: "destructive", onPress: () => run("block", { action: "block", targetType, targetId }) },
     ]);

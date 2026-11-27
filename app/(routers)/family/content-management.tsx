@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Modal,
   TextInput,
-  Alert,
   ActivityIndicator,
   FlatList,
   Dimensions,
@@ -47,6 +46,7 @@ import {
   deleteFamilyContent,
   FamilyContent,
 } from "@/src/redux/slices/familyContentSlice";
+import { appAlert } from "@/src/ui/Dialog";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -371,7 +371,7 @@ const ContentManagementPage = () => {
   const handleSave = async () => {
     for (const field of formFields) {
       if (field.required && !formValues[field.key]?.toString()?.trim()) {
-        Alert.alert(
+        appAlert(
           "Required Field",
           `${field.label.replace("*", "").trim()} is required`
         );
@@ -404,9 +404,9 @@ const ContentManagementPage = () => {
         await dispatch(createFamilyContent(payload)).unwrap();
       }
       setModalVisible(false);
-      Alert.alert("Success", "Saved successfully!");
+      appAlert("Success", "Saved successfully!");
     } catch (err: any) {
-      Alert.alert("Error", err?.message || "Failed to save");
+      appAlert("Error", err?.message || "Failed to save");
     } finally {
       setIsSaving(false);
     }
@@ -525,7 +525,7 @@ const ContentManagementPage = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() =>
-                  Alert.alert("Delete", "Delete permanently?", [
+                  appAlert("Delete", "Delete permanently?", [
                     { text: "Cancel" },
                     {
                       text: "Delete",

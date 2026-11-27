@@ -36,7 +36,6 @@
     "@react-native-community/datetimepicker": "8.4.4",
     "@react-native-community/netinfo": "11.4.1",
     "@react-native-firebase/app": "^26.3.3",
-    "@react-native-firebase/messaging": "^26.3.3",
     "@react-native-picker/picker": "2.11.1",
     "@react-navigation/bottom-tabs": "^7.18.18",
     "@react-navigation/elements": "^2.9.40",

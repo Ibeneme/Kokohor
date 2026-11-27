@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, AppState, DeviceEventEmitter, TouchableOpacity, View } from "react-native";
+import { AppState, DeviceEventEmitter, TouchableOpacity, View } from "react-native";
 import { Audio, AVPlaybackStatus } from "expo-av";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pause, Play, X, Mic } from "lucide-react-native";
@@ -9,6 +9,7 @@ import { makeThemedStyles } from "@/src/theme/themed";
 import { useCall } from "@/src/contexts/CallProvider";
 import { useGroupCall } from "@/src/contexts/GroupCallProvider";
 import { MEDIA_INTERRUPT_EVENT } from "@/src/services/callSounds";
+import { appAlert } from "@/src/ui/Dialog";
 
 /**
  * Global voice-note player.
@@ -144,7 +145,7 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
     async (track: VoiceTrack) => {
       if (!track?.uri) return;
       if (inCall) {
-        Alert.alert("On a call", "Voice notes can't play during a call.");
+        appAlert("On a call", "Voice notes can't play during a call.");
         return;
       }
       const seq = ++loadSeq.current;

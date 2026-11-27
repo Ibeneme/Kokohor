@@ -8,7 +8,6 @@ import {
   KeyboardAvoidingView,
   Image,
   StyleSheet,
-  Alert,
   RefreshControl,
   ListRenderItem,
 } from "react-native";
@@ -38,6 +37,7 @@ import {
 import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { formatDistanceToNow } from "date-fns"; // Recommended for "2 days ago" labels
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 
 const SuggestionBox = () => {
   const { familyId, familyName } = useLocalSearchParams<{
@@ -95,7 +95,7 @@ const SuggestionBox = () => {
 
   const handleSubmit = async () => {
     if (!form.title.trim() || !form.description.trim()) {
-      Alert.alert("Missing Fields", "Please provide a title and description.");
+      appAlert("Missing Fields", "Please provide a title and description.");
       return;
     }
     setIsSubmitting(true);

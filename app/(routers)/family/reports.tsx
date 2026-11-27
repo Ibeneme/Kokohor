@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   StyleSheet,
   RefreshControl,
-  Alert,
   Platform,
   KeyboardAvoidingView,
   ScrollView,
@@ -48,6 +47,7 @@ import {
 } from "@/src/redux/slices/feedSlice";
 import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 
 const ReportsPage = () => {
   const router = useRouter();
@@ -195,7 +195,7 @@ const ReportsPage = () => {
 
   const handleSaveReport = async () => {
     if (!form.reportName.trim() || !form.workDone.trim()) {
-      return Alert.alert("Missing Info", "Title and details are required.");
+      return appAlert("Missing Info", "Title and details are required.");
     }
     setIsSubmitting(true);
     const meta = {
@@ -226,7 +226,7 @@ const ReportsPage = () => {
       setModalVisible(false);
       onRefresh();
     } catch (err) {
-      Alert.alert("Error", "Failed to save report.");
+      appAlert("Error", "Failed to save report.");
     } finally {
       setIsSubmitting(false);
     }
@@ -241,7 +241,7 @@ const ReportsPage = () => {
       ).unwrap();
       setCommentText("");
     } catch (err) {
-      Alert.alert("Error", "Failed to add comment.");
+      appAlert("Error", "Failed to add comment.");
     } finally {
       setIsSendingComment(false);
     }
@@ -255,7 +255,7 @@ const ReportsPage = () => {
       setReportToDelete(null);
       onRefresh();
     } catch (err) {
-      Alert.alert("Error", "Could not delete.");
+      appAlert("Error", "Could not delete.");
     }
   };
 
@@ -485,7 +485,7 @@ const ReportsPage = () => {
       {/* CREATE / EDIT MODAL */}
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          behavior="padding"
           style={[styles.fullOverlay, { backgroundColor: colors.overlay }]}
         >
           <View style={[styles.bottomSheet, { backgroundColor: colors.modalBackground }]}>

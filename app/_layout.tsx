@@ -55,6 +55,7 @@ import {
   IN_APP_BANNER_EVENT,
 } from "@/src/components/InAppBanner";
 import { VoicePlayerProvider } from "@/src/contexts/VoicePlayerProvider";
+import { DialogProvider } from "@/src/ui/Dialog";
 import {
   ensureAndroidChannels,
   registerPushTokenWithServer,
@@ -541,7 +542,9 @@ export default function RootLayout() {
                 <SpinnerProvider>
                   <InAppBannerProvider>
                     <VoicePlayerProvider>
-                      <RootLayoutNav />
+                      <DialogProvider>
+                        <RootLayoutNav />
+                      </DialogProvider>
                     </VoicePlayerProvider>
                   </InAppBannerProvider>
                 </SpinnerProvider>

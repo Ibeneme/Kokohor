@@ -64,6 +64,7 @@ import SecurityPasscodeScreen from "./security-passcode";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 // ---------- BOTTOM MODAL ----------
@@ -826,6 +827,7 @@ const SafetyNetPage = () => {
         presentationStyle="pageSheet"
         onRequestClose={() => setModalVisible(false)}
       >
+        <KeyboardAvoider>
         <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
           <View style={styles.modalHeader}>
             <AppText type="bold" style={styles.modalTitle}>
@@ -1067,6 +1069,7 @@ const SafetyNetPage = () => {
           transparent
           onRequestClose={() => setUserSelectorVisible(false)}
         >
+          <KeyboardAvoider sheet>
           <View style={styles.dropdownOverlay}>
             <SafeAreaView style={styles.dropdownContent}>
               <View style={styles.dropdownHeader}>
@@ -1121,7 +1124,9 @@ const SafetyNetPage = () => {
               </TouchableOpacity>
             </SafeAreaView>
           </View>
+          </KeyboardAvoider>
         </Modal>
+        </KeyboardAvoider>
       </Modal>
 
       {/* DELETE CONFIRMATION */}
