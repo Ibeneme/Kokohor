@@ -6,7 +6,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
-  Alert,
   Modal,
 } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
@@ -37,6 +36,7 @@ import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 
 import { makeThemedStyles } from "@/src/theme/themed";
+import { appAlert } from "@/src/ui/Dialog";
 // --- STYLED LOADING MODAL ---
 const LoadingOverlay = ({ visible }: { visible: boolean }) => {
   const styles = useStyles();
@@ -135,12 +135,12 @@ const PollsPage = () => {
     if (!poll) return;
 
     if (isPollClosed(poll.meta?.endDate)) {
-      Alert.alert("Poll Closed", "Voting has ended for this poll.");
+      appAlert("Poll Closed", "Voting has ended for this poll.");
       return;
     }
 
     if (getUserVotedOptionIndex(poll) !== null || optimisticVotes[pollId] !== undefined) {
-      Alert.alert("Already Voted", "You have already cast your vote.");
+      appAlert("Already Voted", "You have already cast your vote.");
       return;
     }
 
@@ -155,7 +155,7 @@ const PollsPage = () => {
         delete next[pollId];
         return next;
       });
-      Alert.alert("Error", "Failed to cast vote.");
+      appAlert("Error", "Failed to cast vote.");
     } finally {
       setIsUpdating(false); // Stop loading modal
     }
@@ -227,7 +227,7 @@ const PollsPage = () => {
           {userIsOwner && (
             <TouchableOpacity
               onPress={() => {
-                Alert.alert("Delete Poll", "This action cannot be undone.", [
+                appAlert("Delete Poll", "This action cannot be undone.", [
                   { text: "Cancel", style: "cancel" },
                   {
                     text: "Delete",

@@ -4,7 +4,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Modal,
-  Alert,
   ActivityIndicator,
   FlatList,
   Platform,
@@ -38,6 +37,7 @@ import {
 } from "@/src/redux/slices/familyContentSlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { makeThemedStyles } from "@/src/theme/themed";
+import { appAlert } from "@/src/ui/Dialog";
 
 const KEY_DATE = "Key Date";
 
@@ -196,7 +196,7 @@ const KeyDatesPage = () => {
       return;
     }
     if (!familyId) {
-      Alert.alert("Error", "Missing family. Please go back and try again.");
+      appAlert("Error", "Missing family. Please go back and try again.");
       return;
     }
 
@@ -224,14 +224,14 @@ const KeyDatesPage = () => {
       setModalVisible(false);
       resetForm();
     } catch (e: any) {
-      Alert.alert("Error", typeof e === "string" ? e : "Could not save event");
+      appAlert("Error", typeof e === "string" ? e : "Could not save event");
     } finally {
       setIsSaving(false);
     }
   };
 
   const confirmDelete = (item: any) => {
-    Alert.alert("Delete event?", `"${item.title}" will be removed for everyone.`, [
+    appAlert("Delete event?", `"${item.title}" will be removed for everyone.`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -240,7 +240,7 @@ const KeyDatesPage = () => {
           try {
             await dispatch(deleteFamilyContent(item._id)).unwrap();
           } catch (e: any) {
-            Alert.alert("Error", typeof e === "string" ? e : "Could not delete event");
+            appAlert("Error", typeof e === "string" ? e : "Could not delete event");
           }
         },
       },
@@ -393,7 +393,7 @@ const KeyDatesPage = () => {
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={closeModal}>
         <View style={styles.modalOverlay}>
           <Pressable style={{ flex: 1 }} onPress={closeModal} />
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <KeyboardAvoidingView behavior="padding">
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
                 <AppText type="bold" style={styles.modalTitle}>

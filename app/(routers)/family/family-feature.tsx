@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Dimensions,
   ActivityIndicator,
-  Alert,
   TextInput,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -24,6 +23,8 @@ import {
 import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { appAlert } from "@/src/ui/Dialog";
 const { width } = Dimensions.get("window");
 const ITEM_WIDTH = width - 40;
 
@@ -76,7 +77,7 @@ const FamilyFeaturePage = () => {
   }, [dispatch, familyId, contentType]);
 
   const handleCreate = async () => {
-    if (!newItemTitle) return Alert.alert("Error", "Title is required");
+    if (!newItemTitle) return appAlert("Error", "Title is required");
     const body =
       type === "news" ? newItemContent : type === "suggestions" ? newItemTitle : "";
     const meta: Record<string, any> =
@@ -101,12 +102,12 @@ const FamilyFeaturePage = () => {
       setNewItemTitle("");
       setNewItemContent("");
     } catch (err) {
-      Alert.alert("Error", "Failed to create item");
+      appAlert("Error", "Failed to create item");
     }
   };
 
   const handleDelete = async (id: string) => {
-    Alert.alert("Confirm Delete", "Are you sure?", [
+    appAlert("Confirm Delete", "Are you sure?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -115,7 +116,7 @@ const FamilyFeaturePage = () => {
           try {
             await dispatch(deleteContent(id)).unwrap();
           } catch (err) {
-            Alert.alert("Error", "Failed to delete item");
+            appAlert("Error", "Failed to delete item");
           }
         },
       },
@@ -135,7 +136,8 @@ const FamilyFeaturePage = () => {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 15 }}>
+      <KeyboardAvoider>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 15 }}>
         <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
           {type.charAt(0).toUpperCase() + type.slice(1)}
         </AppText>
@@ -190,6 +192,7 @@ const FamilyFeaturePage = () => {
           ))
         )}
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 };

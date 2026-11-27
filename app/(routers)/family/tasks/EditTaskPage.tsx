@@ -4,7 +4,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Alert,
   ScrollView,
   ViewStyle,
   TextStyle,
@@ -21,6 +20,8 @@ import { AppDispatch, RootState } from "@/src/redux/store";
 import { updateContent } from "@/src/redux/slices/feedSlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { appAlert } from "@/src/ui/Dialog";
 const EditTaskPage = () => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -37,7 +38,7 @@ const EditTaskPage = () => {
   const [pickerMode, setPickerMode] = useState<"date" | "time">("date");
 
   const handleUpdate = async () => {
-    if (!title.trim()) return Alert.alert("Error", "Title cannot be empty");
+    if (!title.trim()) return appAlert("Error", "Title cannot be empty");
 
     try {
       await dispatch(
@@ -55,7 +56,7 @@ const EditTaskPage = () => {
       ).unwrap();
       router.back();
     } catch (err) {
-      Alert.alert("Update Failed", String(err));
+      appAlert("Update Failed", String(err));
     }
   };
 
@@ -109,7 +110,8 @@ const EditTaskPage = () => {
           )}
         </TouchableOpacity>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
+      <KeyboardAvoider>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20 }}>
         <AppText style={[styles.label, { color: colors.textMuted }]}>Title</AppText>
         <TextInput
           style={[styles.input, { borderColor: colors.divider, color: colors.text }]}
@@ -166,6 +168,7 @@ const EditTaskPage = () => {
           />
         )}
       </ScrollView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 };

@@ -9,8 +9,7 @@ import {
   ActivityIndicator,
   Keyboard,
   StatusBar,
-  Alert,
-} from "react-native";
+  } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -49,6 +48,8 @@ import {
 } from "@/src/redux/slices/familyContentSlice";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { appAlert } from "@/src/ui/Dialog";
 interface ContentListPalette {
   background: string;
   surface: string;
@@ -574,7 +575,7 @@ export default function ContentListScreen() {
     try {
       await dispatch(deleteFamilyContent(id)).unwrap();
     } catch (e: any) {
-      Alert.alert("Couldn't delete", typeof e === "string" ? e : "Please try again.");
+      appAlert("Couldn't delete", typeof e === "string" ? e : "Please try again.");
     }
   };
 
@@ -979,7 +980,9 @@ export default function ContentListScreen() {
           <ActivityIndicator size="large" color={palette.primary} />
         </View>
       ) : (
+        <KeyboardAvoider>
         <FlatList
+          keyboardShouldPersistTaps="handled"
           data={filteredContents}
           renderItem={renderItem}
           keyExtractor={(item) => item._id}
@@ -1000,6 +1003,7 @@ export default function ContentListScreen() {
             </View>
           }
         />
+        </KeyboardAvoider>
       )}
       <TouchableOpacity
         style={styles.fab}

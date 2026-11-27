@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View, FlatList, RefreshControl, StyleSheet, Text, ActivityIndicator, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Plus } from "lucide-react-native";
+import { Plus, Search } from "lucide-react-native";
+import { SearchBar } from "@/src/components/SearchBar";
+import { feedContentSearchText, matchesQuery, normalizeSearch } from "@/src/utils/searchText";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { useTheme } from "@/src/contexts/ThemeProvider";
@@ -26,6 +28,7 @@ import { isUserBlocked, isFamilyBlocked } from "@/src/redux/slices/moderationSli
 import { RepostPicker } from "@/src/components/feed/RepostPicker";
 
 import { makeThemedStyles } from "@/src/theme/themed";
+import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 export default function Home() {
   const styles = useStyles();
 
@@ -110,6 +113,31 @@ export default function Home() {
     return list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [publicIds, familyFeedIds, familyIds, feedById, moderation]);
 
+  // ---- Search (filters the loaded Home feed) ----
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const familyNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    (families || []).forEach((f: any) => {
+      if (f?._id) map[String(f._id)] = f.familyName || "";
+    });
+    return map;
+  }, [families]);
+  const searching = searchOpen && normalizeSearch(query).length > 0;
+  const visibleItems = useMemo(() => {
+    if (!searching) return items;
+    return items.filter((item) =>
+      matchesQuery(
+        feedContentSearchText(item, [familyNameById[String(item.family)]]),
+        query
+      )
+    );
+  }, [items, searching, query, familyNameById]);
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setQuery("");
+  }, []);
+
   const handleReact = useCallback(
     (contentId: string, type: ReactionType) => {
       if (!userId) return;
@@ -155,12 +183,31 @@ export default function Home() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={["top"]}>
       {/* X-style compact header */}
-      <View style={[styles.headerRow, { borderBottomColor: colors.border }]}>
-        <Text style={[typeStyle.h1, { color: colors.text }]}>Home</Text>
-        <Text style={[typeStyle.caption, { color: colors.textMuted }]}>
-          Public posts and your families
-        </Text>
-      </View>
+      {searchOpen ? (
+        <SearchBar
+          value={query}
+          onChangeText={setQuery}
+          onClose={closeSearch}
+          placeholder="Search posts, people, families"
+        />
+      ) : (
+        <View style={[styles.headerRow, styles.headerFlex, { borderBottomColor: colors.border }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[typeStyle.h1, { color: colors.text }]}>Home</Text>
+            <Text style={[typeStyle.caption, { color: colors.textMuted }]}>
+              Public posts and your families
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => setSearchOpen(true)}
+            style={[styles.searchBtn, { backgroundColor: colors.card }]}
+            accessibilityLabel="Search Home"
+            activeOpacity={0.8}
+          >
+            <Search size={20} color={colors.text} />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Ongoing call (1-1 or group) — compact bar, nothing when idle */}
       <HomeCallWidget />
@@ -176,8 +223,20 @@ export default function Home() {
           </Text>
         </View>
       ) : (
+        <KeyboardAvoider>
         <FlatList
-          data={items}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          data={visibleItems}
+          ListEmptyComponent={
+            searching ? (
+              <View style={styles.centered}>
+                <Text style={[typeStyle.body, { color: colors.textMuted, textAlign: "center", marginTop: 40 }]}>
+                  No posts match “{query.trim()}”.
+                </Text>
+              </View>
+            ) : null
+          }
           keyExtractor={(item) => item._id}
           renderItem={({ item }) =>
             item.type === "activity" ? (
@@ -200,6 +259,7 @@ export default function Home() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
         />
+        </KeyboardAvoider>
       )}
 
       <RepostPicker
@@ -224,6 +284,14 @@ const useStyles = makeThemedStyles((c) => {
   return {
   container: {
     flex: 1,
+  },
+  headerFlex: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  searchBtn: {
+    padding: 9,
+    borderRadius: 12,
   },
   headerRow: {
     paddingHorizontal: 16,

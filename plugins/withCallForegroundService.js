@@ -1,7 +1,7 @@
 const { withAndroidManifest } = require("@expo/config-plugins");
 
 /**
- * Declares notifee's foreground service with the microphone
+ * Declares notifee's foreground service with the microphone and camera
  * types (required on Android 14+). Without it, Android cuts the microphone
  * as soon as the app is backgrounded or the screen locks during a call —
  * see src/services/callForegroundService.ts.
@@ -21,7 +21,9 @@ module.exports = function withCallForegroundService(config) {
       app.service.push(svc);
     }
     svc.$["android:exported"] = "false";
-    svc.$["android:foregroundServiceType"] = "microphone";
+    // microphone: voice calls keep the mic when backgrounded / screen locked.
+    // camera: video calls keep the camera (Android 14+ needs both declared).
+    svc.$["android:foregroundServiceType"] = "microphone|camera";
     svc.$["tools:replace"] = "android:foregroundServiceType";
     return cfg;
   });

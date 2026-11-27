@@ -17,12 +17,13 @@ import {
   MediaStream,
 } from "@livekit/react-native-webrtc";
 import InCallManager from "react-native-incall-manager";
-import { Alert, AppState, DeviceEventEmitter, PermissionsAndroid, Platform } from "react-native";
+import { DeviceEventEmitter } from "react-native";
 import * as Notifications from "expo-notifications";
 import { BASE_SOCKET } from "@/src/redux/services/config";
-import { useSocket } from "@/src/contexts/SocketProvider";
-import { getIceServers } from "@/src/services/iceServers";
-import { getAuthToken } from "@/src/redux/services/secureStore";
+import { useSocket, SOCKET_OPTIONS, keepSocketAlive } from "@/src/contexts/SocketProvider";
+import { useCall } from "@/src/contexts/CallProvider";
+import { getIceServers, invalidateIceServers } from "@/src/services/iceServers";
+import { ensureCallPermissions, alertMicPermission } from "@/src/services/callPermissions";
 import {
   startCallForegroundService,
   stopCallForegroundService,
@@ -38,21 +39,14 @@ import {
 
 const INCOMING_TIMEOUT_MS = 45_000;
 
-/** Android needs RECORD_AUDIO granted at runtime before getUserMedia. */
+let micBlocked = false;
+
+/** Android needs RECORD_AUDIO granted at runtime before getUserMedia (and
+ * before the microphone foreground service). Bluetooth is optional. */
 async function ensureMicPermission(): Promise<boolean> {
-  if (Platform.OS !== "android") return true;
-  try {
-    const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
-    if (res !== PermissionsAndroid.RESULTS.GRANTED) return false;
-    // Bluetooth headsets (Android 12+) — optional, don't block the call.
-    const bt = (PermissionsAndroid.PERMISSIONS as any).BLUETOOTH_CONNECT;
-    if (bt && Number(Platform.Version) >= 31) {
-      await PermissionsAndroid.request(bt).catch(() => null);
-    }
-    return true;
-  } catch {
-    return false;
-  }
+  const res = await ensureCallPermissions({ video: false });
+  micBlocked = res.blocked;
+  return res.mic;
 }
 
 function startCallAudio() {
@@ -154,6 +148,13 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isSpeakerOn, setIsSpeakerOn] = useState(true);
 
   const nsSocketRef = useRef<Socket | null>(null);
+  // State copy so the listener effects re-subscribe when the socket changes.
+  const [nsSocket, setNsSocket] = useState<Socket | null>(null);
+  const incomingCallIdRef = useRef<string | null>(null);
+  const { callStatus: oneToOneStatus } = useCall();
+  const oneToOneBusyRef = useRef(false);
+  oneToOneBusyRef.current =
+    oneToOneStatus === "ringing" || oneToOneStatus === "connecting" || oneToOneStatus === "connected";
   const mainSocketRef = useRef<Socket | null>(null);
   const callIdRef = useRef<string | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -168,21 +169,15 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // the other down. ---
   useEffect(() => {
     if (!userId) return;
-    const s = io(`${BASE_SOCKET}/kokohor-group-calls`, {
-      transports: ["websocket"],
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
-      auth: (cb: (data: object) => void) => {
-        getAuthToken()
-          .then((token) => cb({ token: token || "" }))
-          .catch(() => cb({}));
-      },
-    });
+    const s = io(`${BASE_SOCKET}/kokohor-group-calls`, SOCKET_OPTIONS as any);
     nsSocketRef.current = s;
+    setNsSocket(s);
+    const stopKeepAlive = keepSocketAlive(s);
     return () => {
+      stopKeepAlive();
       s.disconnect();
       nsSocketRef.current = null;
+      setNsSocket(null);
     };
   }, [userId]);
 
@@ -200,6 +195,10 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const showIncoming = useCallback((payload: IncomingGroupCall) => {
     if (!payload?.callId || callIdRef.current) return; // already on a call
+    if (oneToOneBusyRef.current) return; // on a 1-1 call
+    // Same call delivered by socket AND push: ring / open once.
+    if (incomingCallIdRef.current === payload.callId) return;
+    incomingCallIdRef.current = payload.callId;
     setIncomingCall(payload);
     setStatus("incoming");
     startIncomingRing();
@@ -207,6 +206,7 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     incomingTimerRef.current = setTimeout(() => {
       // Nobody answered: stop ringing and drop the incoming screen.
       stopIncomingRing();
+      if (incomingCallIdRef.current === payload.callId) incomingCallIdRef.current = null;
       setIncomingCall((cur) => (cur?.callId === payload.callId ? null : cur));
       setStatus((st) => (st === "incoming" ? "idle" : st));
     }, INCOMING_TIMEOUT_MS);
@@ -216,9 +216,20 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     if (!mainSocket || !userId) return;
     mainSocketRef.current = mainSocket;
+    // The caller hung up before we answered: stop ringing at once.
+    const onEndedBeforeAnswer = ({ callId: endedId }: { callId?: string } = {}) => {
+      if (!endedId || incomingCallIdRef.current !== endedId || callIdRef.current) return;
+      if (incomingTimerRef.current) clearTimeout(incomingTimerRef.current);
+      incomingCallIdRef.current = null;
+      stopIncomingRing();
+      setIncomingCall(null);
+      setStatus((st) => (st === "incoming" ? "idle" : st));
+    };
     mainSocket.on("kokohor:group-call:incoming", showIncoming);
+    mainSocket.on("kokohor:group-call:ended", onEndedBeforeAnswer);
     return () => {
       mainSocket.off("kokohor:group-call:incoming", showIncoming);
+      mainSocket.off("kokohor:group-call:ended", onEndedBeforeAnswer);
     };
   }, [mainSocket, userId, showIncoming]);
 
@@ -258,7 +269,15 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     peersRef.current.clear();
     participantUserIdRef.current.clear();
     pendingIceRef.current.clear();
-    localStreamRef.current?.getTracks().forEach((t) => t.stop());
+    const local = localStreamRef.current;
+    local?.getTracks().forEach((t) => {
+      try {
+        t.stop();
+      } catch {}
+    });
+    try {
+      (local as any)?.release?.();
+    } catch {}
     localStreamRef.current = null;
     setRemoteStreams({});
     if (incomingTimerRef.current) clearTimeout(incomingTimerRef.current);
@@ -267,6 +286,7 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const resetToIdle = useCallback(() => {
+    incomingCallIdRef.current = null;
     cleanupPeers();
     setStatus("idle");
     setCallId(null);
@@ -295,7 +315,14 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       if (targetUserId) participantUserIdRef.current.set(targetSocketId, targetUserId);
       const iceServers = await getIceServers();
-      const pc = new RTCPeerConnection({ iceServers });
+      // Another event may have created it while we awaited the ICE servers.
+      const raced = peersRef.current.get(targetSocketId);
+      if (raced) return raced;
+      const pc = new RTCPeerConnection({
+        iceServers,
+        bundlePolicy: "max-bundle",
+        rtcpMuxPolicy: "require",
+      } as any);
 
       localStreamRef.current?.getTracks().forEach((track) => {
         pc.addTrack(track, localStreamRef.current as MediaStream);
@@ -324,6 +351,12 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const theirUserId = participantUserIdRef.current.get(targetSocketId);
         if (!userId || !theirUserId || !(userId < theirUserId)) return; // only the offerer restarts
         try {
+          // Fresh TURN credentials in case the old ones expired.
+          invalidateIceServers();
+          const fresh = await getIceServers();
+          try {
+            (pc as any).setConfiguration?.({ iceServers: fresh, bundlePolicy: "max-bundle", rtcpMuxPolicy: "require" });
+          } catch {}
           const offer = await pc.createOffer({ iceRestart: true } as any);
           await pc.setLocalDescription(offer);
           nsSocketRef.current?.emit("group-call:offer", { callId: callIdRef.current, targetSocketId, offer });
@@ -377,13 +410,10 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return stream;
   }, []);
 
-  const micErrorAlert = (e: any) =>
-    Alert.alert(
-      "Microphone needed",
-      String(e?.message) === "MIC_PERMISSION_DENIED"
-        ? "Allow microphone access for Kokohor in your phone settings to join calls."
-        : "Couldn't start your microphone. Please try again."
-    );
+  const micErrorAlert = (e: any) => {
+    if (String(e?.message) === "MIC_PERMISSION_DENIED") alertMicPermission(micBlocked);
+    else alertMicPermission(false);
+  };
 
   /** Applies a just-learned roster against my own peer list — any existing
    * participant with a lexicographically smaller userId than mine initiates
@@ -406,7 +436,7 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // --- Namespace socket event wiring ---
   useEffect(() => {
-    const s = nsSocketRef.current;
+    const s = nsSocket;
     if (!s) return;
 
     const onParticipantJoined = (payload: {
@@ -460,25 +490,34 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const onOffer = async (payload: { callId: string; senderSocketId: string; offer: any }) => {
       if (payload.callId !== callIdRef.current) return;
-      await ensureLocalStream();
-      const pc = await createPeerConnection(payload.senderSocketId);
-      await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
-      await flushPendingIce(payload.senderSocketId, pc);
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      nsSocketRef.current?.emit("group-call:answer", {
-        callId: callIdRef.current,
-        targetSocketId: payload.senderSocketId,
-        answer,
-      });
+      try {
+        await ensureLocalStream();
+        const pc = await createPeerConnection(payload.senderSocketId);
+        if (payload.callId !== callIdRef.current) return;
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.offer));
+        await flushPendingIce(payload.senderSocketId, pc);
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        nsSocketRef.current?.emit("group-call:answer", {
+          callId: callIdRef.current,
+          targetSocketId: payload.senderSocketId,
+          answer,
+        });
+      } catch (e) {
+        console.warn("[GroupCallProvider] answering offer failed:", e);
+      }
     };
 
     const onAnswer = async (payload: { callId: string; senderSocketId: string; answer: any }) => {
       if (payload.callId !== callIdRef.current) return;
       const pc = peersRef.current.get(payload.senderSocketId);
-      if (!pc) return;
-      await pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
-      await flushPendingIce(payload.senderSocketId, pc);
+      if (!pc || pc.signalingState !== "have-local-offer") return;
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.answer));
+        await flushPendingIce(payload.senderSocketId, pc);
+      } catch (e) {
+        console.warn("[GroupCallProvider] applying answer failed:", e);
+      }
     };
 
     const onIce = async (payload: { callId: string; senderSocketId: string; candidate: any }) => {
@@ -520,12 +559,16 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       s.off("group-call:ended", onEnded);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nsSocketRef.current, userId, createPeerConnection, initiateOfferTo, ensureLocalStream, flushPendingIce, resetToIdle]);
+  }, [nsSocket, userId, createPeerConnection, initiateOfferTo, ensureLocalStream, flushPendingIce, resetToIdle]);
 
   const startGroupCall = useCallback(
     async ({ familyIds: fIds, targetUserIds }: { familyIds: string[]; targetUserIds?: string[] }) => {
       if (!userId || !nsSocketRef.current) return;
       if (callIdRef.current) return; // already in a call
+      // Drop a leftover incoming ring / half-started call before dialing.
+      if (incomingCallIdRef.current || localStreamRef.current || peersRef.current.size) {
+        resetToIdle();
+      }
       try {
         await ensureLocalStream();
       } catch (e) {
@@ -594,6 +637,7 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const declineIncomingCall = useCallback(() => {
     if (incomingTimerRef.current) clearTimeout(incomingTimerRef.current);
+    incomingCallIdRef.current = null;
     stopIncomingRing();
     setIncomingCall(null);
     setStatus("idle");
@@ -602,7 +646,7 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Namespace socket reconnected mid-call (network blip / app resumed):
   // the server dropped our old socket from the call, so re-join it.
   useEffect(() => {
-    const s = nsSocketRef.current;
+    const s = nsSocket;
     if (!s || !userId) return;
     const onReconnect = () => {
       const cid = callIdRef.current;
@@ -625,15 +669,11 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       });
     };
     s.on("connect", onReconnect);
-    const appSub = AppState.addEventListener("change", (st) => {
-      if (st === "active" && callIdRef.current && !s.connected) s.connect();
-    });
     return () => {
       s.off("connect", onReconnect);
-      appSub.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nsSocketRef.current, userId, reconcileRoster, resetToIdle]);
+  }, [nsSocket, userId, reconcileRoster, resetToIdle]);
 
   const leaveCall = useCallback(() => {
     if (callIdRef.current) {

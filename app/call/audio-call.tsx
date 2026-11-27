@@ -5,8 +5,7 @@ import {
   TouchableOpacity,
   Animated,
   BackHandler,
-  Alert,
-} from "react-native";
+  } from "react-native";
 import { Image } from "expo-image";
 import {
   SafeAreaView,
@@ -26,8 +25,10 @@ import {
   SwitchCamera,
 } from "lucide-react-native";
 import { RTCView } from "@livekit/react-native-webrtc";
+import { renderableStreamURL } from "@/src/utils/mediaStream";
 import { AppText } from "@/src/ui/AppText";
 import { useCall } from "@/src/contexts/CallProvider";
+import { appAlert } from "@/src/ui/Dialog";
 
 const COLORS = {
   background: "#F5E6CC",
@@ -100,6 +101,10 @@ export default function CallScreen() {
       : callInfo?.isCaller ?? false;
 
   const isVideoMode = isVideoCall;
+  // Only render <RTCView> for a stream with a live video track; the front
+  // camera preview is mirrored (selfie view), the remote video never is.
+  const remoteVideoURL = renderableStreamURL(remoteVideoStream);
+  const localVideoURL = renderableStreamURL(localVideoStream);
   const requestedCallType: "audio" | "video" =
     callTypeParam === "video" || initialMode === "video"
       ? "video"
@@ -184,7 +189,7 @@ export default function CallScreen() {
     const ok = await upgradeToVideo();
     console.log("📹 [CallScreen] upgradeToVideo result:", ok);
     if (!ok) {
-      Alert.alert(
+      appAlert(
         "Camera unavailable",
         "Allow camera access for Kokohor in your phone settings to start video."
       );
@@ -196,7 +201,7 @@ export default function CallScreen() {
     const ok = await toggleCamera();
     console.log("📷 [CallScreen] toggleCamera result:", ok);
     if (!ok) {
-      Alert.alert(
+      appAlert(
         "Camera unavailable",
         "Allow camera access for Kokohor in your phone settings to use video."
       );
@@ -271,11 +276,13 @@ export default function CallScreen() {
     <View style={styles.container}>
       {isVideoMode ? (
         <View style={styles.videoContainer}>
-          {remoteVideoStream ? (
+          {remoteVideoURL ? (
             <RTCView
-              streamURL={remoteVideoStream.toURL()}
+              key={remoteVideoURL}
+              streamURL={remoteVideoURL}
               style={styles.absoluteBackground}
               objectFit="cover"
+              mirror={false}
               zOrder={0}
             />
           ) : remotePicture ? (
@@ -289,9 +296,10 @@ export default function CallScreen() {
           )}
 
           <View style={styles.localVideoPreview}>
-            {localVideoStream && !isCameraOff ? (
+            {localVideoURL && !isCameraOff ? (
               <RTCView
-                streamURL={localVideoStream.toURL()}
+                key={localVideoURL}
+                streamURL={localVideoURL}
                 style={styles.previewImage}
                 objectFit="cover"
                 mirror={isFrontCamera}
@@ -311,7 +319,7 @@ export default function CallScreen() {
 
           <View
             pointerEvents="none"
-            style={remoteVideoStream ? styles.overlayLight : styles.overlay}
+            style={remoteVideoURL ? styles.overlayLight : styles.overlay}
           />
 
           <SafeAreaView style={styles.safeArea}>

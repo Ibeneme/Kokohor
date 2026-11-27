@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Alert,
   ActivityIndicator,
   Image as RNImage,
   Linking,
@@ -35,6 +34,7 @@ import {
   createFamilyContent,
   updateFamilyContent,
 } from "@/src/redux/slices/familyContentSlice";
+import { appAlert } from "@/src/ui/Dialog";
 
 const createStyles = (c: ThemeColors) =>
   StyleSheet.create({
@@ -304,9 +304,9 @@ const ContentFormPage = () => {
     try {
       const supported = await Linking.canOpenURL(formattedUrl);
       if (supported) await Linking.openURL(formattedUrl);
-      else Alert.alert("Error", "Could not open this link.");
+      else appAlert("Error", "Could not open this link.");
     } catch {
-      Alert.alert("Error", "Could not open this link.");
+      appAlert("Error", "Could not open this link.");
     }
   };
 
@@ -380,7 +380,7 @@ const ContentFormPage = () => {
   };
 
   const handleSave = async () => {
-    if (!familyId) return Alert.alert("Error", "Missing family. Please go back and try again.");
+    if (!familyId) return appAlert("Error", "Missing family. Please go back and try again.");
     if (!validate()) return;
 
     // Only real metadata keys go into `metadata` (title/description/videoUrl
@@ -420,7 +420,7 @@ const ContentFormPage = () => {
       }
       router.back();
     } catch (e: any) {
-      Alert.alert("Error", typeof e === "string" ? e : "Failed to save content");
+      appAlert("Error", typeof e === "string" ? e : "Failed to save content");
     } finally {
       setLoading(false);
     }
@@ -497,7 +497,7 @@ const ContentFormPage = () => {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
       >
         <ScrollView

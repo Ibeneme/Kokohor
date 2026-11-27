@@ -18,8 +18,7 @@ import {
   ActivityIndicator,
   Keyboard,
   Animated,
-  Alert,
-} from "react-native";
+  } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
@@ -47,6 +46,7 @@ import {
   AlertTriangle,
   MoreVertical,
   BellOff,
+  Search,
 } from "lucide-react-native";
 import {
   SafeAreaView,
@@ -59,11 +59,14 @@ import { RootState } from "@/src/redux/store";
 import { isUserBlocked, activeSnooze } from "@/src/redux/slices/moderationSlice";
 import { MuteBlockSheet } from "@/src/components/MuteBlockSheet";
 import { cleanSystemText } from "@/src/utils/chatText";
+import { SearchBar } from "@/src/components/SearchBar";
+import { useChatSearch, highlightParts } from "@/src/hooks/useChatSearch";
 import { useVoicePlayer, useVoicePlayerSource } from "@/src/contexts/VoicePlayerProvider";
 
 import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 interface Message {
   uuid: string;
   message: string;
@@ -496,12 +499,12 @@ const ChatScreen = () => {
         prev.map((m) => (m.uuid === payload.messageUuid ? { ...m, status: "failed" as const } : m))
       );
       if (payload.error === "blocked") {
-        Alert.alert("Message not sent", payload.message || "You can't message this user.");
+        appAlert("Message not sent", payload.message || "You can't message this user.");
       }
     };
     socket.on("message_error", onMessageError);
     const onCallBlocked = (payload: any) => {
-      Alert.alert("Call not placed", payload?.message || "You can't call this user.");
+      appAlert("Call not placed", payload?.message || "You can't call this user.");
     };
     socket.on("kookohor-call-blocked", onCallBlocked);
 
@@ -557,7 +560,7 @@ const ChatScreen = () => {
   // ---------- call interception ----------
   const handleInitiateCall = (type: "audio" | "video") => {
     if (iBlockedThem) {
-      Alert.alert("Blocked", `Unblock ${receiverName || "this user"} to call them.`);
+      appAlert("Blocked", `Unblock ${receiverName || "this user"} to call them.`);
       return;
     }
     setPendingCallType(type);
@@ -600,7 +603,7 @@ const ChatScreen = () => {
   const handleSendOrEditMessage = () => {
     if (!socket) return;
     if (iBlockedThem) {
-      Alert.alert("Blocked", `Unblock ${receiverName || "this user"} to send messages.`);
+      appAlert("Blocked", `Unblock ${receiverName || "this user"} to send messages.`);
       return;
     }
 
@@ -842,6 +845,52 @@ const ChatScreen = () => {
     return out;
   }, [messages]);
 
+  // ---- Find in chat ----
+  const search = useChatSearch<ListRow>(
+    rows,
+    (row) =>
+      row.rowType === "message" &&
+      (row.data.messageType === "text" || row.data.messageType === "call")
+        ? row.data.messageType === "call"
+          ? cleanSystemText(row.data.message)
+          : row.data.message
+        : null,
+    (row) => row.uuid
+  );
+  const searchQuery = search.open ? search.query : "";
+  const searchActiveId = search.activeId;
+  const searchOpenRef = useRef(false);
+  searchOpenRef.current = search.open;
+
+  useEffect(() => {
+    if (search.activeRowIndex === null) return;
+    const index = search.activeRowIndex;
+    requestAnimationFrame(() =>
+      flatListRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 })
+    );
+  }, [search.activeRowIndex, search.activeId]);
+
+  // Matches are marked inside the bubble; on my (yellow) bubbles the mark
+  // is dark so it stays visible.
+  const renderHighlighted = (text: string, onPrimary: boolean) =>
+    searchQuery
+      ? highlightParts(text, searchQuery).map((part, i) =>
+          part.hit ? (
+            <AppText
+              key={i}
+              style={{
+                backgroundColor: onPrimary ? "#111111" : tc.warning,
+                color: onPrimary ? "#FFFFFF" : "#111111",
+              }}
+            >
+              {part.text}
+            </AppText>
+          ) : (
+            part.text
+          )
+        )
+      : text;
+
   const renderMessageBubble = useCallback(
     (item: Message) => {
       const isMe = item.senderId === senderId;
@@ -862,7 +911,9 @@ const ChatScreen = () => {
                     : PRIMARY_YELLOW_DARK
                 }
               />
-              <AppText style={styles.callText}>{cleanSystemText(item.message)}</AppText>
+              <AppText style={styles.callText}>
+                {renderHighlighted(cleanSystemText(item.message), false)}
+              </AppText>
             </View>
             <AppText style={styles.callTime}>{time}</AppText>
           </View>
@@ -884,6 +935,10 @@ const ChatScreen = () => {
               styles.bubble,
               isMe ? styles.myBubble : styles.theirBubble,
               item.messageType === "image" && styles.imageBubble,
+              searchActiveId === item.uuid && {
+                borderWidth: 2,
+                borderColor: isMe ? tc.text : tc.warning,
+              },
             ]}
           >
             {item.messageType === "image" && item.imageuri && (
@@ -974,7 +1029,7 @@ const ChatScreen = () => {
                   isMe ? styles.myText : styles.theirText,
                 ]}
               >
-                {item.message}
+                {renderHighlighted(item.message, isMe)}
               </AppText>
             )}
 
@@ -995,7 +1050,7 @@ const ChatScreen = () => {
         </View>
       );
     },
-    [senderId, playingId, isAudioBusy]
+    [senderId, playingId, isAudioBusy, searchQuery, searchActiveId]
   );
 
   const renderRow = useCallback(
@@ -1027,72 +1082,120 @@ const ChatScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+      {/* Header: person full width, actions in their own row below */}
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.headerIconBtn}
-        >
-          <ChevronLeft size={24} color={tc.text} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.headerInfo}
-          onPress={() =>
-            router.push({
-              pathname: "/profile/profile",
-              params: { id: receiverId },
-            })
-          }
-        >
-          <View style={styles.avatarBox}>
-            {receiverProfilePicture ? (
-              <Image
-                source={{ uri: receiverProfilePicture }}
-                style={styles.avatar}
+        <View style={styles.headerTop}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={styles.backBtn}
+          >
+            <ChevronLeft size={24} color={tc.text} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.headerInfo}
+            onPress={() =>
+              router.push({
+                pathname: "/profile/profile",
+                params: { id: receiverId },
+              })
+            }
+          >
+            <View style={styles.avatarBox}>
+              {receiverProfilePicture ? (
+                <Image
+                  source={{ uri: receiverProfilePicture }}
+                  style={styles.avatar}
+                />
+              ) : (
+                <View style={[styles.avatar, styles.avatarFallback]}>
+                  <UserIcon size={18} color={GRAY} />
+                </View>
+              )}
+              <View
+                style={[
+                  styles.onlineStatus,
+                  { backgroundColor: isPeerOnline ? tc.success : GRAY },
+                ]}
               />
+            </View>
+            <View style={styles.nameContainer}>
+              <AppText type="bold" style={styles.receiverName} numberOfLines={1}>
+                {receiverName || "Chat"}
+              </AppText>
+              <AppText
+                style={[styles.onlineSub, { color: statusColor }]}
+                numberOfLines={1}
+              >
+                {statusSubtitle}
+              </AppText>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={search.openSearch}
+            activeOpacity={0.8}
+            accessibilityLabel="Search in chat"
+          >
+            <Search size={17} color={PRIMARY_YELLOW_DARK} />
+            <AppText type="medium" style={styles.actionLabel} numberOfLines={1}>
+              Search
+            </AppText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => handleInitiateCall("audio")}
+            activeOpacity={0.8}
+            accessibilityLabel="Voice call"
+          >
+            <Phone size={17} color={PRIMARY_YELLOW_DARK} />
+            <AppText type="medium" style={styles.actionLabel} numberOfLines={1}>
+              Call
+            </AppText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => handleInitiateCall("video")}
+            activeOpacity={0.8}
+            accessibilityLabel="Video call"
+          >
+            <Video size={17} color={PRIMARY_YELLOW_DARK} />
+            <AppText type="medium" style={styles.actionLabel} numberOfLines={1}>
+              Video
+            </AppText>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => setMuteSheetVisible(true)}
+            activeOpacity={0.8}
+            accessibilityLabel="More options"
+          >
+            {iBlockedThem || userSnoozed ? (
+              <BellOff size={17} color={iBlockedThem ? tc.danger : tc.textMuted} />
             ) : (
-              <View style={[styles.avatar, styles.avatarFallback]}>
-                <UserIcon size={18} color={GRAY} />
-              </View>
+              <MoreVertical size={17} color={tc.textMuted} />
             )}
-            <View
-              style={[
-                styles.onlineStatus,
-                { backgroundColor: isPeerOnline ? tc.success : GRAY },
-              ]}
-            />
-          </View>
-          <View style={styles.nameContainer}>
-            <AppText type="bold" style={styles.receiverName}>
-              {receiverName || "Chat"}
+            <AppText type="medium" style={styles.actionLabel} numberOfLines={1}>
+              More
             </AppText>
-            <AppText style={[styles.onlineSub, { color: statusColor }]}>
-              {statusSubtitle}
-            </AppText>
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.headerIconBtn, { marginRight: 6 }]}
-          onPress={() => handleInitiateCall("video")}
-        >
-          <Video size={22} color={tc.text} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.headerIconBtn}
-          onPress={() => handleInitiateCall("audio")}
-        >
-          <Phone size={22} color={tc.text} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.headerIconBtn, { marginLeft: 6 }]}
-          onPress={() => setMuteSheetVisible(true)}
-        >
-          {iBlockedThem || userSnoozed ? (
-            <BellOff size={20} color={iBlockedThem ? tc.danger : tc.textMuted} />
-          ) : (
-            <MoreVertical size={20} color={tc.text} />
-          )}
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {search.open && (
+        <SearchBar
+          value={search.query}
+          onChangeText={search.setQuery}
+          onClose={search.close}
+          placeholder="Search messages"
+          matchCount={search.matches.length}
+          activeIndex={search.activeIndex}
+          onPrev={search.prev}
+          onNext={search.next}
+        />
+      )}
 
       <MuteBlockSheet
         visible={muteSheetVisible}
@@ -1114,7 +1217,25 @@ const ChatScreen = () => {
           keyExtractor={(row) => row.uuid}
           contentContainerStyle={styles.messagesList}
           initialNumToRender={rows.length > 0 ? rows.length : 15}
-          onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
+          onLayout={() => {
+            // Don't jump to the bottom while the user is looking at a search hit.
+            if (!searchOpenRef.current) flatListRef.current?.scrollToEnd({ animated: false });
+          }}
+          onScrollToIndexFailed={(info: { index: number; averageItemLength: number }) => {
+            flatListRef.current?.scrollToOffset({
+              offset: info.averageItemLength * info.index,
+              animated: false,
+            });
+            setTimeout(
+              () =>
+                flatListRef.current?.scrollToIndex({
+                  index: info.index,
+                  animated: true,
+                  viewPosition: 0.5,
+                }),
+              250
+            );
+          }}
           ListFooterComponent={isOtherUserTyping ? <TypingBubble /> : null}
         />
 
@@ -1318,20 +1439,37 @@ const useStyles = makeThemedStyles((c) => {
   return {
   safeArea: { flex: 1, backgroundColor: BG_COLOR },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 10,
+    gap: 10,
     backgroundColor: c.background,
     borderBottomWidth: 1,
     borderBottomColor: c.border,
   },
+  headerTop: { flexDirection: "row", alignItems: "center", gap: 2 },
+  backBtn: { padding: 8 },
+  headerActions: { flexDirection: "row", gap: 8, paddingHorizontal: 8 },
+  actionBtn: {
+    flex: 1,
+    minWidth: 0,
+    height: 38,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 6,
+    backgroundColor: c.card,
+  },
+  actionLabel: { fontSize: 12.5, color: c.text },
   headerIconBtn: { padding: 8, borderRadius: 12, backgroundColor: c.card },
   headerInfo: {
     flex: 1,
+    minWidth: 0,
     flexDirection: "row",
     alignItems: "center",
-    marginHorizontal: 12,
+    marginHorizontal: 4,
   },
   avatarBox: { position: "relative" },
   avatar: { width: 40, height: 40, borderRadius: 14 },
@@ -1350,7 +1488,7 @@ const useStyles = makeThemedStyles((c) => {
     borderWidth: 2,
     borderColor: c.card,
   },
-  nameContainer: { marginLeft: 10 },
+  nameContainer: { marginLeft: 10, flex: 1, minWidth: 0 },
   receiverName: { fontSize: 16, color: c.text },
   onlineSub: { fontSize: 11 },
   messagesList: {

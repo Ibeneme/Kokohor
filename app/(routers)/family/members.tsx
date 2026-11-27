@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Image,
   ActivityIndicator,
-  Alert,
   RefreshControl,
 } from "react-native";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
@@ -38,6 +37,7 @@ import { useSocket } from "@/src/contexts/SocketProvider";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 const ROLES = ["Member", "Moderator", "Admin"] as const;
 const ALL_RIGHTS_KEYS = [
   "canManageMembers",
@@ -226,7 +226,7 @@ const FamilyMembersPage = () => {
     const actionLabel = member.suspended ? "unsuspend" : "suspend";
     const targetUserId = member.userId || member._id;
 
-    Alert.alert(
+    appAlert(
       "Confirm Action",
       `Are you sure you want to ${actionLabel} ${member.firstName}?`,
       [
@@ -252,9 +252,9 @@ const FamilyMembersPage = () => {
                     : m
                 )
               );
-              Alert.alert("Success", `User has been ${actionLabel}ed.`);
+              appAlert("Success", `User has been ${actionLabel}ed.`);
             } catch (err: any) {
-              Alert.alert(
+              appAlert(
                 "Error",
                 typeof err === "string" ? err : `Failed to ${actionLabel} user.`
               );
@@ -268,7 +268,7 @@ const FamilyMembersPage = () => {
   // ---------- Open chat (reuse conversation room + isOnline) ----------
   const handleMemberPress = (member: Member) => {
     if (member.suspended) {
-      Alert.alert("Access Denied", "You cannot message a suspended member.");
+      appAlert("Access Denied", "You cannot message a suspended member.");
       return;
     }
 
@@ -349,9 +349,9 @@ const FamilyMembersPage = () => {
         );
       await Promise.all(updates);
       setEditMode(false);
-      Alert.alert("Success", "All changes have been saved.");
+      appAlert("Success", "All changes have been saved.");
     } catch (err) {
-      Alert.alert("Error", "Failed to save changes.");
+      appAlert("Error", "Failed to save changes.");
     } finally {
       setSaving(false);
     }

@@ -4,7 +4,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   Platform,
   KeyboardAvoidingView,
@@ -36,6 +35,7 @@ import {
   Visibility,
   FAMILY_POST_CONTENT_TYPES,
 } from "@/src/redux/slices/feedSlice";
+import { appAlert } from "@/src/ui/Dialog";
 
 // The content types this single compose screen can create. `donation` keeps
 // its own dedicated screen/flow per request, so it's deliberately left out
@@ -147,19 +147,19 @@ const CreatePostPage = () => {
 
   const handleSubmit = async () => {
     if (!familyId) {
-      return Alert.alert("Required", "Pick a family to post to.");
+      return appAlert("Required", "Pick a family to post to.");
     }
     if (!title.trim()) {
-      return Alert.alert("Required", "A title is required.");
+      return appAlert("Required", "A title is required.");
     }
     if (type === "poll" && options.filter((o) => o.trim()).length < 2) {
-      return Alert.alert("Required", "Polls need at least 2 options.");
+      return appAlert("Required", "Polls need at least 2 options.");
     }
     if (type === "task" && !deadline) {
-      return Alert.alert("Required", "Pick a deadline for this task.");
+      return appAlert("Required", "Pick a deadline for this task.");
     }
     if (type === "family_post" && !FAMILY_POST_CONTENT_TYPES.includes(familyPostCategory as any)) {
-      return Alert.alert("Required", "Pick a category for this family post.");
+      return appAlert("Required", "Pick a category for this family post.");
     }
 
     let meta: Record<string, any> = {};
@@ -209,7 +209,7 @@ const CreatePostPage = () => {
       if (createContentWithMedia.fulfilled.match(result)) {
         router.back();
       } else {
-        Alert.alert("Error", String(result.payload || "Failed to post."));
+        appAlert("Error", String(result.payload || "Failed to post."));
       }
     } finally {
       setIsSubmitting(false);

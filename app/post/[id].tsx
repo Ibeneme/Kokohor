@@ -118,7 +118,7 @@ export default function PostDetailScreen() {
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : content ? (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 60 }}>
             <FeedCard
               content={content}

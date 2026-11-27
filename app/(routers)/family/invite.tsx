@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   Share,
   Clipboard,
   KeyboardAvoidingView,
@@ -33,6 +32,7 @@ import {
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 const InviteMembersPage = () => {
   const styles = useStyles();
   const tc = useTheme().colors;
@@ -62,20 +62,20 @@ See you there!`;
     try {
       await Share.share({ message: inviteMessage });
     } catch (error: any) {
-      Alert.alert("Error", error.message);
+      appAlert("Error", error.message);
     }
   };
 
   const copyToClipboard = () => {
     Clipboard.setString(inviteMessage);
-    Alert.alert("Copied!", "Invite instructions and code copied to clipboard.");
+    appAlert("Copied!", "Invite instructions and code copied to clipboard.");
   };
 
   const handleInvite = () => {
     if (!familyId || !userIsOwner) return;
     const email = searchQuery.trim();
     if (!email.includes("@")) {
-      Alert.alert("Invalid Email", "Please enter a valid email address.");
+      appAlert("Invalid Email", "Please enter a valid email address.");
       return;
     }
 
@@ -86,10 +86,10 @@ See you there!`;
       .unwrap()
       .then(() => {
         dispatch(getFamilyById(familyId as string));
-        Alert.alert("Success", `Official email invite sent to ${email}`);
+        appAlert("Success", `Official email invite sent to ${email}`);
         router.back();
       })
-      .catch((err) => Alert.alert("Invite Failed", err?.message || "Error"))
+      .catch((err) => appAlert("Invite Failed", err?.message || "Error"))
       .finally(() => setIsSaving(false));
   };
 

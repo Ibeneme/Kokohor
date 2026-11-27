@@ -7,7 +7,6 @@ import {
   Dimensions,
   Platform,
   KeyboardAvoidingView,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
@@ -31,6 +30,7 @@ import { createFamily, getFamilies } from "@/src/redux/slices/familySlice";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { appAlert } from "@/src/ui/Dialog";
 const { width } = Dimensions.get("window");
 
 const categoryThemes: Record<
@@ -69,7 +69,7 @@ const CreateFamilyPage = () => {
 
   const handleCreateFamily = async () => {
     if (!familyName.trim()) {
-      Alert.alert("Missing Info", "Please give your circle a name.");
+      appAlert("Missing Info", "Please give your circle a name.");
       return;
     }
     setLoading(true);
@@ -85,13 +85,13 @@ const CreateFamilyPage = () => {
         await dispatch(getFamilies());
         router.back();
       } else {
-        Alert.alert(
+        appAlert(
           "Error",
           (resultAction.payload as string) || "Failed to create."
         );
       }
     } catch (err) {
-      Alert.alert("Error", "Check your connection.");
+      appAlert("Error", "Check your connection.");
     } finally {
       setLoading(false);
     }
