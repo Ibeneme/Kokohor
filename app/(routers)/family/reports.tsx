@@ -9,8 +9,8 @@ import {
   Platform,
   KeyboardAvoidingView,
   ScrollView,
-  Modal,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -48,8 +48,10 @@ import {
 import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
+import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
 
 const ReportsPage = () => {
+  const sheetInset = useModalBottomInset();
   const router = useRouter();
   const { colors } = useTheme();
   const params = useLocalSearchParams<{
@@ -488,7 +490,7 @@ const ReportsPage = () => {
           behavior="padding"
           style={[styles.fullOverlay, { backgroundColor: colors.overlay }]}
         >
-          <View style={[styles.bottomSheet, { backgroundColor: colors.modalBackground }]}>
+          <View style={[styles.bottomSheet, { backgroundColor: colors.modalBackground }, sheetBottomPadding(styles.bottomSheet, sheetInset)]}>
             <View style={[styles.sheetHeader, { borderBottomColor: colors.divider }]}>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
                 <X size={24} color={colors.text} />
@@ -642,7 +644,7 @@ const ReportsPage = () => {
       {/* FEEDBACK (COMMENTS) MODAL */}
       <Modal visible={commentModalVisible} transparent animationType="slide">
         <View style={[styles.fullOverlay, { backgroundColor: colors.overlay }]}>
-          <View style={[styles.bottomSheet, { height: "80%", backgroundColor: colors.modalBackground }]}>
+          <View style={[styles.bottomSheet, { height: "80%", backgroundColor: colors.modalBackground }, sheetBottomPadding(styles.bottomSheet, sheetInset)]}>
             <View style={[styles.sheetHeader, { borderBottomColor: colors.divider }]}>
               <AppText type="bold" style={[styles.sheetTitle, { color: colors.text }]}>
                 Feedback

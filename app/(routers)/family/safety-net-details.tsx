@@ -6,10 +6,10 @@ import {
   StyleSheet,
   TouchableOpacity,
   Linking,
-  Modal,
   ActivityIndicator,
   Dimensions,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,9 +42,11 @@ import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { appAlert } from "@/src/ui/Dialog";
+import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
 const { width, height } = Dimensions.get("window");
 
 const SafetyNetDetails = () => {
+  const sheetInset = useModalBottomInset();
   const styles = useStyles();
   const tc = useTheme().colors;
 
@@ -383,7 +385,7 @@ const SafetyNetDetails = () => {
       <Modal visible={editModalVisible} transparent animationType="slide">
         <KeyboardAvoider sheet>
         <View style={styles.modalOverlay}>
-          <View style={styles.editModalContent}>
+          <View style={[styles.editModalContent, sheetBottomPadding(styles.editModalContent, sheetInset)]}>
             <View style={styles.modalHeaderRow}>
               <AppText type="bold" style={styles.modalHeading}>
                 Edit Vault
@@ -466,7 +468,7 @@ const SafetyNetDetails = () => {
       {/* DELETE MODAL */}
       <Modal visible={deleteModalVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, sheetBottomPadding(styles.modalContent, sheetInset)]}>
             <View style={styles.warningIcon}>
               <Trash2 size={28} color={tc.danger} />
             </View>

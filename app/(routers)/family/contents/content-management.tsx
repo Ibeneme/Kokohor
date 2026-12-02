@@ -5,11 +5,11 @@ import {
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
-  Modal,
   ActivityIndicator,
   Keyboard,
   StatusBar,
-  } from "react-native";
+} from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";

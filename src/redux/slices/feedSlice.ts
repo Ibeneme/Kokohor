@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
 import axiosInstance from "../services/axiosInstance";
+import { uploadFile, uploadImages } from "@/src/services/mediaUpload";
 
 // Mirrors models/kokohor/UnifiedContent.js on the server exactly — keep the
 // `type`/reaction enums and field names in lockstep with that schema.
@@ -56,6 +57,8 @@ export interface FeedAuthor {
   firstName?: string;
   lastName?: string;
   profilePicture?: string;
+  verificationStatus?: "unverified" | "pending" | "verified" | "rejected";
+  verificationBadgeVisible?: boolean;
 }
 
 export interface FeedReaction {
@@ -68,6 +71,7 @@ export interface FeedComment {
   author: FeedAuthor | string;
   text: string;
   parent: string | null;
+  mentions?: string[];
   isDeleted: boolean;
   createdAt: string;
   updatedAt: string;
@@ -148,6 +152,20 @@ function addIdIfMissing(list: string[], id: string, atStart = false) {
 // includes /api/v1, so these match the server's `/api/v1/feed/*` mount in
 // routes/kokohor/unifiedContent.routes.js exactly. ---
 
+/**
+ * React Native's console collapses nested objects/arrays to "[Object]" /
+ * "[Array]", so a bare `console.log(post)` hides what `images` actually
+ * holds. These helpers JSON.stringify so the real `{ url }` entries show.
+ */
+function logPostImages(tag: string, items: any[]) {
+  (items || []).forEach((p, i) => {
+    console.log(
+      `[POST_IMAGES] ${tag} post[${i}] id=${p?._id} images=`,
+      JSON.stringify(p?.images ?? null)
+    );
+  });
+}
+
 export const fetchPublicFeed = createAsyncThunk(
   "feed/fetchPublic",
   async (
@@ -159,6 +177,13 @@ export const fetchPublicFeed = createAsyncThunk(
       const res = await axiosInstance.get("/feed/public", {
         params: { type, page, limit },
       });
+      const items = (res.data?.items || []) as FeedContent[];
+      console.log("[POST_OBJECTS]", items);
+      logPostImages("public", items);
+      console.log(
+        "[POST_IMAGES_FETCHED]",
+        items.some((p: any) => Array.isArray(p.images) && p.images.length > 0)
+      );
       return res.data as { items: FeedContent[]; page: number; limit: number };
     } catch (error: any) {
       return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to fetch public feed");
@@ -177,6 +202,13 @@ export const fetchFamilyFeed = createAsyncThunk(
       const res = await axiosInstance.get(`/feed/family/${familyId}`, {
         params: { type, page, limit },
       });
+      const items = (res.data?.items || []) as FeedContent[];
+      console.log("[POST_OBJECTS]", items);
+      logPostImages("family", items);
+      console.log(
+        "[POST_IMAGES_FETCHED]",
+        items.some((p: any) => Array.isArray(p.images) && p.images.length > 0)
+      );
       return {
         familyId,
         ...(res.data as { items: FeedContent[]; total: number; page: number; limit: number }),
@@ -232,50 +264,32 @@ export interface LocalMediaFile {
   type?: string;
 }
 
-function appendContentFormData(
-  form: FormData,
-  payload: {
-    type?: ContentType;
-    family?: string;
-    visibility?: Visibility;
-    familyGroupIds?: string[];
-    title?: string;
-    body?: string;
-    videoUrl?: string;
-    voiceDuration?: number;
-    meta?: Record<string, any>;
-  },
+/**
+ * Uploads the picked photos / voice note first (POST /uploads -> Backblaze
+ * -> public URL, see src/services/mediaUpload.ts), then returns the JSON
+ * fields for the post. Photos that are already URLs (editing) are kept.
+ */
+async function uploadMediaForPost(
   images?: LocalMediaFile[],
-  voiceNote?: LocalMediaFile
+  voiceNote?: LocalMediaFile,
+  voiceDuration?: number
 ) {
-  if (payload.type) form.append("type", payload.type);
-  if (payload.family) form.append("family", payload.family);
-  if (payload.visibility) form.append("visibility", payload.visibility);
-  if (payload.familyGroupIds) form.append("familyGroupIds", JSON.stringify(payload.familyGroupIds));
-  if (payload.title !== undefined) form.append("title", payload.title);
-  if (payload.body !== undefined) form.append("body", payload.body);
-  if (payload.videoUrl !== undefined) form.append("videoUrl", payload.videoUrl);
-  if (payload.voiceDuration !== undefined) form.append("voiceDuration", String(payload.voiceDuration));
-  if (payload.meta !== undefined) form.append("meta", JSON.stringify(payload.meta));
-  images?.forEach((img) => {
-    // @ts-expect-error React Native's FormData file-part shape isn't the DOM File type.
-    form.append("images", { uri: img.uri, name: img.name || "image.jpg", type: img.type || "image/jpeg" });
-  });
-  if (voiceNote) {
-    // @ts-expect-error same as above.
-    form.append("voiceNote", { uri: voiceNote.uri, name: voiceNote.name || "voice.m4a", type: voiceNote.type || "audio/m4a" });
+  const out: { images?: { url: string }[]; voiceNote?: { url: string; duration?: number } } = {};
+  const picked = (images || []).filter((img) => !!img?.uri);
+  if (picked.length) {
+    const urls = await uploadImages(picked);
+    out.images = urls.map((url) => ({ url }));
   }
+  if (voiceNote?.uri) {
+    const url = await uploadFile(voiceNote, "audio");
+    out.voiceNote = { url, duration: voiceDuration };
+  }
+  return out;
 }
 
-/**
- * Same as `createContent`, but for screens that let the user pick images or
- * record a voice note directly (news/suggestion/report/task's "attach a
- * photo" flows) — matches the multipart upload the unified `/api/v1/feed`
- * POST route now accepts (routes/kokohor/unifiedContent.routes.js's
- * `uploadContentMedia` middleware + unifiedContentController.js's
- * `uploadedMediaFields`), the same pattern the legacy per-type routes
- * (news.routes.js etc.) already used.
- */
+const errMessage = (error: any, fallback: string) =>
+  error?.data?.message || error?.response?.data?.message || error?.message || fallback;
+
 export const createContentWithMedia = createAsyncThunk(
   "feed/createWithMedia",
   async (
@@ -295,14 +309,33 @@ export const createContentWithMedia = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
-      const form = new FormData();
-      appendContentFormData(form, args, args.images, args.voiceNote);
-      const res = await axiosInstance.post("/feed", form, {
-        headers: { "Content-Type": "multipart/form-data" },
+      console.log("[POST_APP] creating post — args:", {
+        type: args.type,
+        family: args.family,
+        visibility: args.visibility,
+        title: args.title,
+        bodyLength: args.body?.length || 0,
+        imageCount: args.images?.length || 0,
+        hasVoiceNote: !!args.voiceNote,
       });
+      const media = await uploadMediaForPost(args.images, args.voiceNote, args.voiceDuration);
+      console.log("[POST_APP] media uploaded:", JSON.stringify(media));
+      const { images: _i, voiceNote: _v, voiceDuration: _d, ...fields } = args;
+      const payload = { ...fields, ...media };
+      console.log("[POST_APP] outgoing payload images=", JSON.stringify(payload.images ?? null));
+      console.log("[POST_APP] outgoing payload:", payload);
+      const res = await axiosInstance.post("/feed", payload);
+      console.log("[POST_APP] server response:", res.data);
+      console.log("[POST_OBJECTS]", res.data.content);
+      console.log("[POST_IMAGES] created post images=", JSON.stringify(res.data?.content?.images ?? null));
+      console.log(
+        "[POST_IMAGES_FETCHED]",
+        Array.isArray(res.data?.content?.images) && res.data.content.images.length > 0
+      );
       return res.data.content as FeedContent;
     } catch (error: any) {
-      return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to post content");
+      console.log("[POST_APP] error creating post:", error?.response?.data || error?.message || error);
+      return rejectWithValue(errMessage(error, "Failed to post content"));
     }
   }
 );
@@ -323,14 +356,12 @@ export const updateContentWithMedia = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
-      const form = new FormData();
-      appendContentFormData(form, args, args.images, args.voiceNote);
-      const res = await axiosInstance.put(`/feed/${args.id}`, form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const media = await uploadMediaForPost(args.images, args.voiceNote, args.voiceDuration);
+      const { id, images: _i, voiceNote: _v, voiceDuration: _d, ...fields } = args;
+      const res = await axiosInstance.put(`/feed/${id}`, { ...fields, ...media });
       return res.data.content as FeedContent;
     } catch (error: any) {
-      return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to update content");
+      return rejectWithValue(errMessage(error, "Failed to update content"));
     }
   }
 );
@@ -352,9 +383,14 @@ export const updateContent = createAsyncThunk(
 
 export const deleteContent = createAsyncThunk(
   "feed/delete",
-  async (id: string, { rejectWithValue }) => {
+  async (
+    args: string | { id: string; scope?: "me" | "everyone" },
+    { rejectWithValue }
+  ) => {
+    const id = typeof args === "string" ? args : args.id;
+    const scope = typeof args === "string" ? "everyone" : args.scope || "everyone";
     try {
-      await axiosInstance.delete(`/feed/${id}`);
+      await axiosInstance.delete(`/feed/${id}`, { params: { scope } });
       return id;
     } catch (error: any) {
       return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to delete content");
@@ -364,11 +400,15 @@ export const deleteContent = createAsyncThunk(
 
 export const addFeedComment = createAsyncThunk(
   "feed/addComment",
-  async (args: { contentId: string; text: string; parent?: string | null }, { rejectWithValue }) => {
+  async (
+    args: { contentId: string; text: string; parent?: string | null; mentions?: string[] },
+    { rejectWithValue }
+  ) => {
     try {
       const res = await axiosInstance.post(`/feed/${args.contentId}/comments`, {
         text: args.text,
         parent: args.parent ?? null,
+        mentions: args.mentions ?? [],
       });
       return { contentId: args.contentId, comment: res.data.comment as FeedComment };
     } catch (error: any) {

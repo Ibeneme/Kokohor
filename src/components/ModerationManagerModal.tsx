@@ -1,5 +1,12 @@
 import React, { useEffect } from "react";
-import { ActivityIndicator, Modal, Pressable, ScrollView, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { useDispatch, useSelector } from "react-redux";
 import { AppText } from "@/src/ui/AppText";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";

@@ -12,9 +12,9 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  Modal,
   Animated,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -35,6 +35,7 @@ import {
 import { SearchBar } from "@/src/components/SearchBar";
 import { useChatSearch } from "@/src/hooks/useChatSearch";
 import { feedContentSearchText } from "@/src/utils/searchText";
+import { dayLabel, isSameDay } from "@/src/utils/timeFormat";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { useGroupCall } from "@/src/contexts/GroupCallProvider";
@@ -72,6 +73,7 @@ import {
   ReactionType,
 } from "@/src/redux/slices/feedSlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
+import { useBottomInset } from "@/src/hooks/useBottomInset";
 
 const EXCLUDED_TRAY_KEYS = new Set([
   "news",
@@ -137,6 +139,7 @@ export default function FamilyChatScreen() {
   const [muteSheetVisible, setMuteSheetVisible] = useState(false);
 
   const listRef = useRef<FlatList>(null);
+  const bottomInset = useBottomInset(8);
 
   const isOwner = useMemo(
     () => isFamilyOwner(family, userId),
@@ -366,8 +369,8 @@ export default function FamilyChatScreen() {
   );
 
   const handleAddComment = useCallback(
-    (contentId: string, text: string) =>
-      dispatch(addFeedComment({ contentId, text })),
+    (contentId: string, text: string, opts?: { parent?: string | null; mentions?: string[] }) =>
+      dispatch(addFeedComment({ contentId, text, parent: opts?.parent, mentions: opts?.mentions })),
     [dispatch],
   );
 
@@ -566,6 +569,7 @@ export default function FamilyChatScreen() {
         targetType="family"
         targetId={familyId}
         targetName={familyName || family?.familyName}
+        roomUuid={familyId}
       />
 
       {familyBlocked && (
@@ -723,8 +727,25 @@ export default function FamilyChatScreen() {
               250,
             );
           }}
-          renderItem={({ item }) =>
-            renderWithFocus(item, () => {
+          renderItem={({ item, index }) => (
+            <>
+            {/* Date divider before the first item of each day */}
+            {(index === 0 ||
+              !isSameDay(chronological[index - 1]?.createdAt, item.createdAt)) && (
+              <View style={styles.dayDividerRow}>
+                <View
+                  style={[styles.dayDivider, { backgroundColor: colors.card }]}
+                >
+                  <AppText
+                    type="medium"
+                    style={{ color: colors.textMuted, fontSize: 11.5 }}
+                  >
+                    {dayLabel(item.createdAt)}
+                  </AppText>
+                </View>
+              </View>
+            )}
+            {renderWithFocus(item, () => {
               if (item.type === "group_call") {
                 return (
                   <GroupCallCard
@@ -836,15 +857,21 @@ export default function FamilyChatScreen() {
                   />
                 </View>
               );
-            })
-          }
+            })}
+            </>
+          )}
         />
 
         {/* Composer */}
         <View
           style={[
             styles.composerRow,
-            { backgroundColor: colors.surface, borderTopColor: colors.divider },
+            {
+              backgroundColor: colors.surface,
+              borderTopColor: colors.divider,
+              // Keep the composer above the Android navigation bar.
+              paddingBottom: bottomInset,
+            },
           ]}
         >
           <TouchableOpacity
@@ -1101,6 +1128,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,
+  },
+  dayDividerRow: {
+    alignItems: "center",
+    marginVertical: 10,
+  },
+  dayDivider: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   bubbleRow: {
     flexDirection: "row",

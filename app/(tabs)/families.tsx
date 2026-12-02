@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useMemo,
+} from "react";
 import {
   View,
   ScrollView,
@@ -6,7 +12,7 @@ import {
   StyleSheet,
   RefreshControl,
   Animated,
-  } from "react-native";
+} from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useFocusEffect } from "expo-router";
@@ -17,15 +23,16 @@ import {
   Search,
   Users,
   Bell,
-  Sparkles,
   Hash,
   ArrowRight,
-  Crown,
-  ShieldCheck,
   BellOff,
+  X,
 } from "lucide-react-native";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
-import { activeSnooze, isFamilyBlocked } from "@/src/redux/slices/moderationSlice";
+import {
+  activeSnooze,
+  isFamilyBlocked,
+} from "@/src/redux/slices/moderationSlice";
 import { AppText } from "@/src/ui/AppText";
 import {
   getFamilies,
@@ -34,37 +41,37 @@ import {
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { fetchNotifications } from "@/src/redux/slices/notificationSlice";
-import { fetchFamilyFeed, fetchUnreadCounts, FeedContent } from "@/src/redux/slices/feedSlice";
+import {
+  fetchFamilyFeed,
+  fetchUnreadCounts,
+  FeedContent,
+} from "@/src/redux/slices/feedSlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-
 import { makeThemedStyles } from "@/src/theme/themed";
-
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { appAlert } from "@/src/ui/Dialog";
-// ---------- Native Animated Shimmer Component ----------
-const ShimmerPlaceholder = ({ style }: { style?: any }) => {
-  const styles = useStyles();
 
+const ShimmerPlaceholder = ({ style }: { style?: any }) => {
   const { colors } = useTheme();
   const animatedValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const shimmerAnimation = Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(animatedValue, {
           toValue: 1,
-          duration: 1000,
+          duration: 850,
           useNativeDriver: true,
         }),
         Animated.timing(animatedValue, {
           toValue: 0,
-          duration: 1000,
+          duration: 850,
           useNativeDriver: true,
         }),
       ]),
     );
-    shimmerAnimation.start();
-    return () => shimmerAnimation.stop();
+    loop.start();
+    return () => loop.stop();
   }, [animatedValue]);
 
   const opacity = animatedValue.interpolate({
@@ -74,57 +81,60 @@ const ShimmerPlaceholder = ({ style }: { style?: any }) => {
 
   return (
     <Animated.View
-      style={[styles.shimmerBase, { backgroundColor: colors.border }, style, { opacity }]}
+      style={[
+        { backgroundColor: colors.border, overflow: "hidden" },
+        style,
+        { opacity },
+      ]}
     />
   );
 };
 
-// ---------- Full Home Screen Skeleton Loader ----------
 const HomeSkeletonLoader = () => {
   const styles = useStyles();
   return (
-  <View style={styles.skeletonWrapper}>
-    <View style={styles.skeletonHeader}>
-      <View>
+    <View style={styles.skeletonWrapper}>
+      <View style={styles.skeletonHeader}>
         <ShimmerPlaceholder
-          style={{ width: 80, height: 14, borderRadius: 4, marginBottom: 8 }}
+          style={{ width: 130, height: 24, borderRadius: 6 }}
+        />
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <ShimmerPlaceholder
+            style={{ width: 36, height: 36, borderRadius: 12 }}
+          />
+          <ShimmerPlaceholder
+            style={{ width: 36, height: 36, borderRadius: 12 }}
+          />
+        </View>
+      </View>
+
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 10,
+          marginTop: 16,
+          marginBottom: 20,
+        }}
+      >
+        <ShimmerPlaceholder style={{ flex: 1, height: 64, borderRadius: 16 }} />
+        <ShimmerPlaceholder style={{ flex: 1, height: 64, borderRadius: 16 }} />
+      </View>
+
+      <View style={{ gap: 10 }}>
+        <ShimmerPlaceholder
+          style={{ width: "100%", height: 70, borderRadius: 16 }}
         />
         <ShimmerPlaceholder
-          style={{ width: 140, height: 26, borderRadius: 6 }}
+          style={{ width: "100%", height: 70, borderRadius: 16 }}
+        />
+        <ShimmerPlaceholder
+          style={{ width: "100%", height: 70, borderRadius: 16 }}
         />
       </View>
-      <ShimmerPlaceholder style={{ width: 46, height: 46, borderRadius: 16 }} />
     </View>
-
-    <ShimmerPlaceholder
-      style={{
-        width: 180,
-        height: 28,
-        borderRadius: 6,
-        marginTop: 24,
-        marginBottom: 18,
-      }}
-    />
-    <ShimmerPlaceholder
-      style={{ width: "100%", height: 52, borderRadius: 18, marginBottom: 20 }}
-    />
-    <View style={{ gap: 12 }}>
-      <ShimmerPlaceholder
-        style={{ width: "100%", height: 80, borderRadius: 20 }}
-      />
-      <ShimmerPlaceholder
-        style={{ width: "100%", height: 80, borderRadius: 20 }}
-      />
-      <ShimmerPlaceholder
-        style={{ width: "100%", height: 80, borderRadius: 20 }}
-      />
-    </View>
-  </View>
-);
+  );
 };
 
-
-/** WhatsApp-style "last activity" timestamp: time today, "Yesterday", or a short date. */
 function formatPreviewTimestamp(iso?: string) {
   if (!iso) return "";
   const date = new Date(iso);
@@ -147,7 +157,6 @@ const TYPE_ACTION_LABEL: Record<string, string> = {
   donation: "started a donation",
 };
 
-/** WhatsApp-style last-message preview line for a family's most recent feed item. */
 function previewLabelFor(content?: FeedContent) {
   if (!content) return "No messages yet — say hello";
   if (content.type === "message") {
@@ -157,7 +166,10 @@ function previewLabelFor(content?: FeedContent) {
     return content.title || "Group call";
   }
   if (content.type === "activity") {
-    const who = typeof content.author === "object" ? content.author?.firstName : undefined;
+    const who =
+      typeof content.author === "object"
+        ? content.author?.firstName
+        : undefined;
     const what = content.title ? `: ${content.title}` : "";
     return `${who || "Someone"} posted an update${what}`;
   }
@@ -169,10 +181,9 @@ function previewLabelFor(content?: FeedContent) {
 
 const HomePage = () => {
   const styles = useStyles();
-
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
-  const { colors, typeStyle } = useTheme();
+  const { colors } = useTheme();
 
   const familyState = useSelector((state: RootState) => state.family);
   const families = familyState?.families || [];
@@ -182,18 +193,19 @@ const HomePage = () => {
     (state: RootState) => state.notifications,
   );
   const feedFamilyIds = useSelector((state: RootState) => state.feed.familyIds);
-  const unreadByFamily = useSelector((state: RootState) => state.feed.unreadByFamily);
+  const unreadByFamily = useSelector(
+    (state: RootState) => state.feed.unreadByFamily,
+  );
   const moderation = useSelector((state: RootState) => state.moderation);
   const feedById = useSelector((state: RootState) => state.feed.byId);
 
   const [isSyncing, setIsSyncing] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState("");
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [isSearchingCode, setIsSearchingCode] = useState(false);
-  const [currentQuote] = useState(
-    "Your heritage preservation starts here.",
-  );
 
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
@@ -214,19 +226,17 @@ const HomePage = () => {
     }
   };
 
-  // Silently update data every time the screen comes into focus
   useFocusEffect(
     useCallback(() => {
-      // Only show full skeleton on first load when there is no data yet
       syncData(families.length === 0);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [families.length]),
   );
 
-  // One lightweight fetch per family to populate a "last activity" preview —
-  // skipped for any family whose feed is already loaded elsewhere (e.g. the
-  // Home tab), so this never clobbers an already-fetched fuller page.
-  const familyIdsKey = useMemo(() => families.map((f) => f._id).join(","), [families]);
+  const familyIdsKey = useMemo(
+    () => families.map((f) => f._id).join(","),
+    [families],
+  );
   useEffect(() => {
     families.forEach((f) => {
       if (!feedFamilyIds[f._id]) {
@@ -251,260 +261,323 @@ const HomePage = () => {
       ).unwrap();
       router.push(`/(routers)/family/${result?.family._id}`);
       setInviteCode("");
-    } catch (err: any) {
+      setInviteOpen(false);
+    } catch {
       appAlert("Invalid Entry", "The invite code provided is incorrect.");
     } finally {
       setIsSearchingCode(false);
     }
   };
 
-  const filteredFamilies = families.filter((f) =>
-    f?.familyName?.toLowerCase().includes(localSearch.toLowerCase()),
-  );
+  const lastItemByFamily = useMemo(() => {
+    const map: Record<string, FeedContent | undefined> = {};
+    families.forEach((f) => {
+      let newest: FeedContent | undefined;
+      let newestAt = -Infinity;
+      (feedFamilyIds[f._id] || []).forEach((id) => {
+        const item = feedById[id];
+        const at = item ? new Date(item.createdAt).getTime() : NaN;
+        if (item && !isNaN(at) && at > newestAt) {
+          newest = item;
+          newestAt = at;
+        }
+      });
+      map[f._id] = newest;
+    });
+    return map;
+  }, [families, feedFamilyIds, feedById]);
+
+  const lastActivityAt = (f: any): number => {
+    const t = lastItemByFamily[f._id]?.createdAt || f.updatedAt || f.createdAt;
+    const n = t ? new Date(t).getTime() : 0;
+    return isNaN(n) ? 0 : n;
+  };
+
+  const filteredFamilies = families
+    .filter((f) =>
+      f?.familyName?.toLowerCase().includes(localSearch.toLowerCase()),
+    )
+    .sort((a, b) => {
+      const ba = isFamilyBlocked(moderation, a._id) ? 1 : 0;
+      const bb = isFamilyBlocked(moderation, b._id) ? 1 : 0;
+      if (ba !== bb) return ba - bb;
+      return lastActivityAt(b) - lastActivityAt(a);
+    });
 
   if (isSyncing && families.length === 0) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
         <HomeSkeletonLoader />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
-        {/* Header */}
+        {/* Minimalist Header */}
         <View style={styles.header}>
           <View>
-            <AppText style={[styles.greeting, { color: colors.textMuted }]} type="regular">
-              Hi, welcome
+            <AppText type="bold" style={styles.headerTitle}>
+              Circles
             </AppText>
-            <View style={styles.userGreet}>
-              <AppText type="bold" style={[styles.userName, { color: colors.text }]}>
-                {user?.firstName || "Hello"}
-              </AppText>
-              <Crown size={18} color={colors.text} style={{ marginLeft: 6 }} />
-            </View>
+            <AppText style={styles.headerSub}>
+              Welcome back, {user?.firstName || "friend"}
+            </AppText>
           </View>
 
           <View style={styles.headerActions}>
             <TouchableOpacity
-              style={[styles.headerBtn, { backgroundColor: colors.surface }]}
-              onPress={() => router.push("/(tabs)/notifications")}
-              activeOpacity={0.7}
+              style={[styles.iconBtn, searchOpen && styles.iconBtnActive]}
+              onPress={() => {
+                if (searchOpen) setLocalSearch("");
+                setSearchOpen((v) => !v);
+              }}
+              activeOpacity={0.75}
             >
-              <Bell size={20} color={colors.text} />
+              {searchOpen ? (
+                <X size={18} color={colors.text} />
+              ) : (
+                <Search size={18} color={colors.text} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.iconBtn}
+              onPress={() => router.push("/(tabs)/notifications")}
+              activeOpacity={0.75}
+            >
+              <Bell size={18} color={colors.text} />
               {globalNotificationsCount > 0 && (
-                <View style={[styles.notifBadge, { backgroundColor: colors.danger }]} />
+                <View
+                  style={[
+                    styles.notifBadge,
+                    { backgroundColor: colors.danger },
+                  ]}
+                />
               )}
             </TouchableOpacity>
           </View>
         </View>
 
-        <KeyboardAvoider>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.text}
-            />
-          }
-        >
-          <AppText type="bold" style={[styles.pageTitle, { color: colors.text }]}>
-            Your Family Circles
-          </AppText>
-
-          {/* Search */}
-          <View style={styles.searchRow}>
-            <View style={[styles.searchBox, { backgroundColor: colors.surface }]}>
-              <Search size={18} color={colors.textMuted} />
+        {/* Expandable Search */}
+        {searchOpen && (
+          <View style={styles.searchWrap}>
+            <View style={styles.searchBox}>
+              <Search size={16} color={colors.textMuted} />
               <TextInput
-                placeholder="Search families..."
-                style={[styles.searchInput, { color: colors.text }]}
+                placeholder="Search family circles..."
+                style={styles.searchInput}
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholderTextColor={colors.placeholder}
+                autoFocus
               />
+              {localSearch.length > 0 && (
+                <TouchableOpacity onPress={() => setLocalSearch("")}>
+                  <X size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              )}
             </View>
           </View>
+        )}
 
-          {/* Quote */}
-          <View style={[styles.quoteBox, { backgroundColor: colors.primary }]}>
-            <View style={styles.quoteIcon}>
-              <Sparkles size={16} color={colors.primaryText} />
-            </View>
-            <AppText style={[styles.quoteText, { color: colors.primaryText }]} type="medium">
-              {currentQuote}
-            </AppText>
-          </View>
-
-          {/* Join by Invite */}
-          <View style={[styles.sectionCard, { backgroundColor: colors.surface }]}>
-            <View style={styles.sectionLabelRow}>
-              <ShieldCheck size={15} color={colors.text} />
-              <AppText type="bold" style={[styles.sectionLabel, { color: colors.text }]}>
-                Join by Invite Code
-              </AppText>
-            </View>
-
-            <View style={styles.inviteRow}>
-              <View style={[styles.inviteInputWrap, { backgroundColor: colors.inputBackground }]}>
-                <Hash size={18} color={colors.textMuted} />
-                <TextInput
-                  placeholder="Enter invite code"
-                  style={[styles.inviteInput, { color: colors.text }]}
-                  value={inviteCode}
-                  onChangeText={setInviteCode}
-                  placeholderTextColor={colors.placeholder}
-                  autoCapitalize="characters"
-                />
-              </View>
+        <KeyboardAvoider>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.primary}
+              />
+            }
+          >
+            {/* 2-Column Quick Actions */}
+            <View style={styles.actionGrid}>
+              <TouchableOpacity
+                style={[styles.actionCard, styles.actionCardPrimary]}
+                onPress={() => router.push("/(routers)/family/CreateFamily")}
+                activeOpacity={0.82}
+              >
+                <View style={styles.actionIconDark}>
+                  <Plus size={18} color={colors.primaryText} />
+                </View>
+                <AppText type="bold" style={styles.actionTitlePrimary}>
+                  New Circle
+                </AppText>
+                <AppText style={styles.actionSubPrimary}>
+                  Start a family
+                </AppText>
+              </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.inviteGoBtn, { backgroundColor: colors.primary }]}
-                onPress={handleJoinByCode}
-                activeOpacity={0.85}
+                style={[
+                  styles.actionCard,
+                  inviteOpen && { borderColor: colors.primary },
+                ]}
+                onPress={() => setInviteOpen((v) => !v)}
+                activeOpacity={0.82}
               >
-                {isSearchingCode ? (
-                  <ShimmerPlaceholder
-                    style={{ width: 20, height: 20, borderRadius: 10 }}
-                  />
-                ) : (
-                  <ArrowRight size={20} color={colors.primaryText} />
-                )}
+                <View style={styles.actionIconNeutral}>
+                  <Hash size={17} color={colors.text} />
+                </View>
+                <AppText type="bold" style={styles.actionTitle}>
+                  Join by Code
+                </AppText>
+                <AppText style={styles.actionSub}>Enter invite code</AppText>
               </TouchableOpacity>
             </View>
-          </View>
 
-          {/* Create Family */}
-          <TouchableOpacity
-            style={[styles.createBtn, { backgroundColor: colors.card }]}
-            onPress={() => router.push("/(routers)/family/CreateFamily")}
-            activeOpacity={0.85}
-          >
-            <View style={styles.createLeft}>
-              <View style={[styles.createIconBox, { backgroundColor: colors.primary }]}>
-                <Plus size={16} color={colors.primaryText} />
-              </View>
-              <View>
-                <AppText type="bold" style={[styles.createBtnText, { color: colors.text }]}>
-                  Start a New Family Circle
-                </AppText>
-                <AppText style={[styles.createSubText, { color: colors.textMuted }]}>
-                  Create your own sanctuary
-                </AppText>
-              </View>
-            </View>
-            <ArrowRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-
-          {/* Section Header */}
-          <View style={styles.listHeader}>
-            <AppText type="bold" style={[styles.listTitle, { color: colors.text }]}>
-              Chats
-            </AppText>
-            <AppText style={[styles.seeAll, { color: colors.textMuted }]}>
-              {filteredFamilies.length} total
-            </AppText>
-          </View>
-
-          {/* Family chat rows — WhatsApp-style */}
-          <View style={{ gap: 2 }}>
-            {filteredFamilies.map((item, index) => {
-              const blocked = isFamilyBlocked(moderation, item._id);
-              const snoozed = !!activeSnooze(moderation, "family", item._id);
-              const totalUnread = blocked ? 0 : unreadByFamily[item._id] || 0;
-              const isLast = index === filteredFamilies.length - 1;
-
-              const lastId = feedFamilyIds[item._id]?.[0];
-              const lastItem = lastId ? feedById[lastId] : undefined;
-
-              return (
-                <TouchableOpacity
-                  key={item?._id || index}
-                  style={[
-                    styles.chatRow,
-                    { borderBottomColor: colors.divider },
-                    isLast && { marginBottom: 120, borderBottomWidth: 0 },
-                  ]}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/family/chat",
-                      params: { familyId: item._id, familyName: item.familyName },
-                    })
-                  }
-                  activeOpacity={0.7}
-                >
-                  <FamilyAvatar
-                    name={item.familyName}
-                    photo={(item as any).familyPhoto}
-                    seed={item._id}
-                    size={50}
+            {/* Collapsible Invite Code Input */}
+            {inviteOpen && (
+              <View style={styles.inviteCard}>
+                <View style={styles.inviteInputWrap}>
+                  <Hash size={16} color={colors.textMuted} />
+                  <TextInput
+                    placeholder="Enter invite code"
+                    style={styles.inviteInput}
+                    value={inviteCode}
+                    onChangeText={setInviteCode}
+                    placeholderTextColor={colors.placeholder}
+                    autoCapitalize="characters"
+                    autoFocus
                   />
+                </View>
+                <TouchableOpacity
+                  style={styles.inviteGoBtn}
+                  onPress={handleJoinByCode}
+                  activeOpacity={0.85}
+                >
+                  {isSearchingCode ? (
+                    <ShimmerPlaceholder
+                      style={{ width: 18, height: 18, borderRadius: 9 }}
+                    />
+                  ) : (
+                    <ArrowRight size={18} color={colors.primaryText} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
 
-                  <View style={styles.chatRowBody}>
-                    <View style={styles.chatRowTop}>
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 }}>
-                        <AppText
-                          type="bold"
-                          style={[styles.chatRowName, { color: colors.text, flexShrink: 1 }]}
-                          numberOfLines={1}
-                        >
-                          {item.familyName}
-                        </AppText>
-                        {snoozed && !blocked && <BellOff size={13} color={colors.textMuted} />}
-                        {blocked && (
-                          <AppText style={{ fontSize: 11, color: colors.danger }}>Blocked</AppText>
-                        )}
-                      </View>
-                      <AppText style={[styles.chatRowTime, { color: colors.textMuted }]}>
-                        {formatPreviewTimestamp(lastItem?.createdAt)}
-                      </AppText>
-                    </View>
+            {/* Section Header */}
+            <View style={styles.listHeader}>
+              <AppText type="bold" style={styles.listTitle}>
+                FAMILY CHATS
+              </AppText>
+              <AppText style={styles.listCount}>
+                {filteredFamilies.length}
+              </AppText>
+            </View>
 
-                    <View style={styles.chatRowBottom}>
-                      <AppText
-                        style={[
-                          styles.chatRowPreview,
-                          { color: totalUnread > 0 ? colors.text : colors.textMuted },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {previewLabelFor(lastItem)}
-                      </AppText>
+            {/* Grouped Flat Card List */}
+            {filteredFamilies.length > 0 ? (
+              <View style={styles.chatGroupCard}>
+                {filteredFamilies.map((item, index) => {
+                  const blocked = isFamilyBlocked(moderation, item._id);
+                  const snoozed = !!activeSnooze(
+                    moderation,
+                    "family",
+                    item._id,
+                  );
+                  const totalUnread = blocked
+                    ? 0
+                    : unreadByFamily[item._id] || 0;
+                  const isLast = index === filteredFamilies.length - 1;
+                  const lastItem = lastItemByFamily[item._id];
 
-                      {totalUnread > 0 && (
-                        <View style={[styles.unreadBadge, { backgroundColor: colors.primary }]}>
-                          <AppText type="bold" style={[styles.unreadText, { color: colors.primaryText }]}>
-                            {totalUnread > 99 ? "99+" : totalUnread}
+                  return (
+                    <TouchableOpacity
+                      key={item?._id || index}
+                      style={[
+                        styles.chatRow,
+                        isLast && { borderBottomWidth: 0 },
+                      ]}
+                      onPress={() =>
+                        router.push({
+                          pathname: "/(routers)/family/[id]",
+                          params: { id: item._id },
+                        })
+                      }
+                      activeOpacity={0.72}
+                    >
+                      <FamilyAvatar
+                        name={item.familyName}
+                        photo={(item as any).familyPhoto}
+                        seed={item._id}
+                        size={48}
+                      />
+
+                      <View style={styles.chatRowBody}>
+                        <View style={styles.chatRowTop}>
+                          <View style={styles.nameRow}>
+                            <AppText
+                              type="bold"
+                              style={styles.chatRowName}
+                              numberOfLines={1}
+                            >
+                              {item.familyName}
+                            </AppText>
+                            {snoozed && !blocked && (
+                              <BellOff size={13} color={colors.textMuted} />
+                            )}
+                            {blocked && (
+                              <AppText
+                                style={{ fontSize: 11, color: colors.danger }}
+                              >
+                                Blocked
+                              </AppText>
+                            )}
+                          </View>
+                          <AppText style={styles.chatRowTime}>
+                            {formatPreviewTimestamp(lastItem?.createdAt)}
                           </AppText>
                         </View>
-                      )}
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
 
-          {filteredFamilies.length === 0 && (
-            <View style={[styles.emptyState, { marginBottom: 120 }]}>
-              <View style={[styles.emptyIcon, { backgroundColor: colors.surface }]}>
-                <Users size={28} color={colors.textMuted} />
+                        <View style={styles.chatRowBottom}>
+                          <AppText
+                            style={[
+                              styles.chatRowPreview,
+                              totalUnread > 0 && { color: colors.text },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {previewLabelFor(lastItem)}
+                          </AppText>
+
+                          {totalUnread > 0 && (
+                            <View style={styles.unreadBadge}>
+                              <AppText type="bold" style={styles.unreadText}>
+                                {totalUnread > 99 ? "99+" : totalUnread}
+                              </AppText>
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
-              <AppText type="bold" style={[styles.emptyTitle, { color: colors.text }]}>
-                No family circles yet
-              </AppText>
-              <AppText style={[styles.emptyText, { color: colors.textMuted }]}>
-                Create one or join with an invite code
-              </AppText>
-            </View>
-          )}
-        </ScrollView>
+            ) : (
+              <View style={styles.emptyState}>
+                <View style={styles.emptyIcon}>
+                  <Users size={26} color={colors.textMuted} />
+                </View>
+                <AppText type="bold" style={styles.emptyTitle}>
+                  No family circles yet
+                </AppText>
+                <AppText style={styles.emptyText}>
+                  Create a new circle or join one using an invite code.
+                </AppText>
+              </View>
+            )}
+          </ScrollView>
         </KeyboardAvoider>
       </Animated.View>
     </SafeAreaView>
@@ -513,18 +586,14 @@ const HomePage = () => {
 
 export default HomePage;
 
-const useStyles = makeThemedStyles((c) => {
-  return {
+const useStyles = makeThemedStyles((c) => ({
   container: {
     flex: 1,
   },
-  shimmerBase: {
-    overflow: "hidden",
-  },
   skeletonWrapper: {
     flex: 1,
-    paddingHorizontal: 12,
-    paddingTop: 8,
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
   skeletonHeader: {
     flexDirection: "row",
@@ -534,169 +603,167 @@ const useStyles = makeThemedStyles((c) => {
 
   // Header
   header: {
-    paddingHorizontal: 12,
-    paddingTop: 8,
-    paddingBottom: 4,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 12,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  greeting: {
-    fontSize: 14,
-    marginBottom: 2,
+  headerTitle: {
+    fontSize: 24,
+    color: c.text,
+    letterSpacing: -0.4,
   },
-  userGreet: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  userName: {
-    fontSize: 28,
-    letterSpacing: -0.6,
+  headerSub: {
+    fontSize: 12.5,
+    color: c.textMuted,
+    marginTop: 1,
   },
   headerActions: {
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
   },
-  headerBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: c.card,
+    borderWidth: 1,
+    borderColor: c.border,
     justifyContent: "center",
     alignItems: "center",
   },
+  iconBtnActive: {
+    borderColor: c.primary,
+    backgroundColor: c.primarySoft,
+  },
   notifBadge: {
     position: "absolute",
-    top: 12,
-    right: 12,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-
-  scrollContent: {
-    paddingHorizontal: 12,
-    paddingBottom: 40, // base padding; last item gets extra 120
-  },
-
-  pageTitle: {
-    fontSize: 26,
-    marginTop: 18,
-    marginBottom: 18,
-    letterSpacing: -0.5,
+    top: 8,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
 
   // Search
-  searchRow: {
-    marginBottom: 20,
+  searchWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 10,
   },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    height: 52,
+    backgroundColor: c.card,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 42,
+    borderWidth: 1,
+    borderColor: c.border,
   },
   searchInput: {
     flex: 1,
-    marginLeft: 12,
-    fontSize: 15,
+    marginLeft: 8,
+    fontSize: 14,
+    color: c.text,
   },
 
-  // Quote
-  quoteBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-    marginBottom: 20,
-    gap: 14,
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: 120,
   },
-  quoteIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: "rgba(0,0,0,0.08)",
+
+  // 2-Column Action Grid
+  actionGrid: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 14,
+  },
+  actionCard: {
+    flex: 1,
+    backgroundColor: c.card,
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  actionCardPrimary: {
+    backgroundColor: c.primary,
+    borderColor: c.primary,
+  },
+  actionIconDark: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.1)",
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 10,
   },
-  quoteText: {
-    fontSize: 14,
-    flex: 1,
-    lineHeight: 20,
+  actionIconNeutral: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: c.background,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 10,
+  },
+  actionTitlePrimary: {
+    fontSize: 14.5,
+    color: c.primaryText,
+  },
+  actionSubPrimary: {
+    fontSize: 12,
+    color: c.primaryText,
+    opacity: 0.75,
+    marginTop: 1,
+  },
+  actionTitle: {
+    fontSize: 14.5,
+    color: c.text,
+  },
+  actionSub: {
+    fontSize: 12,
+    color: c.textMuted,
+    marginTop: 1,
   },
 
-  // Section Card
-  sectionCard: {
-    borderRadius: 22,
-    padding: 18,
-    marginBottom: 16,
-  },
-  sectionLabelRow: {
+  // Collapsible Invite Row
+  inviteCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginBottom: 14,
-  },
-  sectionLabel: {
-    fontSize: 14,
-  },
-
-  // Invite
-  inviteRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    marginBottom: 18,
   },
   inviteInputWrap: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    height: 50,
+    backgroundColor: c.card,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    borderWidth: 1,
+    borderColor: c.border,
   },
   inviteInput: {
     flex: 1,
-    marginLeft: 10,
-    fontSize: 15,
+    marginLeft: 8,
+    fontSize: 14,
+    color: c.text,
   },
   inviteGoBtn: {
-    width: 50,
-    height: 50,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  // Create button
-  createBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 18,
-    marginBottom: 24,
-  },
-  createLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  createIconBox: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     borderRadius: 12,
+    backgroundColor: c.primary,
     alignItems: "center",
     justifyContent: "center",
-  },
-  createBtnText: {
-    fontSize: 14,
-  },
-  createSubText: {
-    fontSize: 11,
-    marginTop: 1,
   },
 
   // List Header
@@ -704,32 +771,36 @@ const useStyles = makeThemedStyles((c) => {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 6,
+    paddingHorizontal: 4,
+    marginTop: 6,
+    marginBottom: 8,
   },
   listTitle: {
-    fontSize: 17,
+    fontSize: 11.5,
+    color: c.textMuted,
+    letterSpacing: 0.8,
   },
-  seeAll: {
-    fontSize: 13,
+  listCount: {
+    fontSize: 11.5,
+    color: c.textMuted,
   },
 
-  // WhatsApp-style chat rows
+  // Grouped Chat Card
+  chatGroupCard: {
+    backgroundColor: c.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: c.border,
+    overflow: "hidden",
+  },
   chatRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border,
     gap: 12,
-  },
-  groupAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  groupAvatarText: {
-    fontSize: 17,
   },
   chatRowBody: {
     flex: 1,
@@ -738,15 +809,23 @@ const useStyles = makeThemedStyles((c) => {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 4,
+    marginBottom: 3,
+    gap: 8,
+  },
+  nameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1,
   },
   chatRowName: {
-    fontSize: 16,
-    flex: 1,
-    marginRight: 8,
+    fontSize: 15,
+    color: c.text,
+    flexShrink: 1,
   },
   chatRowTime: {
-    fontSize: 12,
+    fontSize: 11.5,
+    color: c.textMuted,
   },
   chatRowBottom: {
     flexDirection: "row",
@@ -754,11 +833,13 @@ const useStyles = makeThemedStyles((c) => {
     justifyContent: "space-between",
   },
   chatRowPreview: {
-    fontSize: 13.5,
+    fontSize: 13,
+    color: c.textMuted,
     flex: 1,
     marginRight: 8,
   },
   unreadBadge: {
+    backgroundColor: c.primary,
     paddingHorizontal: 7,
     height: 20,
     minWidth: 20,
@@ -768,27 +849,38 @@ const useStyles = makeThemedStyles((c) => {
   },
   unreadText: {
     fontSize: 11,
+    color: c.primaryText,
   },
 
   // Empty
   emptyState: {
     alignItems: "center",
-    paddingVertical: 56,
-    gap: 8,
+    paddingVertical: 52,
+    paddingHorizontal: 24,
+    backgroundColor: c.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: c.border,
+    gap: 6,
   },
   emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: c.background,
+    borderWidth: 1,
+    borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: 6,
   },
   emptyTitle: {
-    fontSize: 16,
+    fontSize: 15.5,
+    color: c.text,
   },
   emptyText: {
-    fontSize: 14,
+    fontSize: 13,
+    color: c.textMuted,
+    textAlign: "center",
   },
-};
-});
+}));

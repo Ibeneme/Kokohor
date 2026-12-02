@@ -1,5 +1,10 @@
 import React from "react";
-import { Modal, Pressable, TouchableOpacity, View } from "react-native";
+import {
+  Pressable,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { Check, Monitor } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";

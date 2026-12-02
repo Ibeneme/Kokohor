@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
 import {
-  Modal,
   View,
   Image,
   FlatList,
@@ -9,6 +8,7 @@ import {
   Dimensions,
   StyleSheet,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { X } from "lucide-react-native";
 
 import { makeThemedStyles } from "@/src/theme/themed";

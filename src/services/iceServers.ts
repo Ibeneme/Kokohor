@@ -17,7 +17,8 @@ import axiosInstance from "@/src/redux/services/axiosInstance";
 const STUN_ONLY = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
 ];
-const CACHE_MS = 5 * 60_000; // well inside the TURN credential lifetime
+const CACHE_MS = 5 * 60_000; // refresh in the background after this
+const STALE_MS = 60 * 60_000; // still usable straight away (no waiting) up to this
 let cached: { servers: any[]; at: number } | null = null;
 let inflight: Promise<any[]> | null = null;
 
@@ -34,12 +35,23 @@ async function fetchOnce(timeout: number) {
 }
 
 export async function getIceServers(): Promise<any[]> {
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.servers;
+  const age = cached ? Date.now() - cached.at : Infinity;
+  if (cached && age < CACHE_MS) return cached.servers;
+  if (cached && age < STALE_MS) {
+    // Don't make a call wait on the network: use the recent list now and
+    // refresh it in the background for the next call.
+    if (!inflight) refresh();
+    return cached.servers;
+  }
   if (inflight) return inflight;
+  return refresh();
+}
+
+function refresh(): Promise<any[]> {
   inflight = (async () => {
     let lastServers: any[] | null = null;
     // Two quick tries: the first request after a network switch often fails.
-    for (const timeout of [4000, 6000]) {
+    for (const timeout of [3000, 4000]) {
       try {
         const servers = await fetchOnce(timeout);
         lastServers = servers;
@@ -56,10 +68,11 @@ export async function getIceServers(): Promise<any[]> {
   })().finally(() => {
     inflight = null;
   });
-  return inflight;
+  return inflight!;
 }
 
-/** Drop the cache (e.g. after the network changed or a call failed to connect). */
+/** Ask for a fresh list (e.g. before an ICE restart). The current list stays
+ * usable meanwhile, so nothing waits on the network. */
 export function invalidateIceServers() {
-  cached = null;
+  if (cached) cached = { ...cached, at: Date.now() - CACHE_MS };
 }

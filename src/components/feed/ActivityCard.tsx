@@ -6,21 +6,14 @@ import { useTheme } from "@/src/contexts/ThemeProvider";
 import { makeThemedStyles, withAlpha } from "@/src/theme/themed";
 import { FeedContent, FeedAuthor } from "@/src/redux/slices/feedSlice";
 import { activityPresentation } from "@/src/utils/familyModules";
+import { formatTimestamp } from "@/src/utils/timeFormat";
 
 function authorName(author: FeedAuthor | string | null | undefined) {
   if (!author || typeof author === "string") return "A family member";
   return [author.firstName, author.lastName].filter(Boolean).join(" ") || "A family member";
 }
 
-function timeLabel(iso?: string) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return "";
-  const sameDay = new Date().toDateString() === d.toDateString();
-  return sameDay
-    ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString([], { day: "numeric", month: "short" });
-}
+const timeLabel = (iso?: string) => formatTimestamp(iso);
 
 export interface ActivityCardProps {
   content: FeedContent;
@@ -45,7 +38,8 @@ export function ActivityCard({ content, currentUserId, onOpen }: ActivityCardPro
   const authorId = typeof content.author === "object" ? content.author?._id : content.author;
   const isMine = !!currentUserId && authorId === currentUserId;
   const isRestricted = meta.toSelf === true || (Array.isArray(meta.audience) && meta.audience.length > 0);
-  const thumb = content.images?.[0]?.url;
+  const first: any = content.images?.[0];
+  const thumb: string | undefined = typeof first === "string" ? first : first?.url;
 
   return (
     <TouchableOpacity

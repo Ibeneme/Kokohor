@@ -32,6 +32,7 @@ export interface User {
     isOnline?: boolean;
     passcode?: string | null;
     securityQuestion?: string | null;
+    verificationBadgeVisible?: any
 }
 
 interface AppUpdateInfo {

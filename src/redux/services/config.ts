@@ -26,7 +26,7 @@ const extra = (Constants.expoConfig?.extra || {}) as AppExtra;
 // would have silently broken every real device/build pointed at this code.
 // Set EXPO_PUBLIC_API_BASE_URL / app.json's extra.apiBaseUrl (and optionally
 // extra.socketUrl) for local development against a different host.
-const DEFAULT_HOST = 'https://kindred-server.onrender.com';
+const DEFAULT_HOST = 'http://localhost:5005';
 
 export const config: AppConfig = {
   apiBaseUrl: extra.apiBaseUrl || process.env.EXPO_PUBLIC_API_BASE_URL || `${DEFAULT_HOST}/api/v1`,
@@ -41,6 +41,7 @@ export const config: AppConfig = {
 // real device or non-local deployment. Prefer an explicit socketUrl/env
 // override when one is configured; otherwise derive it from apiBaseUrl so
 // the two never drift apart.
+
 function deriveSocketUrl(apiBaseUrl: string): string {
   try {
     const { protocol, host } = new URL(apiBaseUrl);
@@ -55,13 +56,13 @@ export const BASE_SOCKET =
 
 
 /**
- * Public landing domain for share links (https://kokokorcircle.com/post/<id>).
+ * Public landing domain for share links (https://kokohorcircle.com/post/<id>).
  * Must match the associated domain / intent filter host in app.json.
  */
 export const SHARE_BASE_URL = (
   extra.shareBaseUrl ||
   process.env.EXPO_PUBLIC_SHARE_BASE_URL ||
-  "https://kokokorcircle.com"
+  "https://kokohorcircle.com"
 ).replace(/\/$/, "");
 
 export const postShareUrl = (id: string) => `${SHARE_BASE_URL}/post/${id}`;

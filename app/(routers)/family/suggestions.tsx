@@ -4,13 +4,13 @@ import {
   FlatList,
   TouchableOpacity,
   TextInput,
-  Modal,
   KeyboardAvoidingView,
   Image,
   StyleSheet,
   RefreshControl,
   ListRenderItem,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import {
@@ -38,8 +38,10 @@ import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { formatDistanceToNow } from "date-fns"; // Recommended for "2 days ago" labels
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
+import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
 
 const SuggestionBox = () => {
+  const sheetInset = useModalBottomInset();
   const { familyId, familyName } = useLocalSearchParams<{
     familyId: string;
     familyName: string;
@@ -308,7 +310,7 @@ const SuggestionBox = () => {
 
       <Modal visible={modalVisible} transparent animationType="slide">
         <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-          <KeyboardAvoidingView behavior="padding" style={[styles.modalContent, { backgroundColor: colors.modalBackground }]}>
+          <KeyboardAvoidingView behavior="padding" style={[styles.modalContent, { backgroundColor: colors.modalBackground }, sheetBottomPadding(styles.modalContent, sheetInset)]}>
             <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
               New Suggestion
             </AppText>

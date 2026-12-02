@@ -55,14 +55,20 @@ const CreateNewsPage = () => {
   const [loading, setLoading] = useState(false);
 
   const pickImage = async () => {
+    const remaining = 5 - images.length; // server limit: 5 photos
+    if (remaining <= 0) {
+      appAlert("Photo limit", "You can attach up to 5 photos.");
+      return;
+    }
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsMultipleSelection: true,
+      selectionLimit: remaining,
       quality: 0.7,
     });
 
     if (!result.canceled) {
-      setImages((prev) => [...prev, ...result.assets]);
+      setImages((prev) => [...prev, ...result.assets].slice(0, 5));
     }
   };
 
@@ -82,10 +88,11 @@ const CreateNewsPage = () => {
 
     setLoading(true);
 
+    // Real file name + type per photo (they were all sent as "image.jpg").
     const imageFiles = images.map((img) => ({
       uri: img.uri,
-      name: "image.jpg",
-      type: "image/jpeg",
+      name: img.fileName || undefined,
+      type: img.mimeType || undefined,
     }));
 
     const res = await dispatch(
@@ -103,6 +110,8 @@ const CreateNewsPage = () => {
 
     if (res.meta.requestStatus === "fulfilled") {
       router.back();
+    } else {
+      appAlert("Couldn't post", String((res as any).payload || "Please try again."));
     }
   };
 

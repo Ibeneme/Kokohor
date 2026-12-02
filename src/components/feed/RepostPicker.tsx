@@ -1,5 +1,12 @@
 import React from "react";
-import { Modal, View, Text, TouchableOpacity, FlatList, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  FlatList,
+  StyleSheet,
+} from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { Family } from "@/src/redux/slices/familySlice";
 
