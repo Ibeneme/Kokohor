@@ -7,12 +7,12 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
-  Modal,
   Pressable,
   Animated,
   Dimensions,
   Linking,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";

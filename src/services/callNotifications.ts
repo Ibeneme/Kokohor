@@ -5,7 +5,40 @@ import notifee, {
     AndroidVisibility,
 } from "@notifee/react-native";
 
-export const CALL_CHANNEL_ID = "com.kokohor.app.calls";
+// Android channel settings (sound, vibration) can't change once created, so
+// the ringtone channel has a new id. The old one ("com.kokohor.app.calls")
+// played a short notification beep and is deleted on first use.
+export const CALL_CHANNEL_ID = "com.kokohor.app.calls.ring.v2";
+const OLD_CALL_CHANNEL_IDS = ["com.kokohor.app.calls"];
+// assets/sounds/ringtone.mp3 — bundled into res/raw by the expo-notifications
+// plugin in app.json; Android refers to it without the extension.
+const RINGTONE_SOUND = "ringtone";
+const RING_VIBRATION = [300, 700, 300, 700, 300, 700];
+
+let channelReady: Promise<void> | null = null;
+function ensureCallChannel() {
+    if (!channelReady) {
+        channelReady = (async () => {
+            await Promise.all(
+                OLD_CALL_CHANNEL_IDS.map((id) => notifee.deleteChannel(id).catch(() => { }))
+            );
+            await notifee.createChannel({
+                id: CALL_CHANNEL_ID,
+                name: "Incoming Calls",
+                importance: AndroidImportance.HIGH,
+                visibility: AndroidVisibility.PUBLIC,
+                vibration: true,
+                vibrationPattern: RING_VIBRATION,
+                sound: RINGTONE_SOUND,
+                bypassDnd: true,
+            });
+        })().catch((e) => {
+            channelReady = null;
+            throw e;
+        });
+    }
+    return channelReady;
+}
 
 /** Ring notifications auto-expire, so a missed call can never stay stuck. */
 export const RING_NOTIFICATION_TIMEOUT_MS = 40_000; // = server ring timeout
@@ -46,19 +79,12 @@ const toStringMap = (o: Record<string, any>) => {
 export async function showIncomingCallNotification(p: IncomingCallPayload) {
     if (!p?.roomId || isStaleCall(p)) return;
     try {
-        await notifee.createChannel({
-            id: CALL_CHANNEL_ID,
-            name: "Incoming Calls",
-            importance: AndroidImportance.HIGH,
-            visibility: AndroidVisibility.PUBLIC,
-            vibration: true,
-            sound: "default",
-        });
+        await ensureCallChannel();
 
         await notifee.displayNotification({
             id: String(p.roomId),
-            title: p.callType === "video" ? "Incoming Video Call" : "Incoming Call",
-            body: `${p.callerName || "Someone"} is calling...`,
+            title: p.callType === "video" ? "Incoming video call" : "Incoming voice call",
+            body: `${p.callerName || "Someone"} is calling you on Kokohor`,
             data: toStringMap(p),
             android: {
                 channelId: CALL_CHANNEL_ID,
@@ -67,9 +93,15 @@ export async function showIncomingCallNotification(p: IncomingCallPayload) {
                 visibility: AndroidVisibility.PUBLIC,
                 ongoing: true,
                 autoCancel: false,
-                loopSound: true,
+                loopSound: true, // keeps ringing until answered / declined / timeout
+                sound: RINGTONE_SOUND,
+                vibrationPattern: RING_VIBRATION,
+                showTimestamp: true,
+                largeIcon: p.callerProfilePicture || undefined,
+                circularLargeIcon: true,
                 timeoutAfter: RING_NOTIFICATION_TIMEOUT_MS, // <- fixes "stuck ringing"
-                fullScreenAction: { id: "default" },
+                // Lock screen / screen off: open the call screen full-screen.
+                fullScreenAction: { id: "default", launchActivity: "default" },
                 pressAction: { id: "default", launchActivity: "default" },
                 actions: [
                     {

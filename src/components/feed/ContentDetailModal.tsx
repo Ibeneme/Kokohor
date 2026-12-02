@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Modal,
   View,
   Text,
   Image,
@@ -8,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { X, MessageCircle } from "lucide-react-native";
 import { useTheme } from "@/src/contexts/ThemeProvider";
@@ -16,6 +16,7 @@ import { FeedTypeBody } from "@/src/components/feed/FeedTypeBody";
 import { ImageViewerModal } from "@/src/components/feed/ImageViewerModal";
 
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
 function authorName(author: FeedAuthor | string | null | undefined): string {
   if (!author || typeof author === "string") return "Someone";
   return [author.firstName, author.lastName].filter(Boolean).join(" ") || "Someone";
@@ -54,6 +55,7 @@ export function ContentDetailModal({
   const { colors, typeStyle } = useTheme();
   const [draft, setDraft] = useState("");
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const sheetInset = useModalBottomInset();
 
   if (!content) return null;
 
@@ -157,7 +159,13 @@ export function ContentDetailModal({
           )}
         </ScrollView>
 
-        <View style={[styles.commentInputRow, { borderTopColor: colors.divider }]}>
+        <View
+          style={[
+            styles.commentInputRow,
+            { borderTopColor: colors.divider },
+            sheetBottomPadding(styles.commentInputRow, sheetInset),
+          ]}
+        >
           <TextInput
             value={draft}
             onChangeText={setDraft}

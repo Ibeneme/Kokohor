@@ -6,8 +6,8 @@ import {
   StyleSheet,
   ActivityIndicator,
   RefreshControl,
-  Modal,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";

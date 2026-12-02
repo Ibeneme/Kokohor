@@ -18,6 +18,7 @@ import aiSlice from "../slices/aiSlice";
 import feedSlice from "../slices/feedSlice";
 import gamificationSlice from "../slices/gamificationSlice";
 import moderationSlice from "../slices/moderationSlice";
+import statusSlice from "../slices/statusSlice";
 
 export const store = configureStore({
     reducer: {
@@ -42,6 +43,7 @@ export const store = configureStore({
         feed: feedSlice,
         gamification: gamificationSlice,
         moderation: moderationSlice,
+        status: statusSlice,
     },
 });
 

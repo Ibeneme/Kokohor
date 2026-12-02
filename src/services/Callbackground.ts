@@ -65,15 +65,50 @@ function emitEndCallOnce(data: {
     }
 }
 
-const parseTaskData = (taskData: any): Record<string, any> => {
-    // Android data-only pushes arrive as a JSON string in data.dataString
-    const raw = taskData?.data?.dataString;
-    if (typeof raw === "string") {
-        try {
-            return JSON.parse(raw);
-        } catch { }
+/**
+ * Finds the call payload inside whatever the background task receives.
+ *
+ * A push sent through Expo's push service reaches Android as FCM data like
+ *   { experienceId, scopeKey, title, message, body: "<JSON of our data>" }
+ * and expo-notifications hands the task either that map, or it serialised
+ * again as `dataString`. The old parser only looked one level deep, so it
+ * never saw `type: "incoming_call"` (it was inside `body`) and the call
+ * notification was never shown — the phone didn't ring when the app was
+ * closed. This unwraps every known layer until it finds the payload.
+ */
+const asObject = (v: any): any => {
+    if (typeof v === "string") {
+        const t = v.trim();
+        if (t.startsWith("{")) {
+            try {
+                return JSON.parse(t);
+            } catch { }
+        }
+        return null;
     }
-    return taskData?.data ?? taskData?.notification?.request?.content?.data ?? {};
+    return v && typeof v === "object" ? v : null;
+};
+
+const parseTaskData = (taskData: any): Record<string, any> => {
+    const seen = new Set<any>();
+    const queue: any[] = [taskData];
+    while (queue.length) {
+        const cur = asObject(queue.shift());
+        if (!cur || seen.has(cur)) continue;
+        seen.add(cur);
+        if (typeof cur.type === "string" && cur.roomId) return cur;
+        // Known wrappers, most specific first.
+        queue.push(
+            cur.body,
+            cur.dataString,
+            cur.data,
+            cur.payload,
+            cur.notification?.request?.content?.data,
+            cur.notification?.data,
+            cur.remoteMessage?.data
+        );
+    }
+    return {};
 };
 
 TaskManager.defineTask(CALL_PUSH_TASK, async ({ data, error }: any) => {

@@ -62,10 +62,17 @@ export default function CallBanner() {
   );
 
   const isOnCallScreen = pathname?.includes("/call/");
-  const shouldShow = Boolean(callInfo) && !isOnCallScreen && isBannerVisible;
 
   const isIncomingRinging =
     callStatus === "ringing" && callInfo && !callInfo.isCaller;
+
+  // An incoming ring is owned by the full-screen IncomingCallScreen — the
+  // banner would otherwise sit on top of it and make a call look like a
+  // dismissible notification. The banner stays for everything else
+  // (outgoing ringing, connecting, and an active call you've navigated away
+  // from) so you can get back to the call.
+  const shouldShow =
+    Boolean(callInfo) && !isOnCallScreen && isBannerVisible && !isIncomingRinging;
 
   useEffect(() => {
     console.log("🎨 [CallBanner] Render state updated:", {
@@ -172,7 +179,7 @@ export default function CallBanner() {
     })
   ).current;
 
-  if (!callInfo || isOnCallScreen) return null;
+  if (!callInfo || isOnCallScreen || isIncomingRinging) return null;
 
   const displayName = callInfo.isCaller
     ? callInfo.receiverName

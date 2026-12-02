@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { View, Image, TouchableOpacity, StyleSheet, Share, Pressable } from "react-native";
+import { View, Image, TouchableOpacity, StyleSheet, Share, Pressable, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import {
   MessageCircle,
   Repeat2,
@@ -10,16 +10,27 @@ import {
   Globe,
   Users as UsersIcon,
   Send,
+  MoreVertical,
+  Pencil,
+  Trash2,
+  EyeOff,
+  X,
 } from "lucide-react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { makeThemedStyles } from "@/src/theme/themed";
-import { RootState } from "@/src/redux/store";
+import { RootState, AppDispatch } from "@/src/redux/store";
 import { postShareUrl } from "@/src/redux/services/config";
-import { FeedContent, FeedAuthor, ReactionType } from "@/src/redux/slices/feedSlice";
+import { FeedContent, FeedAuthor, ReactionType, deleteContent, updateContent } from "@/src/redux/slices/feedSlice";
 import { FeedTypeBody } from "@/src/components/feed/FeedTypeBody";
 import { ImageViewerModal } from "@/src/components/feed/ImageViewerModal";
+import { Modal } from "@/src/ui/AppModal";
+import { appAlert } from "@/src/ui/Dialog";
+import { VerifiedBadge } from "@/src/components/VerifiedBadge";
+import { formatRelative } from "@/src/utils/timeFormat";
+
+const EDIT_DELETE_WINDOW_MS = 60 * 60 * 1000;
 
 // Matches models/kokohor/UnifiedContent.js's REACTION_TYPES enum exactly.
 const REACTION_EMOJI: Record<ReactionType, string> = {
@@ -44,17 +55,8 @@ function initials(author: FeedAuthor | string | null | undefined): string {
   return (f + l).toUpperCase() || "?";
 }
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}d`;
-  return new Date(iso).toLocaleDateString([], { day: "numeric", month: "short" });
-}
+// "now", "5m", then the exact time: "14:05", "Yesterday 14:05", "24 Nov, 14:05".
+const timeAgo = (iso: string): string => formatRelative(iso);
 
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n));
 
@@ -77,7 +79,11 @@ export interface FeedCardProps {
   content: FeedContent;
   currentUserId?: string;
   onReact: (contentId: string, type: ReactionType) => void;
-  onAddComment: (contentId: string, text: string) => void;
+  onAddComment: (
+    contentId: string,
+    text: string,
+    opts?: { parent?: string | null; mentions?: string[] }
+  ) => void;
   onRepost: (content: FeedContent) => void;
   /** Lets poll options be voted on directly from the card. */
   onVotePoll?: (contentId: string, optionIndex: number) => void;
@@ -89,7 +95,7 @@ export interface FeedCardProps {
  * X/Twitter-style post row: avatar column, name · family · time, text, media,
  * and a reply / repost / like / share action bar. Tap → post detail; long
  * press the heart for other reactions; share creates a
- * https://kokokorcircle.com/post/<id> link that opens straight in the app.
+ * https://kokohorcircle.com/post/<id> link that opens straight in the app.
  */
 export function FeedCard({
   content,
@@ -103,11 +109,100 @@ export function FeedCard({
   const styles = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
+  const dispatch = useDispatch<AppDispatch>();
   const families = useSelector((s: RootState) => s.family.families);
   const [showReactionBar, setShowReactionBar] = useState(false);
   const [showReply, setShowReply] = useState(expanded);
   const [draft, setDraft] = useState("");
+  const [replyTarget, setReplyTarget] = useState<{ id: string; authorName: string } | null>(null);
+  const [mentionIds, setMentionIds] = useState<string[]>([]);
+
+  const allMembers = useMemo(() => {
+    const seen = new Map<string, { _id: string; name: string }>();
+    (families || []).forEach((f: any) =>
+      (f.members || []).forEach((m: any) => {
+        if (!seen.has(m._id)) seen.set(m._id, { _id: m._id, name: `${m.firstName} ${m.lastName}`.trim() });
+      })
+    );
+    return Array.from(seen.values());
+  }, [families]);
+
+  const mentionQuery = useMemo(() => {
+    const match = draft.match(/@([^\s@]*)$/);
+    return match ? match[1].toLowerCase() : null;
+  }, [draft]);
+
+  const mentionSuggestions = useMemo(() => {
+    if (mentionQuery === null) return [];
+    return allMembers.filter((m) => m.name.toLowerCase().includes(mentionQuery)).slice(0, 6);
+  }, [mentionQuery, allMembers]);
+
+  const pickMention = (m: { _id: string; name: string }) => {
+    setDraft((d) => d.replace(/@([^\s@]*)$/, `@${m.name} `));
+    setMentionIds((prev) => (prev.includes(m._id) ? prev : [...prev, m._id]));
+  };
+
+  const startReply = (commentId: string, authorName: string) => {
+    setReplyTarget({ id: commentId, authorName });
+    setShowReply(true);
+  };
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [editVisible, setEditVisible] = useState(false);
+  const [editBody, setEditBody] = useState(content.body || "");
+  const [deleteSheetVisible, setDeleteSheetVisible] = useState(false);
+  // Which delete action is currently in flight ("me" | "everyone" | null) —
+  // drives the per-button spinner and keeps both buttons disabled while
+  // either request is running, so a second tap can't fire a duplicate call.
+  const [deleteBusy, setDeleteBusy] = useState<"me" | "everyone" | null>(null);
+
+  const isOwnPost =
+    !!currentUserId &&
+    !!content.author &&
+    typeof content.author !== "string" &&
+    content.author._id === currentUserId;
+  const withinEditWindow = Date.now() - new Date(content.createdAt).getTime() <= EDIT_DELETE_WINDOW_MS;
+
+  const handleHide = async () => {
+    if (deleteBusy) return;
+    setDeleteBusy("me");
+    try {
+      const result = await dispatch(deleteContent({ id: content._id, scope: "me" }));
+      if (deleteContent.rejected.match(result)) {
+        appAlert("Couldn't hide this", (result.payload as string) || "Please try again.");
+        return;
+      }
+      setDeleteSheetVisible(false);
+    } finally {
+      setDeleteBusy(null);
+    }
+  };
+
+  const handleDeleteForEveryone = async () => {
+    if (deleteBusy) return;
+    setDeleteBusy("everyone");
+    try {
+      const result = await dispatch(deleteContent({ id: content._id, scope: "everyone" }));
+      if (deleteContent.rejected.match(result)) {
+        appAlert("Couldn't delete", (result.payload as string) || "Please try again.");
+        return;
+      }
+      setDeleteSheetVisible(false);
+    } finally {
+      setDeleteBusy(null);
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    const text = editBody.trim();
+    if (!text) return;
+    const result = await dispatch(updateContent({ id: content._id, changes: { body: text } }));
+    if (updateContent.rejected.match(result)) {
+      appAlert("Couldn't save", (result.payload as string) || "Please try again.");
+      return;
+    }
+    setEditVisible(false);
+  };
 
   const familyName = useMemo(
     () => families.find((f) => f._id === content.family)?.familyName,
@@ -126,7 +221,20 @@ export function FeedCard({
 
   const visibleComments = content.comments.filter((c) => !c.isDeleted);
   const shownComments = expanded ? visibleComments : visibleComments.slice(-2);
-  const images = content.images || [];
+  // Normalize every shape the backend (or an older saved item) might hand
+  // us for an image: a plain string, { url }, { uri }, or a Mongoose
+  // subdoc like { url, publicId, _id }. Anything without a usable http(s)
+  // URL after that is dropped rather than handed to <Image> as "".
+  const images = ((content.images || []) as any[])
+    .map((img) => {
+      const raw =
+        (typeof img === "string" ? img : img?.url || img?.uri || "") || "";
+      // Backblaze/most CDNs serve https; upgrade a bare http link so it
+      // isn't silently blocked by ATS/cleartext-traffic policies.
+      const url = raw.startsWith("http://") ? raw.replace("http://", "https://") : raw;
+      return { ...(typeof img === "object" && img ? img : {}), url };
+    })
+    .filter((img) => typeof img.url === "string" && img.url.length > 0);
 
   const openDetail = () => {
     if (expanded) return;
@@ -155,8 +263,10 @@ export function FeedCard({
   const submitComment = () => {
     const text = draft.trim();
     if (!text) return;
-    onAddComment(content._id, text);
+    onAddComment(content._id, text, { parent: replyTarget?.id ?? null, mentions: mentionIds });
     setDraft("");
+    setReplyTarget(null);
+    setMentionIds([]);
   };
 
   const liked = !!myReaction;
@@ -192,8 +302,25 @@ export function FeedCard({
             <AppText type="bold" style={styles.name} numberOfLines={1}>
               {authorName(author)}
             </AppText>
+            {typeof author !== "string" && <VerifiedBadge user={author as any} size={13} />}
+            {familyName && content.family ? (
+              <TouchableOpacity
+                onPress={(e: any) => {
+                  e?.stopPropagation?.();
+                  router.push({ pathname: "/family/[id]", params: { id: String(content.family) } });
+                }}
+                hitSlop={4}
+              >
+                <AppText style={[styles.meta, { textDecorationLine: "underline" }]} numberOfLines={1}>
+                  {` · ${familyName}`}
+                </AppText>
+              </TouchableOpacity>
+            ) : (
+              <AppText style={styles.meta} numberOfLines={1}>
+                {content.visibility === "public" ? " · Public" : " · Family"}
+              </AppText>
+            )}
             <AppText style={styles.meta} numberOfLines={1}>
-              {content.visibility === "public" ? " · Public" : familyName ? ` · ${familyName}` : " · Family"}
               {` · ${timeAgo(content.createdAt)}`}
             </AppText>
             <View style={{ flex: 1 }} />
@@ -202,6 +329,16 @@ export function FeedCard({
             ) : (
               <UsersIcon size={13} color={colors.textMuted} />
             )}
+            <TouchableOpacity
+              onPress={(e: any) => {
+                e?.stopPropagation?.();
+                setMenuVisible(true);
+              }}
+              hitSlop={8}
+              style={{ marginLeft: 8 }}
+            >
+              <MoreVertical size={16} color={colors.textMuted} />
+            </TouchableOpacity>
           </View>
           {content.type !== "message" && (
             <AppText style={styles.typeTag}>{TYPE_LABEL[content.type] || content.type}</AppText>
@@ -235,7 +372,18 @@ export function FeedCard({
                     images.length >= 3 && styles.mediaQuarter,
                   ]}
                 >
-                  <Image source={{ uri: img.url }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                  <Image
+                    source={{ uri: img.url }}
+                    style={[StyleSheet.absoluteFill, { width: "100%", height: "100%" }]}
+                    resizeMode="cover"
+                    onError={(e) =>
+                      console.warn(
+                        `[FeedCard] image failed to load (post ${content._id}):`,
+                        img.url,
+                        e.nativeEvent?.error
+                      )
+                    }
+                  />
                   {idx === 3 && images.length > 4 && (
                     <View style={styles.moreOverlay}>
                       <AppText type="bold" style={styles.moreText}>
@@ -333,6 +481,9 @@ export function FeedCard({
                       {c.createdAt ? ` · ${timeAgo(c.createdAt)}` : ""}
                     </AppText>
                     <AppText style={styles.replyText}>{c.text}</AppText>
+                    <TouchableOpacity onPress={() => startReply(c._id, authorName(c.author))} hitSlop={6}>
+                      <AppText style={styles.replyToBtn}>Reply</AppText>
+                    </TouchableOpacity>
                   </View>
                 </View>
               ))}
@@ -340,24 +491,45 @@ export function FeedCard({
           )}
 
           {(showReply || expanded) && (
-            <View style={styles.replyBox}>
-              <TextInput
-                value={draft}
-                onChangeText={setDraft}
-                placeholder="Post your reply"
-                placeholderTextColor={colors.placeholder}
-                style={styles.replyInput}
-                onSubmitEditing={submitComment}
-                returnKeyType="send"
-                multiline={expanded}
-              />
-              <TouchableOpacity
-                onPress={submitComment}
-                disabled={!draft.trim()}
-                style={[styles.replySend, !draft.trim() && { opacity: 0.4 }]}
-              >
-                <Send size={15} color={colors.primaryText} />
-              </TouchableOpacity>
+            <View>
+              {replyTarget && (
+                <View style={styles.replyingToRow}>
+                  <AppText style={styles.replyingToText}>
+                    Replying to {replyTarget.authorName}
+                  </AppText>
+                  <TouchableOpacity onPress={() => setReplyTarget(null)} hitSlop={6}>
+                    <AppText style={styles.replyingToCancel}>Cancel</AppText>
+                  </TouchableOpacity>
+                </View>
+              )}
+              {mentionSuggestions.length > 0 && (
+                <View style={styles.mentionDropdown}>
+                  {mentionSuggestions.map((m) => (
+                    <TouchableOpacity key={m._id} style={styles.mentionRow} onPress={() => pickMention(m)}>
+                      <AppText style={{ color: colors.text }}>{m.name}</AppText>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              <View style={styles.replyBox}>
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder="Post your reply — use @ to mention someone"
+                  placeholderTextColor={colors.placeholder}
+                  style={styles.replyInput}
+                  onSubmitEditing={submitComment}
+                  returnKeyType="send"
+                  multiline={expanded}
+                />
+                <TouchableOpacity
+                  onPress={submitComment}
+                  disabled={!draft.trim()}
+                  style={[styles.replySend, !draft.trim() && { opacity: 0.4 }]}
+                >
+                  <Send size={15} color={colors.primaryText} />
+                </TouchableOpacity>
+              </View>
             </View>
           )}
         </View>
@@ -369,11 +541,192 @@ export function FeedCard({
         initialIndex={viewerIndex || 0}
         onClose={() => setViewerIndex(null)}
       />
+
+      <Modal visible={menuVisible} transparent animationType="slide">
+        <Pressable style={styles.menuBackdrop} onPress={() => setMenuVisible(false)}>
+          <View style={styles.menuSheet}>
+            <View style={styles.menuHandle} />
+            {isOwnPost && withinEditWindow && (
+              <TouchableOpacity
+                style={styles.menuAction}
+                onPress={() => {
+                  setMenuVisible(false);
+                  setEditBody(content.body || "");
+                  setEditVisible(true);
+                }}
+              >
+                <Pencil size={18} color={colors.text} />
+                <AppText style={[styles.menuActionText, { color: colors.text }]}>Edit Post</AppText>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={styles.menuAction}
+              onPress={() => {
+                setMenuVisible(false);
+                setDeleteSheetVisible(true);
+              }}
+            >
+              <Trash2 size={18} color={colors.danger} />
+              <AppText style={[styles.menuActionText, { color: colors.danger }]}>
+                Delete / Hide Post
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Modal>
+
+      {/* Delete bottom sheet — "Delete for me" is always available (any
+          time), "Delete for everyone" only within the 1-hour window and
+          only for the author. Each button shows its own spinner while its
+          request is in flight and both are disabled meanwhile, so a second
+          tap can never fire a duplicate delete. */}
+      <Modal
+        visible={deleteSheetVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => !deleteBusy && setDeleteSheetVisible(false)}
+      >
+        <Pressable
+          style={styles.menuBackdrop}
+          onPress={() => !deleteBusy && setDeleteSheetVisible(false)}
+        >
+          <Pressable style={styles.menuSheet} onPress={(e: any) => e.stopPropagation?.()}>
+            <View style={styles.menuHandle} />
+            <AppText type="bold" style={{ fontSize: 16, marginBottom: 4 }}>
+              Delete this post?
+            </AppText>
+            <AppText style={{ color: colors.textMuted, fontSize: 13, marginBottom: 14 }}>
+              Choose how you'd like to remove it.
+            </AppText>
+
+            {isOwnPost && withinEditWindow && (
+              <TouchableOpacity
+                style={[styles.menuAction, deleteBusy && { opacity: 0.6 }]}
+                onPress={handleDeleteForEveryone}
+                disabled={!!deleteBusy}
+              >
+                {deleteBusy === "everyone" ? (
+                  <ActivityIndicator size="small" color={colors.danger} />
+                ) : (
+                  <Trash2 size={18} color={colors.danger} />
+                )}
+                <View style={{ marginLeft: 10 }}>
+                  <AppText style={[styles.menuActionText, { color: colors.danger, marginLeft: 0 }]}>
+                    Delete for Everyone
+                  </AppText>
+                  <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+                    Removes it for good — only within 1 hour of posting
+                  </AppText>
+                </View>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={[styles.menuAction, deleteBusy && { opacity: 0.6 }]}
+              onPress={handleHide}
+              disabled={!!deleteBusy}
+            >
+              {deleteBusy === "me" ? (
+                <ActivityIndicator size="small" color={colors.text} />
+              ) : (
+                <EyeOff size={18} color={colors.text} />
+              )}
+              <View style={{ marginLeft: 10 }}>
+                <AppText style={[styles.menuActionText, { color: colors.text, marginLeft: 0 }]}>
+                  Delete for Me / Ignore
+                </AppText>
+                <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+                  Hides it from your feed only — anytime, others still see it
+                </AppText>
+              </View>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.menuAction, { justifyContent: "center" }]}
+              onPress={() => !deleteBusy && setDeleteSheetVisible(false)}
+              disabled={!!deleteBusy}
+            >
+              <AppText style={[styles.menuActionText, { color: colors.textMuted, marginLeft: 0 }]}>
+                Cancel
+              </AppText>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={editVisible} transparent animationType="slide">
+        <View style={styles.menuBackdrop}>
+          <View style={styles.menuSheet}>
+            <View style={styles.editHeaderRow}>
+              <AppText type="bold" style={{ fontSize: 16 }}>Edit Post</AppText>
+              <TouchableOpacity onPress={() => setEditVisible(false)} hitSlop={8}>
+                <X size={20} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              value={editBody}
+              onChangeText={setEditBody}
+              multiline
+              style={styles.editInput}
+              placeholder="What's on your mind?"
+              placeholderTextColor={colors.placeholder}
+            />
+            <TouchableOpacity
+              style={[styles.editSaveBtn, !editBody.trim() && { opacity: 0.5 }]}
+              disabled={!editBody.trim()}
+              onPress={handleSaveEdit}
+            >
+              <AppText type="bold" style={{ color: colors.primaryText }}>Save</AppText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </Pressable>
   );
 }
 
 const useStyles = makeThemedStyles((c) => ({
+  menuBackdrop: {
+    flex: 1,
+    backgroundColor: c.overlay,
+    justifyContent: "flex-end",
+  },
+  menuSheet: {
+    backgroundColor: c.card,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    paddingBottom: 28,
+  },
+  menuHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: c.border,
+    alignSelf: "center",
+    marginBottom: 12,
+  },
+  menuAction: { flexDirection: "row", alignItems: "center", paddingVertical: 12 },
+  menuActionText: { marginLeft: 10, fontSize: 15 },
+  editHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  editInput: {
+    minHeight: 100,
+    textAlignVertical: "top",
+    fontSize: 15,
+    color: c.text,
+    marginBottom: 14,
+  },
+  editSaveBtn: {
+    backgroundColor: c.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
   row: {
     paddingHorizontal: 14,
     paddingTop: 12,
@@ -463,6 +816,23 @@ const useStyles = makeThemedStyles((c) => ({
   replyMeta: { fontSize: 12.5, color: c.textMuted },
   replyName: { fontSize: 13, color: c.text },
   replyText: { fontSize: 14, color: c.text, marginTop: 1, lineHeight: 19 },
+  replyToBtn: { fontSize: 12, color: c.textMuted, marginTop: 3, fontWeight: "600" },
+  replyingToRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 2,
+    marginTop: 8,
+  },
+  replyingToText: { fontSize: 12, color: c.textMuted },
+  replyingToCancel: { fontSize: 12, color: c.primary, fontWeight: "700" },
+  mentionDropdown: {
+    backgroundColor: c.surfaceAlt,
+    borderRadius: 10,
+    marginTop: 6,
+    paddingVertical: 4,
+  },
+  mentionRow: { paddingHorizontal: 12, paddingVertical: 8 },
   replyBox: {
     flexDirection: "row",
     alignItems: "center",

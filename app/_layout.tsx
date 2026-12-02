@@ -1,4 +1,5 @@
 import "../src/services/Callbackground";
+import "../global.css";
 
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -8,12 +9,12 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Modal,
   Platform,
   Linking,
   AppState,
   DeviceEventEmitter,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import "react-native-reanimated";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
@@ -44,6 +45,7 @@ import { CallProvider, useCall } from "@/src/contexts/CallProvider";
 import { GroupCallProvider } from "@/src/contexts/GroupCallProvider";
 import { ThemeProvider, useTheme } from "@/src/contexts/ThemeProvider";
 import CallBanner from "@/src/components/Callbanner";
+import IncomingCallScreen from "@/src/components/IncomingCallScreen";
 import {
   IncomingCallPayload,
   isStaleCall,
@@ -56,6 +58,7 @@ import {
 } from "@/src/components/InAppBanner";
 import { VoicePlayerProvider } from "@/src/contexts/VoicePlayerProvider";
 import { DialogProvider } from "@/src/ui/Dialog";
+import { NavBarSafeArea } from "@/src/ui/NavBarSafeArea";
 import {
   ensureAndroidChannels,
   registerPushTokenWithServer,
@@ -405,6 +408,8 @@ function RootLayoutNav() {
     <View
       style={[styles.rootContainer, { backgroundColor: colors.background }]}
     >
+      {/* Android: keep every screen above the navigation bar. */}
+      <NavBarSafeArea backgroundColor={colors.background}>
       <Stack
         screenOptions={{
           headerShown: false,
@@ -438,12 +443,16 @@ function RootLayoutNav() {
           options={{ animation: "slide_from_bottom", gestureEnabled: false }}
         />
       </Stack>
+      </NavBarSafeArea>
       <StatusBar
         style={colors.statusBarStyle}
         backgroundColor={colors.background}
         translucent={true}
       />
       <CallBanner />
+      {/* Full-screen incoming ring (takes over from the banner so a call
+          never reads as a push-notification banner). */}
+      <IncomingCallScreen />
 
       {/* Persistent Bottom Modal for App Updates */}
       <Modal

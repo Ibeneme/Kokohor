@@ -1,6 +1,13 @@
 import React, { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, TouchableOpacity, View } from "react-native";
-import { BellOff, Bell, Ban, ShieldCheck } from "lucide-react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { Modal } from "@/src/ui/AppModal";
+import { BellOff, Bell, Ban, ShieldCheck, Lock, Unlock } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
@@ -16,6 +23,9 @@ import {
 } from "@/src/redux/slices/moderationSlice";
 import { fetchUnreadCounts } from "@/src/redux/slices/feedSlice";
 import { appAlert } from "@/src/ui/Dialog";
+import { setUser } from "@/src/redux/slices/userSlice";
+import { setChatLock, verifyChatLock } from "@/src/services/chatLockApi";
+import { ChatLockPad, ChatLockDots } from "@/src/components/chat/ChatLockPad";
 
 export interface MuteBlockSheetProps {
   visible: boolean;
@@ -23,6 +33,8 @@ export interface MuteBlockSheetProps {
   targetType: ModerationTarget;
   targetId?: string;
   targetName?: string;
+  /** Pass the chat's roomUuid to show a "Lock this chat" / "Unlock this chat" row. */
+  roomUuid?: string;
 }
 
 function untilLabel(iso: string) {
@@ -34,11 +46,13 @@ function untilLabel(iso: string) {
 }
 
 /** Snooze (1h / 8h / 24h / 1 week) or block a user or a family. */
-export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetName }: MuteBlockSheetProps) {
+export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetName, roomUuid }: MuteBlockSheetProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const moderation = useSelector((s: RootState) => s.moderation);
+  const { user } = useSelector((s: RootState) => s.user);
   const [busy, setBusy] = useState<string | null>(null);
 
   const snooze = activeSnooze(moderation, targetType, targetId);
@@ -46,6 +60,48 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
     targetType === "user" ? isUserBlocked(moderation, targetId) : isFamilyBlocked(moderation, targetId);
   const noun = targetType === "user" ? "person" : "family";
   const name = targetName || (targetType === "user" ? "this person" : "this family");
+
+  const chatLock = (user as any)?.chatLock as
+    | { hasPasscode: boolean; mode: "all" | "specific"; lockedChatIds: string[] }
+    | undefined;
+  const chatIsLockedHere =
+    !!chatLock?.hasPasscode &&
+    (chatLock.mode === "all" || (roomUuid ? chatLock.lockedChatIds?.includes(roomUuid) : false));
+
+  // Toggling a per-chat lock needs the current passcode first.
+  const [lockPromptVisible, setLockPromptVisible] = useState(false);
+  const [lockPasscode, setLockPasscode] = useState("");
+  const [lockBusy, setLockBusy] = useState(false);
+
+  const submitChatLockToggle = async () => {
+    if (!roomUuid || lockPasscode.length < 4) return;
+    setLockBusy(true);
+    try {
+      await verifyChatLock(lockPasscode);
+      const current = chatLock?.lockedChatIds || [];
+      const nextIds = chatIsLockedHere
+        ? current.filter((id) => id !== roomUuid)
+        : [...current, roomUuid];
+      await setChatLock(lockPasscode, "specific", nextIds);
+      dispatch(
+        setUser({
+          ...(user as any),
+          chatLock: { hasPasscode: true, mode: "specific", lockedChatIds: nextIds },
+        })
+      );
+      setLockPromptVisible(false);
+      setLockPasscode("");
+      onClose();
+    } catch (err: any) {
+      appAlert(
+        "Couldn't verify",
+        err?.response?.data?.message || "Incorrect passcode."
+      );
+      setLockPasscode("");
+    } finally {
+      setLockBusy(false);
+    }
+  };
 
   const run = async (key: string, args: Parameters<typeof updateModeration>[0]) => {
     if (!targetId) return;
@@ -78,6 +134,7 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
   };
 
   return (
+    <>
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
@@ -146,6 +203,53 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
             {busy === "block" && <ActivityIndicator color={colors.primary} />}
           </TouchableOpacity>
 
+          {roomUuid && (
+            <>
+              <AppText type="bold" style={styles.section}>
+                CHAT LOCK
+              </AppText>
+              {chatLock?.hasPasscode && chatLock.mode === "all" ? (
+                <View style={styles.row}>
+                  <Lock size={18} color={colors.textMuted} />
+                  <AppText style={styles.rowHint}>
+                    All chats are locked — manage this in Chat Lock settings.
+                  </AppText>
+                </View>
+              ) : chatLock?.hasPasscode ? (
+                <TouchableOpacity
+                  style={styles.row}
+                  onPress={() => setLockPromptVisible(true)}
+                  disabled={!!busy}
+                >
+                  {chatIsLockedHere ? (
+                    <Unlock size={18} color={colors.primary} />
+                  ) : (
+                    <Lock size={18} color={colors.primary} />
+                  )}
+                  <View style={{ flex: 1 }}>
+                    <AppText type="bold" style={styles.rowText}>
+                      {chatIsLockedHere ? "Unlock this chat" : "Lock this chat"}
+                    </AppText>
+                    <AppText style={styles.rowHint}>Requires your chat lock passcode.</AppText>
+                  </View>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={styles.row}
+                  onPress={() => {
+                    onClose();
+                    router.push("/(routers)/profile/chat-lock" as any);
+                  }}
+                >
+                  <Lock size={18} color={colors.primary} />
+                  <AppText type="bold" style={styles.rowText}>
+                    Set Up Chat Lock
+                  </AppText>
+                </TouchableOpacity>
+              )}
+            </>
+          )}
+
           <TouchableOpacity style={styles.cancel} onPress={onClose}>
             <AppText type="bold" style={styles.cancelText}>
               Close
@@ -154,6 +258,37 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
         </View>
       </View>
     </Modal>
+
+      <Modal
+        visible={lockPromptVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setLockPromptVisible(false)}
+      >
+        <View style={styles.overlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setLockPromptVisible(false)} />
+          <View style={styles.sheet}>
+            <View style={styles.handle} />
+            <AppText type="bold" style={[styles.title, { textAlign: "center" }]}>
+              Enter Passcode
+            </AppText>
+            <ChatLockDots length={lockPasscode.length} />
+            <ChatLockPad value={lockPasscode} onChange={setLockPasscode} />
+            {lockBusy ? (
+              <ActivityIndicator color={colors.primary} style={{ marginTop: 16 }} />
+            ) : (
+              lockPasscode.length >= 4 && (
+                <TouchableOpacity style={styles.cancel} onPress={submitChatLockToggle}>
+                  <AppText type="bold" style={[styles.cancelText, { color: colors.primary }]}>
+                    Confirm
+                  </AppText>
+                </TouchableOpacity>
+              )
+            )}
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 

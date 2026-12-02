@@ -5,11 +5,11 @@ import {
   StyleSheet,
   Platform,
   ScrollView,
-  Modal,
   FlatList,
   ActivityIndicator,
   KeyboardAvoidingView,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";

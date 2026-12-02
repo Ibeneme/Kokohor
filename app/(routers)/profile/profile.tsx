@@ -22,7 +22,9 @@ import {
   Cake,
   MessageSquare,
   Share2,
+  Video,
 } from "lucide-react-native";
+import { requestAwareCall } from "@/src/utils/directCall";
 
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
@@ -111,6 +113,22 @@ const UserProfilePage = () => {
     });
   };
 
+  const handleCall = (type: "audio" | "video") => {
+    if (!currentUser) return;
+    requestAwareCall(
+      router,
+      {
+        // Same room id as the 1-1 chat with this person.
+        roomId: [currentUser._id, profileData._id].sort().join("_"),
+        callerId: currentUser._id,
+        receiverId: profileData._id,
+        receiverName: `${profileData.firstName || ""} ${profileData.lastName || ""}`.trim(),
+        receiverProfilePicture: profileData.profilePicture || "",
+      },
+      type
+    );
+  };
+
   return (
     <View style={styles.container}>
       <SafeAreaView style={{ flex: 1 }}>
@@ -183,10 +201,24 @@ const UserProfilePage = () => {
                   style={styles.msgBtn}
                   onPress={handleSendMessage}
                 >
-                  <MessageSquare size={18} color="#FFF" />
+                  <MessageSquare size={18} color={tc.background} />
                   <AppText type="bold" style={styles.msgBtnText}>
-                    Send Message
+                    Message
                   </AppText>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.callBtn}
+                  onPress={() => handleCall("audio")}
+                  accessibilityLabel="Voice call"
+                >
+                  <Phone size={20} color={tc.text} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.callBtn}
+                  onPress={() => handleCall("video")}
+                  accessibilityLabel="Video call"
+                >
+                  <Video size={20} color={tc.text} />
                 </TouchableOpacity>
               </View>
             )}
@@ -388,6 +420,15 @@ const useStyles = makeThemedStyles((c) => {
     gap: 10,
   },
   msgBtnText: { color: c.background, fontSize: 15 },
+  callBtn: {
+    width: 54,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: c.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
 
   detailsCard: {
     backgroundColor: c.card,

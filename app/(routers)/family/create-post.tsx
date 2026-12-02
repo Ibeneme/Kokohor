@@ -7,6 +7,9 @@ import {
   ActivityIndicator,
   Platform,
   KeyboardAvoidingView,
+  Image,
+  Modal,
+  Pressable,
 } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,11 +40,9 @@ import {
 } from "@/src/redux/slices/feedSlice";
 import { appAlert } from "@/src/ui/Dialog";
 
-// The content types this single compose screen can create. `donation` keeps
-// its own dedicated screen/flow per request, so it's deliberately left out
-// of this picker. `family_post` is included — it gets its own CATEGORY
-// picker below (the 13 legacy FamilyContent categories), matching the
-// server's FAMILY_POST_CONTENT_TYPES validation exactly.
+/** Same limit as the server (routes/kokohor/unifiedContent.routes.js). */
+const MAX_POST_IMAGES = 5;
+
 const TYPE_OPTIONS: { value: ContentType; label: string }[] = [
   { value: "news", label: "News" },
   { value: "task", label: "Task" },
@@ -59,37 +60,50 @@ const VISIBILITY_OPTIONS: { value: Visibility; label: string; icon: any }[] = [
   { value: "family_group", label: "Family Group", icon: Layers },
 ];
 
-const REPORT_STATUS_OPTIONS = ["In Progress", "Completed", "Blocked", "On Hold", "Under Review"];
+const REPORT_STATUS_OPTIONS = [
+  "In Progress",
+  "Completed",
+  "Blocked",
+  "On Hold",
+  "Under Review",
+];
 
 const CreatePostPage = () => {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { colors, typeStyle } = useTheme();
   const families = useSelector((state: RootState) => state.family.families);
-  // Opened from a specific family (e.g. the "+" button in family/chat.tsx)
-  // pre-selects that family instead of defaulting to the first one.
-  const { familyId: initialFamilyId } = useLocalSearchParams<{ familyId?: string }>();
+  const { familyId: initialFamilyId } = useLocalSearchParams<{
+    familyId?: string;
+  }>();
 
   const [familyId, setFamilyId] = useState<string | null>(
-    initialFamilyId || families[0]?._id || null
+    initialFamilyId || families[0]?._id || null,
   );
   const [type, setType] = useState<ContentType>("news");
   const [visibility, setVisibility] = useState<Visibility>("family");
   const [groupFamilyIds, setGroupFamilyIds] = useState<string[]>([]);
+  const [showConfirmSheet, setShowConfirmSheet] = useState(false);
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
-  const [images, setImages] = useState<{ uri: string }[]>([]);
+  const [images, setImages] = useState<
+    { uri: string; name: string; type: string }[]
+  >([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Task-only
   const [assignedTo, setAssignedTo] = useState<string | null>(null);
-  const [deadline, setDeadline] = useState(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  const [deadline, setDeadline] = useState(
+    new Date(Date.now() + 24 * 60 * 60 * 1000),
+  );
   const [showDeadlinePicker, setShowDeadlinePicker] = useState(false);
 
   // Poll-only
   const [options, setOptions] = useState(["", ""]);
-  const [endDate, setEndDate] = useState(new Date(Date.now() + 24 * 60 * 60 * 1000));
+  const [endDate, setEndDate] = useState(
+    new Date(Date.now() + 24 * 60 * 60 * 1000),
+  );
   const [showEndDatePicker, setShowEndDatePicker] = useState(false);
 
   // Suggestion-only
@@ -100,41 +114,65 @@ const CreatePostPage = () => {
   const [completionPercentage, setCompletionPercentage] = useState("0");
   const [sharedWith, setSharedWith] = useState<string[]>([]);
 
-  // Family Post-only — one of the 13 legacy FamilyContent categories,
-  // required server-side as `meta.contentType` for type "family_post".
+  // Family Post-only
   const [familyPostCategory, setFamilyPostCategory] = useState<string>(
-    FAMILY_POST_CONTENT_TYPES[0]
+    FAMILY_POST_CONTENT_TYPES[0],
   );
 
   const selectedFamily = useMemo(
     () => families.find((f) => f._id === familyId) || null,
-    [families, familyId]
+    [families, familyId],
   );
   const otherFamilies = useMemo(
     () => families.filter((f) => f._id !== familyId),
-    [families, familyId]
+    [families, familyId],
   );
 
   const pickImage = async () => {
+    const remaining = MAX_POST_IMAGES - images.length;
+    if (remaining <= 0) {
+      appAlert(
+        "Photo limit",
+        `You can attach up to ${MAX_POST_IMAGES} photos.`,
+      );
+      return;
+    }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsMultipleSelection: true,
+      selectionLimit: remaining,
       quality: 0.7,
     });
-    if (!result.canceled) {
-      setImages((prev) => [...prev, ...result.assets.map((a) => ({ uri: a.uri }))]);
+    if (!result.canceled && result.assets?.length) {
+      const normalized = result.assets
+        .filter((a) => Boolean(a?.uri))
+        .map((a, idx) => {
+          const mime =
+            a.mimeType && a.mimeType.startsWith("image/")
+              ? a.mimeType
+              : "image/jpeg";
+          const ext = mime.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+          const fallbackName = `post_${Date.now()}_${idx}.${ext}`;
+          return {
+            uri: a.uri,
+            name: a.fileName || fallbackName,
+            type: mime,
+          };
+        });
+
+      setImages((prev) => [...prev, ...normalized].slice(0, MAX_POST_IMAGES));
     }
   };
 
   const toggleGroupFamily = (id: string) => {
     setGroupFamilyIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
   const toggleSharedWith = (id: string) => {
     setSharedWith((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
@@ -142,13 +180,11 @@ const CreatePostPage = () => {
     if (options.length < 6) setOptions((prev) => [...prev, ""]);
   };
   const removeOption = (i: number) => {
-    if (options.length > 2) setOptions((prev) => prev.filter((_, idx) => idx !== i));
+    if (options.length > 2)
+      setOptions((prev) => prev.filter((_, idx) => idx !== i));
   };
 
-  const handleSubmit = async () => {
-    if (!familyId) {
-      return appAlert("Required", "Pick a family to post to.");
-    }
+  const openConfirmModal = () => {
     if (!title.trim()) {
       return appAlert("Required", "A title is required.");
     }
@@ -158,18 +194,43 @@ const CreatePostPage = () => {
     if (type === "task" && !deadline) {
       return appAlert("Required", "Pick a deadline for this task.");
     }
-    if (type === "family_post" && !FAMILY_POST_CONTENT_TYPES.includes(familyPostCategory as any)) {
+    if (
+      type === "family_post" &&
+      !FAMILY_POST_CONTENT_TYPES.includes(familyPostCategory as any)
+    ) {
       return appAlert("Required", "Pick a category for this family post.");
     }
+
+    if (!familyId && families[0]?._id) {
+      setFamilyId(families[0]._id);
+    }
+    setShowConfirmSheet(true);
+  };
+
+  const handleConfirmSubmit = async () => {
+    if (!familyId) {
+      return appAlert(
+        "Required",
+        "Pick a family to post to before submitting.",
+      );
+    }
+
+    setShowConfirmSheet(false);
 
     let meta: Record<string, any> = {};
     switch (type) {
       case "task":
-        meta = { assignedTo: assignedTo || undefined, deadline: deadline.toISOString(), status: "pending" };
+        meta = {
+          assignedTo: assignedTo || undefined,
+          deadline: deadline.toISOString(),
+          status: "pending",
+        };
         break;
       case "poll":
         meta = {
-          options: options.filter((o) => o.trim()).map((text) => ({ text: text.trim(), votes: [] })),
+          options: options
+            .filter((o) => o.trim())
+            .map((text) => ({ text: text.trim(), votes: [] })),
           endDate: endDate.toISOString(),
           status: "active",
         };
@@ -194,23 +255,32 @@ const CreatePostPage = () => {
 
     setIsSubmitting(true);
     try {
+      const allowsImages =
+        type === "news" || type === "suggestion" || type === "family_post";
+      const payloadImages =
+        allowsImages && images.length > 0 ? images : undefined;
       const result = await dispatch(
         createContentWithMedia({
           type,
           family: familyId,
           visibility,
-          familyGroupIds: visibility === "family_group" ? groupFamilyIds : undefined,
+          familyGroupIds:
+            visibility === "family_group" ? groupFamilyIds : undefined,
           title: title.trim(),
           body: body.trim(),
           meta,
-          images: images.length ? images.map((img) => ({ uri: img.uri })) : undefined,
-        })
+          images: payloadImages,
+        }),
       );
       if (createContentWithMedia.fulfilled.match(result)) {
         router.back();
       } else {
         appAlert("Error", String(result.payload || "Failed to post."));
       }
+    } catch (err: any) {
+      // Surface anything unexpected (e.g. a network drop mid-upload) instead
+      // of failing silently with no feedback.
+      appAlert("Error", err?.message || "Something went wrong while posting. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -237,11 +307,19 @@ const CreatePostPage = () => {
         },
       ]}
     >
-      {Icon && <Icon size={14} color={active ? colors.primaryText : colors.textMuted} />}
+      {Icon && (
+        <Icon
+          size={14}
+          color={active ? colors.primaryText : colors.textMuted}
+        />
+      )}
       <AppText
         style={[
           typeStyle.captionMedium,
-          { color: active ? colors.primaryText : colors.text, marginLeft: Icon ? 6 : 0 },
+          {
+            color: active ? colors.primaryText : colors.text,
+            marginLeft: Icon ? 6 : 0,
+          },
         ]}
       >
         {label}
@@ -250,17 +328,29 @@ const CreatePostPage = () => {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
+      <View
+        style={[
+          styles.header,
+          { borderColor: colors.border, backgroundColor: colors.surface },
+        ]}
+      >
         <TouchableOpacity
           onPress={() => router.back()}
-          style={[styles.headerBtn, { backgroundColor: colors.inputBackground }]}
+          style={[
+            styles.headerBtn,
+            { backgroundColor: colors.inputBackground },
+          ]}
         >
           <ArrowLeft color={colors.text} size={22} />
         </TouchableOpacity>
-        <AppText style={[typeStyle.h2, { color: colors.text }]}>New Post</AppText>
+        <AppText style={[typeStyle.h2, { color: colors.text }]}>
+          New Post
+        </AppText>
         <TouchableOpacity
-          onPress={handleSubmit}
+          onPress={openConfirmModal}
           disabled={isSubmitting}
           style={[styles.headerBtn, { backgroundColor: colors.primary }]}
         >
@@ -282,90 +372,49 @@ const CreatePostPage = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Family picker */}
-          <AppText style={[typeStyle.label, { color: colors.textMuted, marginBottom: 8 }]}>
-            POST TO
-          </AppText>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }}>
-            {families.length === 0 ? (
-              <AppText style={[typeStyle.body, { color: colors.textMuted }]}>
-                You're not a member of any family yet.
-              </AppText>
-            ) : (
-              families.map((f) => (
-                <View key={f._id} style={{ marginRight: 8 }}>
-                  <Chip
-                    active={familyId === f._id}
-                    label={f.familyName}
-                    onPress={() => {
-                      setFamilyId(f._id);
-                      setAssignedTo(null);
-                      setSharedWith([]);
-                      setGroupFamilyIds((prev) => prev.filter((id) => id !== f._id));
-                    }}
-                  />
-                </View>
-              ))
-            )}
-          </ScrollView>
-
           {/* Type picker */}
-          <AppText style={[typeStyle.label, { color: colors.textMuted, marginBottom: 8 }]}>
+          <AppText
+            style={[
+              typeStyle.label,
+              { color: colors.textMuted, marginBottom: 8 },
+            ]}
+          >
             TYPE
           </AppText>
           <View style={styles.wrapRow}>
             {TYPE_OPTIONS.map((opt) => (
-              <Chip key={opt.value} active={type === opt.value} label={opt.label} onPress={() => setType(opt.value)} />
-            ))}
-          </View>
-
-          {/* Visibility picker */}
-          <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 20, marginBottom: 8 }]}>
-            VISIBILITY
-          </AppText>
-          <View style={styles.wrapRow}>
-            {VISIBILITY_OPTIONS.map((opt) => (
               <Chip
                 key={opt.value}
-                active={visibility === opt.value}
+                active={type === opt.value}
                 label={opt.label}
-                icon={opt.icon}
-                onPress={() => setVisibility(opt.value)}
+                onPress={() => setType(opt.value)}
               />
             ))}
           </View>
 
-          {visibility === "family_group" && (
-            <View style={{ marginTop: 10 }}>
-              <AppText style={[typeStyle.caption, { color: colors.textMuted, marginBottom: 8 }]}>
-                Also share with these families:
-              </AppText>
-              <View style={styles.wrapRow}>
-                {otherFamilies.length === 0 ? (
-                  <AppText style={[typeStyle.caption, { color: colors.textMuted }]}>
-                    You need to be in more than one family to use Family Group.
-                  </AppText>
-                ) : (
-                  otherFamilies.map((f) => (
-                    <Chip
-                      key={f._id}
-                      active={groupFamilyIds.includes(f._id)}
-                      label={f.familyName}
-                      onPress={() => toggleGroupFamily(f._id)}
-                    />
-                  ))
-                )}
-              </View>
-            </View>
-          )}
-
           {/* Title / body */}
-          <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 20, marginBottom: 8 }]}>
+          <AppText
+            style={[
+              typeStyle.label,
+              { color: colors.textMuted, marginTop: 20, marginBottom: 8 },
+            ]}
+          >
             {type === "poll" ? "QUESTION" : "TITLE"}
           </AppText>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
-            placeholder={type === "poll" ? "e.g. Where should we go for Christmas?" : "Give it a title"}
+            style={[
+              styles.input,
+              {
+                backgroundColor: colors.inputBackground,
+                borderColor: colors.border,
+                color: colors.text,
+              },
+            ]}
+            placeholder={
+              type === "poll"
+                ? "e.g. Where should we go for Christmas?"
+                : "Give it a title"
+            }
             placeholderTextColor={colors.placeholder}
             value={title}
             onChangeText={setTitle}
@@ -373,14 +422,23 @@ const CreatePostPage = () => {
 
           {type !== "poll" && (
             <>
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 {type === "report" ? "WORK DONE" : "DETAILS"}
               </AppText>
               <TextInput
                 style={[
                   styles.input,
                   styles.textarea,
-                  { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text },
+                  {
+                    backgroundColor: colors.inputBackground,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
                 ]}
                 placeholder="Write the details..."
                 placeholderTextColor={colors.placeholder}
@@ -394,11 +452,20 @@ const CreatePostPage = () => {
           {/* Type-specific fields */}
           {type === "task" && (
             <>
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 ASSIGNED TO
               </AppText>
               <View style={styles.wrapRow}>
-                <Chip active={!assignedTo} label="Everyone" onPress={() => setAssignedTo(null)} />
+                <Chip
+                  active={!assignedTo}
+                  label="Everyone"
+                  onPress={() => setAssignedTo(null)}
+                />
                 {(selectedFamily?.members || []).map((m: any) => (
                   <Chip
                     key={m._id}
@@ -409,15 +476,31 @@ const CreatePostPage = () => {
                 ))}
               </View>
 
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 DEADLINE
               </AppText>
               <TouchableOpacity
-                style={[styles.dateBtn, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+                style={[
+                  styles.dateBtn,
+                  {
+                    backgroundColor: colors.inputBackground,
+                    borderColor: colors.border,
+                  },
+                ]}
                 onPress={() => setShowDeadlinePicker(true)}
               >
                 <Calendar size={18} color={colors.primary} />
-                <AppText style={[typeStyle.bodyMedium, { color: colors.text, marginLeft: 10 }]}>
+                <AppText
+                  style={[
+                    typeStyle.bodyMedium,
+                    { color: colors.text, marginLeft: 10 },
+                  ]}
+                >
                   {deadline.toLocaleString()}
                 </AppText>
               </TouchableOpacity>
@@ -437,11 +520,21 @@ const CreatePostPage = () => {
           {type === "poll" && (
             <>
               <View style={[styles.sectionHeaderRow, { marginTop: 16 }]}>
-                <AppText style={[typeStyle.label, { color: colors.textMuted }]}>OPTIONS</AppText>
+                <AppText style={[typeStyle.label, { color: colors.textMuted }]}>
+                  OPTIONS
+                </AppText>
                 {options.length < 6 && (
-                  <TouchableOpacity onPress={addOption} style={styles.addOptionBtn}>
+                  <TouchableOpacity
+                    onPress={addOption}
+                    style={styles.addOptionBtn}
+                  >
                     <Plus size={16} color={colors.primary} />
-                    <AppText style={[typeStyle.captionMedium, { color: colors.primary, marginLeft: 4 }]}>
+                    <AppText
+                      style={[
+                        typeStyle.captionMedium,
+                        { color: colors.primary, marginLeft: 4 },
+                      ]}
+                    >
                       Add Option
                     </AppText>
                   </TouchableOpacity>
@@ -452,7 +545,13 @@ const CreatePostPage = () => {
                   <TextInput
                     style={[
                       styles.input,
-                      { flex: 1, marginBottom: 0, backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text },
+                      {
+                        flex: 1,
+                        marginBottom: 0,
+                        backgroundColor: colors.inputBackground,
+                        borderColor: colors.border,
+                        color: colors.text,
+                      },
                     ]}
                     placeholder={`Option ${i + 1}`}
                     placeholderTextColor={colors.placeholder}
@@ -464,22 +563,41 @@ const CreatePostPage = () => {
                     }}
                   />
                   {options.length > 2 && (
-                    <TouchableOpacity onPress={() => removeOption(i)} style={{ padding: 6 }}>
+                    <TouchableOpacity
+                      onPress={() => removeOption(i)}
+                      style={{ padding: 6 }}
+                    >
                       <X size={18} color={colors.danger} />
                     </TouchableOpacity>
                   )}
                 </View>
               ))}
 
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 10, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 10, marginBottom: 8 },
+                ]}
+              >
                 VOTING DEADLINE
               </AppText>
               <TouchableOpacity
-                style={[styles.dateBtn, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+                style={[
+                  styles.dateBtn,
+                  {
+                    backgroundColor: colors.inputBackground,
+                    borderColor: colors.border,
+                  },
+                ]}
                 onPress={() => setShowEndDatePicker(true)}
               >
                 <Clock size={18} color={colors.primary} />
-                <AppText style={[typeStyle.bodyMedium, { color: colors.text, marginLeft: 10 }]}>
+                <AppText
+                  style={[
+                    typeStyle.bodyMedium,
+                    { color: colors.text, marginLeft: 10 },
+                  ]}
+                >
                   {endDate.toLocaleString()}
                 </AppText>
               </TouchableOpacity>
@@ -499,38 +617,78 @@ const CreatePostPage = () => {
 
           {type === "suggestion" && (
             <>
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 WHO CAN SEE THIS?
               </AppText>
               <View style={styles.wrapRow}>
-                <Chip active={audience === "all"} label="Everyone" onPress={() => setAudience("all")} />
-                <Chip active={audience === "admins"} label="Admins Only" onPress={() => setAudience("admins")} />
+                <Chip
+                  active={audience === "all"}
+                  label="Everyone"
+                  onPress={() => setAudience("all")}
+                />
+                <Chip
+                  active={audience === "admins"}
+                  label="Admins Only"
+                  onPress={() => setAudience("admins")}
+                />
               </View>
             </>
           )}
 
           {type === "report" && (
             <>
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 STATUS
               </AppText>
               <View style={styles.wrapRow}>
                 {REPORT_STATUS_OPTIONS.map((s) => (
-                  <Chip key={s} active={reportStatus === s} label={s} onPress={() => setReportStatus(s)} />
+                  <Chip
+                    key={s}
+                    active={reportStatus === s}
+                    label={s}
+                    onPress={() => setReportStatus(s)}
+                  />
                 ))}
               </View>
 
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 COMPLETION ({completionPercentage}%)
               </AppText>
               <TextInput
-                style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: colors.inputBackground,
+                    borderColor: colors.border,
+                    color: colors.text,
+                  },
+                ]}
                 keyboardType="numeric"
                 value={completionPercentage}
                 onChangeText={setCompletionPercentage}
               />
 
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 SHARE WITH
               </AppText>
               <View style={styles.wrapRow}>
@@ -548,7 +706,12 @@ const CreatePostPage = () => {
 
           {type === "family_post" && (
             <>
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 CATEGORY
               </AppText>
               <View style={styles.wrapRow}>
@@ -564,28 +727,79 @@ const CreatePostPage = () => {
             </>
           )}
 
-          {(type === "news" || type === "suggestion" || type === "family_post") && (
+          {(type === "news" ||
+            type === "suggestion" ||
+            type === "family_post") && (
             <>
-              <AppText style={[typeStyle.label, { color: colors.textMuted, marginTop: 16, marginBottom: 8 }]}>
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginTop: 16, marginBottom: 8 },
+                ]}
+              >
                 ATTACHMENTS
               </AppText>
               <TouchableOpacity
-                style={[styles.mediaBtn, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+                style={[
+                  styles.mediaBtn,
+                  {
+                    backgroundColor: colors.inputBackground,
+                    borderColor: colors.border,
+                  },
+                ]}
                 onPress={pickImage}
               >
                 <Camera color={colors.text} size={20} />
-                <AppText style={[typeStyle.bodyMedium, { color: colors.text, marginLeft: 10 }]}>
+                <AppText
+                  style={[
+                    typeStyle.bodyMedium,
+                    { color: colors.text, marginLeft: 10 },
+                  ]}
+                >
                   Add Photo
                 </AppText>
               </TouchableOpacity>
               {images.length > 0 && (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+                <AppText
+                  style={[
+                    typeStyle.caption,
+                    { color: colors.textMuted, marginTop: 10 },
+                  ]}
+                >
+                  {isSubmitting
+                    ? `Uploading ${images.length} photo${images.length > 1 ? "s" : ""}…`
+                    : `${images.length} of ${MAX_POST_IMAGES} photos — they're uploaded when you post`}
+                </AppText>
+              )}
+              {images.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ marginTop: 12 }}
+                >
                   {images.map((img, i) => (
-                    <View key={i} style={styles.thumbWrapper}>
-                      <View style={[styles.thumb, { backgroundColor: colors.border }]} />
+                    <View key={`${img.uri}-${i}`} style={styles.thumbWrapper}>
+                      <Image
+                        source={{ uri: img.uri }}
+                        style={[
+                          styles.thumb,
+                          { backgroundColor: colors.border },
+                        ]}
+                        resizeMode="cover"
+                      />
                       <TouchableOpacity
-                        style={[styles.removeImgBtn, { backgroundColor: colors.text, borderColor: colors.surface }]}
-                        onPress={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
+                        style={[
+                          styles.removeImgBtn,
+                          {
+                            backgroundColor: colors.text,
+                            borderColor: colors.surface,
+                          },
+                        ]}
+                        onPress={() =>
+                          setImages((prev) =>
+                            prev.filter((_, idx) => idx !== i),
+                          )
+                        }
                       >
                         <X color={colors.surface} size={12} />
                       </TouchableOpacity>
@@ -597,6 +811,186 @@ const CreatePostPage = () => {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Bottom confirmation modal to adjust Post To & Visibility before submitting */}
+      <Modal
+        visible={showConfirmSheet}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowConfirmSheet(false)}
+      >
+        <Pressable
+          style={styles.sheetBackdrop}
+          onPress={() => setShowConfirmSheet(false)}
+        >
+          <Pressable
+            style={[
+              styles.sheetContainer,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.sheetHandleRow}>
+              <View
+                style={[styles.sheetHandle, { backgroundColor: colors.border }]}
+              />
+            </View>
+
+            <View style={styles.sheetHeader}>
+              <AppText style={[typeStyle.h2, { color: colors.text }]}>
+                Confirm Post Settings
+              </AppText>
+              <TouchableOpacity
+                onPress={() => setShowConfirmSheet(false)}
+                style={[
+                  styles.sheetCloseBtn,
+                  { backgroundColor: colors.inputBackground },
+                ]}
+              >
+                <X color={colors.text} size={18} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.sheetScroll}
+            >
+              {/* Post To */}
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginBottom: 8 },
+                ]}
+              >
+                POST TO
+              </AppText>
+              {families.length === 0 ? (
+                <AppText
+                  style={[
+                    typeStyle.body,
+                    { color: colors.textMuted, marginBottom: 16 },
+                  ]}
+                >
+                  You're not a member of any family yet.
+                </AppText>
+              ) : (
+                <View style={[styles.wrapRow, { marginBottom: 18 }]}>
+                  {families.map((f) => (
+                    <Chip
+                      key={f._id}
+                      active={familyId === f._id}
+                      label={f.familyName}
+                      onPress={() => {
+                        setFamilyId(f._id);
+                        setAssignedTo(null);
+                        setSharedWith([]);
+                        setGroupFamilyIds((prev) =>
+                          prev.filter((id) => id !== f._id),
+                        );
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+
+              {/* Visibility */}
+              <AppText
+                style={[
+                  typeStyle.label,
+                  { color: colors.textMuted, marginBottom: 8 },
+                ]}
+              >
+                VISIBILITY
+              </AppText>
+              <View style={styles.wrapRow}>
+                {VISIBILITY_OPTIONS.map((opt) => (
+                  <Chip
+                    key={opt.value}
+                    active={visibility === opt.value}
+                    label={opt.label}
+                    icon={opt.icon}
+                    onPress={() => setVisibility(opt.value)}
+                  />
+                ))}
+              </View>
+
+              {visibility === "family_group" && (
+                <View style={{ marginTop: 14 }}>
+                  <AppText
+                    style={[
+                      typeStyle.caption,
+                      { color: colors.textMuted, marginBottom: 8 },
+                    ]}
+                  >
+                    Also share with these families:
+                  </AppText>
+                  <View style={styles.wrapRow}>
+                    {otherFamilies.length === 0 ? (
+                      <AppText
+                        style={[typeStyle.caption, { color: colors.textMuted }]}
+                      >
+                        You need to be in more than one family to use Family
+                        Group.
+                      </AppText>
+                    ) : (
+                      otherFamilies.map((f) => (
+                        <Chip
+                          key={f._id}
+                          active={groupFamilyIds.includes(f._id)}
+                          label={f.familyName}
+                          onPress={() => toggleGroupFamily(f._id)}
+                        />
+                      ))
+                    )}
+                  </View>
+                </View>
+              )}
+            </ScrollView>
+
+            <View
+              style={[styles.sheetFooter, { borderColor: colors.border }]}
+            >
+              <TouchableOpacity
+                onPress={() => setShowConfirmSheet(false)}
+                style={[
+                  styles.cancelSheetBtn,
+                  {
+                    backgroundColor: colors.inputBackground,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <AppText
+                  style={[typeStyle.bodyMedium, { color: colors.text }]}
+                >
+                  Cancel
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleConfirmSubmit}
+                disabled={isSubmitting || !familyId}
+                style={[
+                  styles.confirmSheetBtn,
+                  {
+                    backgroundColor: colors.primary,
+                    opacity: isSubmitting || !familyId ? 0.6 : 1,
+                  },
+                ]}
+              >
+                <Check color={colors.primaryText} size={18} />
+                <AppText
+                  style={[
+                    typeStyle.bodyMedium,
+                    { color: colors.primaryText, marginLeft: 8 },
+                  ]}
+                >
+                  Post Now
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -648,7 +1042,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   addOptionBtn: { flexDirection: "row", alignItems: "center" },
-  optionRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 10 },
+  optionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
   mediaBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -669,6 +1068,69 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
+  },
+  sheetBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "flex-end",
+  },
+  sheetContainer: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    maxHeight: "82%",
+  },
+  sheetHandleRow: {
+    alignItems: "center",
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+  },
+  sheetCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sheetScroll: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+  },
+  sheetFooter: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 24,
+    borderTopWidth: 1,
+  },
+  cancelSheetBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmSheetBtn: {
+    flex: 1.5,
+    borderRadius: 14,
+    paddingVertical: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
 

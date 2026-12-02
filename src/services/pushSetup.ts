@@ -110,7 +110,13 @@ export async function registerPushTokenWithServer(force = false) {
   if (!token) return null;
   if (!force && token === lastSentToken) return token;
   try {
-    await axiosInstance.patch("/users/push-token", { expoPushToken: token });
+    // The platform tells the server how to deliver incoming calls: Android
+    // gets a data push that rings via the app, iOS a visible alert (iOS never
+    // wakes a closed app for a silent push).
+    await axiosInstance.patch("/users/push-token", {
+      expoPushToken: token,
+      platform: Platform.OS,
+    });
     lastSentToken = token;
   } catch (err) {
     console.warn("[pushSetup] failed to send token to server", err);

@@ -13,13 +13,13 @@ import {
   StyleSheet,
   RefreshControl,
   ScrollView,
-  Modal,
   Image,
   Platform,
   Pressable,
   Animated,
   Dimensions,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -399,7 +399,7 @@ const SafetyNetPage = () => {
       return;
     }
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsMultipleSelection: true,
       selectionLimit: 4 - images.length,
       quality: 0.6,
@@ -419,7 +419,7 @@ const SafetyNetPage = () => {
       return;
     }
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+      mediaTypes: ["videos"],
       allowsEditing: true,
     });
     if (!result.canceled) {

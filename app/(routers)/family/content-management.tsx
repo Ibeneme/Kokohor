@@ -4,7 +4,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  Modal,
   TextInput,
   ActivityIndicator,
   FlatList,
@@ -15,6 +14,7 @@ import {
   Switch,
   Pressable,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -257,7 +257,7 @@ const ContentManagementPage = () => {
   const pickImage = async () => {
     if (!showPhotos) return;
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       allowsMultipleSelection: true,
       quality: 0.7,
     });

@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  Modal,
   ActivityIndicator,
   FlatList,
   Platform,
@@ -11,6 +10,7 @@ import {
   Pressable,
   RefreshControl,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
@@ -38,6 +38,7 @@ import {
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
+import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
 
 const KEY_DATE = "Key Date";
 
@@ -60,6 +61,7 @@ const defaultEventDate = () => {
 };
 
 const KeyDatesPage = () => {
+  const sheetInset = useModalBottomInset();
   const styles = useStyles();
   const { colors, isDark } = useTheme();
   const { familyId, isOwner } = useLocalSearchParams<{ familyId: string; isOwner: string }>();
@@ -394,7 +396,7 @@ const KeyDatesPage = () => {
         <View style={styles.modalOverlay}>
           <Pressable style={{ flex: 1 }} onPress={closeModal} />
           <KeyboardAvoidingView behavior="padding">
-            <View style={styles.modalContent}>
+            <View style={[styles.modalContent, sheetBottomPadding(styles.modalContent, sheetInset)]}>
               <View style={styles.modalHeader}>
                 <AppText type="bold" style={styles.modalTitle}>
                   {selectedItem ? "Edit Key Date" : "New Key Date"}

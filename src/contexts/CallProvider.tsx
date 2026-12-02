@@ -152,6 +152,35 @@ interface CallContextValue {
 
 // ICE servers come from our API now (no TURN key in the app bundle).
 
+/**
+ * Keeps video latency low on mobile networks: caps bitrate/frame rate so the
+ * encoder never sends more than the link can carry (an over-full link —
+ * especially a TURN relay over TCP — queues packets and the picture drifts
+ * seconds behind), and prefers dropping resolution over frame rate.
+ */
+const VIDEO_MAX_BITRATE = 600_000; // bps
+const VIDEO_MAX_FRAMERATE = 20;
+function tuneVideoSender(sender: any) {
+  try {
+    if (!sender?.getParameters || !sender?.setParameters) return;
+    const params = sender.getParameters() || {};
+    const encodings =
+      Array.isArray(params.encodings) && params.encodings.length ? params.encodings : [{}];
+    params.encodings = encodings.map((e: any) => ({
+      ...e,
+      maxBitrate: VIDEO_MAX_BITRATE,
+      maxFramerate: VIDEO_MAX_FRAMERATE,
+    }));
+    params.degradationPreference = "balanced";
+    const res = sender.setParameters(params);
+    if (res && typeof res.catch === "function") {
+      res.catch((e: any) => console.warn("📷 setParameters failed:", e?.message || e));
+    }
+  } catch (e) {
+    console.warn("📷 tuneVideoSender failed:", e);
+  }
+}
+
 const RING_TIMEOUT_MS = 45_000;
 // How long a dropped connection may try to recover (ICE restart / socket
 // rejoin after a Wi-Fi <-> mobile data switch) before the call is ended.
@@ -217,6 +246,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   );
   const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const durationTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // When the call actually connected; the timer is computed from it, so it
+  // stays exact even if JS timers are delayed (busy UI, backgrounded app).
+  const connectedAtRef = useRef<number | null>(null);
   const connectionDelayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -239,9 +271,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     socketRef.current = socket;
   }, [socket]);
 
+  // Warm the STUN/TURN list as soon as we're signed in (socket exists), so
+  // creating the peer connection never waits on the network.
   useEffect(() => {
-    getIceServers();
-  }, []);
+    if (socket) getIceServers();
+  }, [socket]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextAppState) => {
@@ -519,14 +553,17 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     }
 
     localVideoTrackRef.current = track;
-    const base = localStreamRef.current;
-    if (base) {
-      base.addTrack(track);
-      connection.addTrack(track, base);
-    } else {
-      connection.addTrack(track);
-    }
-    setLocalVideoStream(new MediaStream([track]));
+    try {
+      (track as any).contentHint = "motion";
+    } catch {}
+    // Video goes in its OWN stream. When audio and video share a stream the
+    // receiver lip-syncs them, so every time the video falls behind (weak
+    // network, TURN relay) the AUDIO is delayed with it — that's the
+    // multi-second lag. Separate streams keep audio real-time.
+    const videoStream = new MediaStream([track]);
+    const sender = connection.addTrack(track, videoStream);
+    tuneVideoSender(sender);
+    setLocalVideoStream(videoStream);
     setIsCameraOff(false);
     setIsFrontCamera(true);
     setIsVideoCall(true);
@@ -617,7 +654,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     if (statsTimerRef.current) clearInterval(statsTimerRef.current);
     let lastIn = 0;
     let lastOut = 0;
+    let lastLine = "";
     let tick = 0;
+    // getStats() is fairly expensive with video on low-end phones; every 2s
+    // is plenty. It also backs up the "connected" detection: once audio is
+    // flowing both ways the call IS connected, even if a state event was missed.
     statsTimerRef.current = setInterval(async () => {
       if (pc.current !== connection) return;
       try {
@@ -625,6 +666,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         let inBytes = 0;
         let outBytes = 0;
         let route = "?";
+        let rtt = "";
         report.forEach((r: any) => {
           const audio = r.kind === "audio" || r.mediaType === "audio";
           if (r.type === "inbound-rtp" && audio) inBytes = r.bytesReceived ?? 0;
@@ -636,21 +678,46 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
           ) {
             const l = report.get?.(r.localCandidateId);
             const rem = report.get?.(r.remoteCandidateId);
-            route = `${l?.candidateType ?? "?"}/${rem?.candidateType ?? "?"}`;
+            route = `${l?.candidateType ?? "?"}/${rem?.candidateType ?? "?"}${
+              l?.protocol ? ` ${l.protocol}` : ""
+            }`;
+            if (typeof r.currentRoundTripTime === "number") {
+              rtt = ` · ${Math.round(r.currentRoundTripTime * 1000)}ms`;
+            }
           }
         });
 
-        const line = `mic→peer ${
-          outBytes > lastOut ? "OK" : "NONE"
-        } · peer→me ${inBytes > lastIn ? "OK" : "NONE"} · ${route}`;
+        const receiving = inBytes > lastIn;
+        const sending = outBytes > lastOut;
         lastIn = inBytes;
         lastOut = outBytes;
-        if (tick++ % 3 === 0) console.log("📊 [CallProvider] audio:", line);
-        setCallDebug(line);
+
+        if (receiving && sending) {
+          const cs = callStatusRef.current;
+          if (cs === "connecting" || cs === "ringing") {
+            if (connectionDelayTimerRef.current) {
+              clearTimeout(connectionDelayTimerRef.current);
+              connectionDelayTimerRef.current = null;
+            }
+            stopAllRinging();
+            setStatus("connected");
+          }
+        }
+
+        const line = `mic→peer ${sending ? "OK" : "NONE"} · peer→me ${
+          receiving ? "OK" : "NONE"
+        } · ${route}${rtt}`;
+        if (tick++ % 5 === 0) console.log("📊 [CallProvider] audio:", line);
+        // Only re-render when it changed (this state lives in the app-wide
+        // call context; updating it every tick re-rendered everything).
+        if (line !== lastLine) {
+          lastLine = line;
+          setCallDebug(line);
+        }
       } catch (err) {
         console.warn("⚠️ [CallProvider] Stats poll error:", err);
       }
-    }, 1000);
+    }, 2000);
   }, []);
 
   const connectCall = useCallback(
@@ -1048,6 +1115,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       );
       if (isStaleCall(data)) return;
       if (isEnded(roomId, callKey)) return;
+      getIceServers(); // warm up while it rings
 
       const cur = callInfoRef.current;
       const st = callStatusRef.current;
@@ -1092,6 +1160,10 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
       backgroundRingRef.current = null;
       shownCallsRef.current.add(roomId);
+      // The app is open: it rings in-app now, so remove the system call
+      // notification (e.g. the one that woke the phone) — otherwise both
+      // ringtones play at once.
+      cancelCallNotification(roomId);
       applyCallInfo(newCallInfo);
       setStatus("ringing");
     },
@@ -1196,16 +1268,23 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     if (callStatus === "connected") {
       console.log(`⏱️ [CallProvider] Call connected. Starting duration timer.`);
-      durationTimerRef.current = setInterval(
-        () => setCallDuration((p) => p + 1),
-        1000
-      );
+      if (!connectedAtRef.current) connectedAtRef.current = Date.now();
+      const tick = () => {
+        const at = connectedAtRef.current;
+        if (at) setCallDuration(Math.max(0, Math.floor((Date.now() - at) / 1000)));
+      };
+      tick();
+      if (durationTimerRef.current) clearInterval(durationTimerRef.current);
+      durationTimerRef.current = setInterval(tick, 1000);
     } else {
       if (durationTimerRef.current) {
         clearInterval(durationTimerRef.current);
         durationTimerRef.current = null;
       }
-      if (callStatus === "idle" || callStatus === "ended") setCallDuration(0);
+      if (callStatus === "idle" || callStatus === "ended") {
+        connectedAtRef.current = null;
+        setCallDuration(0);
+      }
     }
     return () => {
       if (durationTimerRef.current) {

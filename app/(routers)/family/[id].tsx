@@ -17,10 +17,10 @@ import { useDispatch, useSelector } from "react-redux";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   ChevronLeft,
+  ChevronRight,
   Users,
   Copy,
   Sparkles,
-  Info,
   Clock,
   Check,
   X,
@@ -29,6 +29,7 @@ import {
   Pencil,
   CheckCircle2,
   MessageCircle,
+  Hash,
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { modulesForFamily, routeForModule } from "@/src/utils/familyModules";
@@ -47,27 +48,27 @@ import { AppDispatch, RootState } from "@/src/redux/store";
 import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+
 const { width } = Dimensions.get("window");
 
-// ─── DESIGN SYSTEM (White Main BG with Warm Ivory/Sand Alternative) ────────
 const buildPalette = (c: ThemeColors) => ({
   COLORS: {
     background: c.background,
-    surfaceDark: c.surfaceAlt,
-    surfaceLight: c.card,
+    surfaceAlt: c.surfaceAlt,
+    surface: c.card,
     primary: c.primary,
+    primaryText: c.primaryText,
+    primarySoft: c.primarySoft,
     primaryDark: c.primaryDark,
     black: c.text,
     textGrey: c.textMuted,
     muted: c.placeholder,
     unread: c.danger,
     border: c.border,
-    borderDark: c.border,
     white: "#FFFFFF",
   },
 });
 const usePalette = makeThemedPalette(buildPalette);
-
 
 const AVATAR_COLORS = [
   "#FACC15",
@@ -89,7 +90,6 @@ const ShimmerBlock = ({
   style?: any;
 }) => {
   const tc = useTheme().colors;
-
   const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -97,15 +97,15 @@ const ShimmerBlock = ({
       Animated.sequence([
         Animated.timing(anim, {
           toValue: 1,
-          duration: 900,
+          duration: 850,
           useNativeDriver: true,
         }),
         Animated.timing(anim, {
           toValue: 0,
-          duration: 900,
+          duration: 850,
           useNativeDriver: true,
         }),
-      ])
+      ]),
     );
     loop.start();
     return () => loop.stop();
@@ -113,7 +113,7 @@ const ShimmerBlock = ({
 
   const opacity = anim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.3, 0.7],
+    outputRange: [0.35, 0.75],
   });
 
   return (
@@ -133,24 +133,17 @@ const ShimmerBlock = ({
 };
 
 const ShimmerLoader = () => (
-  <View style={{ paddingHorizontal: 24, paddingTop: 40, alignItems: "center" }}>
-    <ShimmerBlock width={96} height={96} style={{ borderRadius: 48 }} />
-    <ShimmerBlock width={160} height={24} style={{ marginTop: 20 }} />
-    <ShimmerBlock
-      width={110}
-      height={20}
-      style={{ marginTop: 12, borderRadius: 10 }}
-    />
-    <View style={{ flexDirection: "row", gap: 16, marginTop: 28 }}>
-      <ShimmerBlock width={90} height={70} style={{ borderRadius: 18 }} />
-      <ShimmerBlock width={90} height={70} style={{ borderRadius: 18 }} />
-      <ShimmerBlock width={90} height={70} style={{ borderRadius: 18 }} />
+  <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 14 }}>
+    <ShimmerBlock width="100%" height={156} style={{ borderRadius: 20 }} />
+    <ShimmerBlock width="100%" height={56} style={{ borderRadius: 16 }} />
+    <View style={{ flexDirection: "row", gap: 10 }}>
+      <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
+      <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
     </View>
-    <ShimmerBlock
-      width="100%"
-      height={80}
-      style={{ marginTop: 28, borderRadius: 20 }}
-    />
+    <View style={{ flexDirection: "row", gap: 10 }}>
+      <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
+      <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
+    </View>
   </View>
 );
 
@@ -187,7 +180,7 @@ const AvatarStack = ({
               styles.stackCircle,
               {
                 backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length],
-                marginLeft: i === 0 ? 0 : -10,
+                marginLeft: i === 0 ? 0 : -8,
                 zIndex: max - i,
               },
             ]}
@@ -204,7 +197,7 @@ const AvatarStack = ({
       })}
       {remaining > 0 && (
         <View
-          style={[styles.stackCircle, styles.stackMore, { marginLeft: -10 }]}
+          style={[styles.stackCircle, styles.stackMore, { marginLeft: -8 }]}
         >
           <AppText type="bold" style={styles.stackMoreText}>
             +{remaining > 9 ? "9" : remaining}
@@ -216,57 +209,60 @@ const AvatarStack = ({
 };
 
 // ─── FEATURE ITEM ────────────────────────────────────────────────────────
-const FeatureItem = ({ icon, label, onPress, badge, isGrid }: any) => {
+const FeatureItem = ({ icon, label, onPress, badge, isGrid, isLast }: any) => {
+  const { COLORS } = usePalette();
   const styles = useStyles();
 
   if (!isGrid) {
     return (
       <TouchableOpacity
-        style={styles.listItem}
+        style={[styles.listRow, isLast && { borderBottomWidth: 0 }]}
         onPress={onPress}
-        activeOpacity={0.7}
+        activeOpacity={0.72}
       >
-        <View style={styles.iconWrapper}>
-          <View style={styles.featureIconBox}>{icon}</View>
-          {badge > 0 && (
-            <View style={styles.badge}>
-              <AppText style={styles.badgeText}>
-                {badge > 99 ? "99+" : badge}
-              </AppText>
-            </View>
-          )}
-        </View>
+        <View style={styles.listIconBox}>{icon}</View>
         <AppText type="bold" style={styles.listLabel} numberOfLines={1}>
           {label}
         </AppText>
+        {badge > 0 && (
+          <View style={styles.inlineBadge}>
+            <AppText type="bold" style={styles.badgeText}>
+              {badge > 99 ? "99+" : badge}
+            </AppText>
+          </View>
+        )}
+        <ChevronRight size={17} color={COLORS.muted} />
       </TouchableOpacity>
     );
   }
 
   return (
     <TouchableOpacity
-      style={styles.gridItem}
+      style={styles.gridTile}
       onPress={onPress}
       activeOpacity={0.75}
     >
-      <View style={styles.iconWrapper}>
+      <View style={styles.gridTileTop}>
         <View style={styles.gridIconBox}>{icon}</View>
         {badge > 0 && (
-          <View style={styles.badge}>
-            <AppText style={styles.badgeText}>
+          <View style={styles.inlineBadge}>
+            <AppText type="bold" style={styles.badgeText}>
               {badge > 99 ? "99+" : badge}
             </AppText>
           </View>
         )}
       </View>
-      <AppText type="medium" style={styles.gridLabel} numberOfLines={1}>
-        {label}
-      </AppText>
+      <View style={styles.gridTileBottom}>
+        <AppText type="bold" style={styles.gridLabel} numberOfLines={1}>
+          {label}
+        </AppText>
+        <ChevronRight size={15} color={COLORS.muted} />
+      </View>
     </TouchableOpacity>
   );
 };
 
-// ─── COPY TOAST (Bottom Modal) ───────────────────────────────────────────
+// ─── COPY TOAST ──────────────────────────────────────────────────────────
 const CopyToast = ({
   visible,
   onHide,
@@ -277,7 +273,7 @@ const CopyToast = ({
   const styles = useStyles();
   const tc = useTheme().colors;
 
-  const translateY = useRef(new Animated.Value(100)).current;
+  const translateY = useRef(new Animated.Value(80)).current;
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -286,12 +282,12 @@ const CopyToast = ({
         Animated.spring(translateY, {
           toValue: 0,
           useNativeDriver: true,
-          tension: 65,
+          tension: 70,
           friction: 11,
         }),
         Animated.timing(opacity, {
           toValue: 1,
-          duration: 220,
+          duration: 200,
           useNativeDriver: true,
         }),
       ]).start();
@@ -299,17 +295,17 @@ const CopyToast = ({
       const timer = setTimeout(() => {
         Animated.parallel([
           Animated.timing(translateY, {
-            toValue: 100,
-            duration: 280,
+            toValue: 80,
+            duration: 240,
             useNativeDriver: true,
           }),
           Animated.timing(opacity, {
             toValue: 0,
-            duration: 220,
+            duration: 200,
             useNativeDriver: true,
           }),
         ]).start(() => onHide());
-      }, 2200);
+      }, 2100);
 
       return () => clearTimeout(timer);
     }
@@ -325,9 +321,7 @@ const CopyToast = ({
           { opacity, transform: [{ translateY }] },
         ]}
       >
-        <View style={styles.toastIconWrap}>
-          <CheckCircle2 size={22} color={tc.success} strokeWidth={2.5} />
-        </View>
+        <CheckCircle2 size={18} color={tc.success} strokeWidth={2.4} />
         <AppText type="bold" style={styles.toastText}>
           Invite code copied
         </AppText>
@@ -354,13 +348,12 @@ const FamilyDetailPage = () => {
   const [isGridView, setIsGridView] = useState(true);
   const [showCopyToast, setShowCopyToast] = useState(false);
 
-  // Action-specific loading states
   const [isRequestingJoin, setIsRequestingJoin] = useState(false);
   const [isHandlingInvite, setIsHandlingInvite] = useState<
     "accept" | "decline" | null
   >(null);
   const [actioningRequestId, setActioningRequestId] = useState<string | null>(
-    null
+    null,
   );
 
   const cacheKey = `family_${id}`;
@@ -388,7 +381,7 @@ const FamilyDetailPage = () => {
     try {
       if (!isSilent) setLoading(true);
       const response: any = await dispatch(
-        getFamilyById(id as string)
+        getFamilyById(id as string),
       ).unwrap();
       setFamilyData(response);
       await saveToCache(response);
@@ -412,7 +405,7 @@ const FamilyDetailPage = () => {
         fetchInitialData(hasCache);
       };
       init();
-    }, [id])
+    }, [id]),
   );
 
   const handleCopyCode = async () => {
@@ -453,18 +446,18 @@ const FamilyDetailPage = () => {
 
   const handleOwnerAction = async (
     userId: string,
-    action: "accept" | "decline"
+    action: "accept" | "decline",
   ) => {
     if (actioningRequestId) return;
     try {
       setActioningRequestId(userId);
       if (action === "accept") {
         await dispatch(
-          acceptJoinRequest({ familyId: id as string, userId })
+          acceptJoinRequest({ familyId: id as string, userId }),
         ).unwrap();
       } else {
         await dispatch(
-          declineJoinRequest({ familyId: id as string, userId })
+          declineJoinRequest({ familyId: id as string, userId }),
         ).unwrap();
       }
       await fetchInitialData(true);
@@ -475,21 +468,26 @@ const FamilyDetailPage = () => {
     }
   };
 
-  // Modules + routes come from the shared map (also used by the Family
-  // Chat tray) so both stay in sync — see src/utils/familyModules.tsx.
   const getFeatures = (family: any, isOwner: boolean) =>
     modulesForFamily(family.familyType).map((m) => ({
       key: m.key,
       label: m.label,
       icon: (
         <m.Icon
-          size={26}
+          size={20}
           color={m.iconColor === "primary" ? COLORS.primary : m.iconColor}
         />
       ),
       badge: m.badge(family),
       onPress: () =>
-        router.push(routeForModule(m.key, family, isOwner, user?._id || (user as any)?.id)),
+        router.push(
+          routeForModule(
+            m.key,
+            family,
+            isOwner,
+            user?._id || (user as any)?.id,
+          ),
+        ),
     }));
 
   if (loading && !familyData) {
@@ -500,9 +498,9 @@ const FamilyDetailPage = () => {
             onPress={() => router.back()}
             style={styles.headerBtn}
           >
-            <ChevronLeft size={24} color={COLORS.black} />
+            <ChevronLeft size={20} color={COLORS.black} />
           </TouchableOpacity>
-          <View style={{ width: 42 }} />
+          <View style={{ width: 38 }} />
         </View>
         <ShimmerLoader />
       </SafeAreaView>
@@ -520,29 +518,57 @@ const FamilyDetailPage = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* HEADER */}
+      {/* COMPACT HEADER */}
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => router.back()}
           style={styles.headerBtn}
+          activeOpacity={0.75}
         >
-          <ChevronLeft size={24} color={COLORS.black} />
+          <ChevronLeft size={20} color={COLORS.black} />
         </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setIsGridView(!isGridView)}
-          style={styles.headerBtn}
-        >
-          {isGridView ? (
-            <List size={22} color={COLORS.black} />
-          ) : (
-            <LayoutGrid size={22} color={COLORS.black} />
+
+        <AppText type="bold" style={styles.headerTitle} numberOfLines={1}>
+          Circle
+        </AppText>
+
+        <View style={styles.headerRight}>
+          {isMember && (
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/(routers)/family/EditFamily",
+                  params: {
+                    familyId: family._id,
+                    family: familyData,
+                  },
+                })
+              }
+              style={styles.headerBtn}
+              activeOpacity={0.75}
+              accessibilityLabel="Edit family"
+            >
+              <Pencil size={17} color={COLORS.black} />
+            </TouchableOpacity>
           )}
-        </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setIsGridView(!isGridView)}
+            style={styles.headerBtn}
+            activeOpacity={0.75}
+            accessibilityLabel="Toggle view"
+          >
+            {isGridView ? (
+              <List size={18} color={COLORS.black} />
+            ) : (
+              <LayoutGrid size={18} color={COLORS.black} />
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 48 }}
+        contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -554,59 +580,60 @@ const FamilyDetailPage = () => {
           />
         }
       >
-        {/* ── PROFILE HERO ── */}
-        <View style={styles.hero}>
-          <View style={styles.avatarWrap}>
+        {/* ── HORIZONTAL HERO CARD ── */}
+        <View style={styles.heroCard}>
+          <View style={styles.heroTopRow}>
             {family.familyPhoto ? (
-              <FamilyAvatar name={family.familyName} photo={family.familyPhoto} seed={family._id} size={90} />
+              <FamilyAvatar
+                name={family.familyName}
+                photo={family.familyPhoto}
+                seed={family._id}
+                size={68}
+              />
             ) : (
-              <View style={styles.avatar}>
-                <Users size={38} color={COLORS.primary} />
+              <View style={styles.avatarFallback}>
+                <Users size={28} color={COLORS.primary} />
               </View>
             )}
-          </View>
-          <AppText type="bold" style={styles.familyName}>
-            {family.familyName}
-          </AppText>
-          <AppText style={styles.familyMeta}>
-            {family.familyType} · {members.length} members
-          </AppText>
 
-          {members.length > 0 && (
-            <View style={styles.mutualsRow}>
-              <AvatarStack members={members} max={4} />
-              <AppText style={styles.mutualsText} numberOfLines={1}>
-                {members
-                  .slice(0, 3)
-                  .map((m: any) => m.firstName || m.user?.firstName || "Member")
-                  .join(", ")}
-                {members.length > 3 ? ` & ${members.length - 3} more` : ""}
+            <View style={styles.heroInfo}>
+              <AppText type="bold" style={styles.familyName} numberOfLines={1}>
+                {family.familyName}
               </AppText>
+              <View style={styles.metaPillRow}>
+                <View style={styles.metaPill}>
+                  <AppText type="bold" style={styles.metaPillText}>
+                    {family.familyType}
+                  </AppText>
+                </View>
+                <AppText style={styles.memberCountText}>
+                  {members.length} member{members.length === 1 ? "" : "s"}
+                </AppText>
+              </View>
+
+              {members.length > 0 && (
+                <View style={styles.mutualsRow}>
+                  <AvatarStack members={members} max={4} />
+                  <AppText style={styles.mutualsText} numberOfLines={1}>
+                    {members
+                      .slice(0, 2)
+                      .map(
+                        (m: any) =>
+                          m.firstName || m.user?.firstName || "Member",
+                      )
+                      .join(", ")}
+                    {members.length > 2 ? ` +${members.length - 2}` : ""}
+                  </AppText>
+                </View>
+              )}
             </View>
-          )}
+          </View>
 
           {isMember && (
-            <View style={styles.actionRow}>
+            <View style={styles.heroActions}>
               <TouchableOpacity
-                style={styles.actionBtn}
-                onPress={() =>
-                  router.push({
-                    pathname: "/family/members",
-                    params: {
-                      members: JSON.stringify(members),
-                      familyId: family._id,
-                    },
-                  })
-                }
-              >
-                <Users size={24} color={COLORS.primary} />
-                <AppText type="medium" style={styles.actionLabel}>
-                  Members
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.actionBtn}
+                style={[styles.heroActionBtn, styles.heroActionPrimary]}
+                activeOpacity={0.82}
                 onPress={() =>
                   router.push({
                     pathname: "/family/chat",
@@ -617,14 +644,15 @@ const FamilyDetailPage = () => {
                   })
                 }
               >
-                <MessageCircle size={24} color={COLORS.primary} />
-                <AppText type="medium" style={styles.actionLabel}>
+                <MessageCircle size={15} color={COLORS.primaryText} />
+                <AppText type="bold" style={styles.heroActionTextPrimary}>
                   Chat
                 </AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.actionBtn}
+                style={styles.heroActionBtn}
+                activeOpacity={0.78}
                 onPress={() =>
                   router.push({
                     pathname: "/(routers)/family/SanctuaryAI",
@@ -635,173 +663,196 @@ const FamilyDetailPage = () => {
                   })
                 }
               >
-                <Sparkles size={24} color={COLORS.primary} />
-                <AppText type="medium" style={styles.actionLabel}>
+                <Sparkles size={15} color={COLORS.black} />
+                <AppText type="bold" style={styles.heroActionText}>
                   AI
                 </AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.actionBtn}
+                style={styles.heroActionBtn}
+                activeOpacity={0.78}
                 onPress={() =>
                   router.push({
-                    pathname: "/(routers)/family/EditFamily",
+                    pathname: "/family/members",
                     params: {
+                      members: JSON.stringify(members),
                       familyId: family._id,
-                      family: familyData,
                     },
                   })
                 }
               >
-                <Pencil size={24} color={COLORS.primary} />
-                <AppText type="medium" style={styles.actionLabel}>
-                  Edit
+                <Users size={15} color={COLORS.black} />
+                <AppText type="bold" style={styles.heroActionText}>
+                  Members
                 </AppText>
               </TouchableOpacity>
             </View>
           )}
         </View>
 
-        {/* ── CONTENT SHEET CONTAINER ── */}
-        <View style={styles.contentSheet}>
-          {!isMember && (
-            <View style={styles.statusCard}>
-              {isInvited ? (
-                <>
-                  <Sparkles size={40} color={COLORS.primary} />
-                  <AppText type="bold" style={styles.statusTitle}>
-                    You're Invited!
-                  </AppText>
-                  <AppText style={styles.statusSub}>
-                    Accept the invite to join this circle.
-                  </AppText>
-                  <TouchableOpacity
-                    style={[
-                      styles.primaryBtn,
-                      isHandlingInvite && styles.btnDisabled,
-                    ]}
-                    onPress={() => handleInviteResponse("accept")}
-                    disabled={!!isHandlingInvite}
-                  >
-                    {isHandlingInvite === "accept" ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={COLORS.primaryDark}
-                      />
-                    ) : (
-                      <AppText type="bold" style={styles.primaryBtnText}>
-                        Accept Invite
-                      </AppText>
-                    )}
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[
-                      styles.outlineBtn,
-                      isHandlingInvite && styles.btnDisabled,
-                    ]}
-                    onPress={() => handleInviteResponse("decline")}
-                    disabled={!!isHandlingInvite}
-                  >
-                    {isHandlingInvite === "decline" ? (
-                      <ActivityIndicator size="small" color={tc.danger} />
-                    ) : (
-                      <AppText type="bold" style={{ color: tc.danger }}>
-                        Decline
-                      </AppText>
-                    )}
-                  </TouchableOpacity>
-                </>
-              ) : hasRequested ? (
-                <>
-                  <Clock size={40} color={COLORS.muted} />
-                  <AppText type="bold" style={styles.statusTitle}>
-                    Awaiting Entry
-                  </AppText>
-                  <AppText style={styles.statusSub}>
-                    Your request is pending approval.
-                  </AppText>
-                </>
-              ) : (
-                <>
-                  <Users size={40} color={COLORS.black} />
-                  <AppText type="bold" style={styles.statusTitle}>
-                    Private Circle
-                  </AppText>
-                  <AppText style={styles.statusSub}>
-                    Request access to join this family circle.
-                  </AppText>
-                  <TouchableOpacity
-                    style={[
-                      styles.primaryBtn,
-                      isRequestingJoin && styles.btnDisabled,
-                    ]}
-                    onPress={handleJoinRequest}
-                    disabled={isRequestingJoin}
-                  >
-                    {isRequestingJoin ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={COLORS.primaryDark}
-                      />
-                    ) : (
-                      <AppText type="bold" style={styles.primaryBtnText}>
-                        Request Access
-                      </AppText>
-                    )}
-                  </TouchableOpacity>
-                </>
-              )}
-            </View>
-          )}
-
-          {isMember && (
-            <>
-              {/* Invite Code (Owner) */}
-              {isOwner && (
-                <View style={styles.inviteCard}>
-                  <View style={styles.inviteHeader}>
-                    <AppText
-                      type="bold"
-                      style={{ color: tc.primaryDark, fontSize: 13 }}
-                    >
-                      Invite Code
+        {/* ── NON-MEMBER STATUS CARD ── */}
+        {!isMember && (
+          <View style={styles.statusCard}>
+            {isInvited ? (
+              <>
+                <View style={styles.statusIconWrap}>
+                  <Sparkles size={28} color={COLORS.primary} />
+                </View>
+                <AppText type="bold" style={styles.statusTitle}>
+                  You're Invited
+                </AppText>
+                <AppText style={styles.statusSub}>
+                  Accept the invite to join this family circle.
+                </AppText>
+                <TouchableOpacity
+                  style={[
+                    styles.primaryBtn,
+                    isHandlingInvite && styles.btnDisabled,
+                  ]}
+                  onPress={() => handleInviteResponse("accept")}
+                  disabled={!!isHandlingInvite}
+                >
+                  {isHandlingInvite === "accept" ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={COLORS.primaryText}
+                    />
+                  ) : (
+                    <AppText type="bold" style={styles.primaryBtnText}>
+                      Accept Invite
                     </AppText>
-                    <Info size={14} color={tc.primaryDark} />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.outlineBtn,
+                    isHandlingInvite && styles.btnDisabled,
+                  ]}
+                  onPress={() => handleInviteResponse("decline")}
+                  disabled={!!isHandlingInvite}
+                >
+                  {isHandlingInvite === "decline" ? (
+                    <ActivityIndicator size="small" color={tc.danger} />
+                  ) : (
+                    <AppText type="bold" style={{ color: tc.danger }}>
+                      Decline
+                    </AppText>
+                  )}
+                </TouchableOpacity>
+              </>
+            ) : hasRequested ? (
+              <>
+                <View style={styles.statusIconWrap}>
+                  <Clock size={28} color={COLORS.muted} />
+                </View>
+                <AppText type="bold" style={styles.statusTitle}>
+                  Awaiting Entry
+                </AppText>
+                <AppText style={styles.statusSub}>
+                  Your request is pending approval from the family admin.
+                </AppText>
+              </>
+            ) : (
+              <>
+                <View style={styles.statusIconWrap}>
+                  <Users size={28} color={COLORS.black} />
+                </View>
+                <AppText type="bold" style={styles.statusTitle}>
+                  Private Circle
+                </AppText>
+                <AppText style={styles.statusSub}>
+                  Request access to join this family circle.
+                </AppText>
+                <TouchableOpacity
+                  style={[
+                    styles.primaryBtn,
+                    isRequestingJoin && styles.btnDisabled,
+                  ]}
+                  onPress={handleJoinRequest}
+                  disabled={isRequestingJoin}
+                >
+                  {isRequestingJoin ? (
+                    <ActivityIndicator
+                      size="small"
+                      color={COLORS.primaryText}
+                    />
+                  ) : (
+                    <AppText type="bold" style={styles.primaryBtnText}>
+                      Request Access
+                    </AppText>
+                  )}
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        )}
+
+        {/* ── MEMBER CONTENT ── */}
+        {isMember && (
+          <>
+            {/* Compact Owner Invite Strip */}
+            {isOwner && (
+              <TouchableOpacity
+                style={styles.inviteStrip}
+                onPress={handleCopyCode}
+                activeOpacity={0.78}
+              >
+                <View style={styles.inviteLeft}>
+                  <View style={styles.inviteIconBox}>
+                    <Hash size={16} color={COLORS.primaryText} />
                   </View>
-                  <TouchableOpacity
-                    style={styles.codeRow}
-                    onPress={handleCopyCode}
-                    activeOpacity={0.8}
-                  >
+                  <View>
+                    <AppText style={styles.inviteLabel}>INVITE CODE</AppText>
                     <AppText type="bold" style={styles.codeText}>
                       {family.inviteCode}
                     </AppText>
-                    <View style={styles.copyBtn}>
-                      <Copy size={16} color={COLORS.white} />
-                    </View>
-                  </TouchableOpacity>
+                  </View>
                 </View>
-              )}
-
-              {/* Join Requests */}
-              {isOwner && joinRequests.length > 0 && (
-                <View style={{ marginTop: 8 }}>
-                  <AppText
-                    type="bold"
-                    style={[styles.sectionTitle, { paddingHorizontal: 16 }]}
-                  >
-                    Entry Requests
+                <View style={styles.copyChip}>
+                  <Copy size={14} color={COLORS.black} />
+                  <AppText type="bold" style={styles.copyChipText}>
+                    Copy
                   </AppText>
-                  {joinRequests.map((req) => {
+                </View>
+              </TouchableOpacity>
+            )}
+
+            {/* Entry Requests */}
+            {isOwner && joinRequests.length > 0 && (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <AppText type="bold" style={styles.sectionTitle}>
+                    ENTRY REQUESTS
+                  </AppText>
+                  <AppText style={styles.sectionCount}>
+                    {joinRequests.length}
+                  </AppText>
+                </View>
+
+                <View style={styles.groupCard}>
+                  {joinRequests.map((req, idx) => {
                     const isActioning = actioningRequestId === req._id;
+                    const isLast = idx === joinRequests.length - 1;
                     return (
-                      <View key={req._id} style={styles.reqCard}>
-                        <View style={{ flex: 1 }}>
-                          <AppText type="bold">
+                      <View
+                        key={req._id}
+                        style={[
+                          styles.reqRow,
+                          isLast && { borderBottomWidth: 0 },
+                        ]}
+                      >
+                        <View style={{ flex: 1, marginRight: 10 }}>
+                          <AppText
+                            type="bold"
+                            style={{ fontSize: 14.5, color: COLORS.black }}
+                            numberOfLines={1}
+                          >
                             {req.firstName} {req.lastName}
                           </AppText>
                           <AppText
-                            style={{ fontSize: 13, color: COLORS.textGrey }}
+                            style={{ fontSize: 12.5, color: COLORS.textGrey }}
+                            numberOfLines={1}
                           >
                             {req.email}
                           </AppText>
@@ -818,7 +869,7 @@ const FamilyDetailPage = () => {
                             {isActioning ? (
                               <ActivityIndicator size="small" color="#FFF" />
                             ) : (
-                              <Check size={18} color="#FFF" />
+                              <Check size={16} color="#FFF" />
                             )}
                           </TouchableOpacity>
                           <TouchableOpacity
@@ -834,7 +885,7 @@ const FamilyDetailPage = () => {
                             {isActioning ? (
                               <ActivityIndicator size="small" color="#FFF" />
                             ) : (
-                              <X size={18} color="#FFF" />
+                              <X size={16} color="#FFF" />
                             )}
                           </TouchableOpacity>
                         </View>
@@ -842,32 +893,41 @@ const FamilyDetailPage = () => {
                     );
                   })}
                 </View>
-              )}
+              </View>
+            )}
 
-              {/* Modules Header */}
+            {/* Modules */}
+            <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <AppText type="bold" style={styles.sectionTitle}>
-                  Circle Modules
+                  CIRCLE MODULES
                 </AppText>
-                <AppText style={{ color: COLORS.textGrey, fontSize: 13 }}>
-                  {features.length}
-                </AppText>
+                <AppText style={styles.sectionCount}>{features.length}</AppText>
               </View>
 
-              {/* Modules Grid / List */}
-              <View
-                style={isGridView ? styles.featureGrid : styles.featureList}
-              >
-                {features.map((f: any, i: number) => (
-                  <FeatureItem key={f.key || i} {...f} isGrid={isGridView} />
-                ))}
-              </View>
-            </>
-          )}
-        </View>
+              {isGridView ? (
+                <View style={styles.featureGrid}>
+                  {features.map((f: any, i: number) => (
+                    <FeatureItem key={f.key || i} {...f} isGrid />
+                  ))}
+                </View>
+              ) : (
+                <View style={styles.groupCard}>
+                  {features.map((f: any, i: number) => (
+                    <FeatureItem
+                      key={f.key || i}
+                      {...f}
+                      isGrid={false}
+                      isLast={i === features.length - 1}
+                    />
+                  ))}
+                </View>
+              )}
+            </View>
+          </>
+        )}
       </ScrollView>
 
-      {/* Bottom Copy Toast */}
       <CopyToast
         visible={showCopyToast}
         onHide={() => setShowCopyToast(false)}
@@ -879,384 +939,440 @@ const FamilyDetailPage = () => {
 const useStyles = makeThemedStyles((c) => {
   const { COLORS } = buildPalette(c);
   return {
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: COLORS.background,
-  },
-  headerBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: COLORS.surfaceDark,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  hero: {
-    alignItems: "center",
-    paddingTop: 8,
-    paddingBottom: 24,
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 16,
-  },
-  avatarWrap: {
-    marginBottom: 16,
-  },
-  avatar: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: COLORS.surfaceDark,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  familyName: {
-    fontSize: 26,
-    color: COLORS.black,
-    letterSpacing: -0.5,
-  },
-  familyMeta: {
-    fontSize: 14,
-    color: COLORS.textGrey,
-    marginTop: 6,
-  },
-  mutualsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 16,
-    paddingHorizontal: 12,
-    gap: 10,
-  },
-  mutualsText: {
-    flex: 1,
-    fontSize: 13,
-    color: COLORS.textGrey,
-  },
-  avatarStack: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  stackCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: COLORS.background,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  stackImage: {
-    width: "100%",
-    height: "100%",
-  },
-  stackInitials: {
-    fontSize: 10,
-    color: COLORS.black,
-  },
-  stackMore: {
-    backgroundColor: COLORS.primary,
-  },
-  stackMoreText: {
-    fontSize: 10,
-    color: COLORS.primaryDark,
-  },
-  actionRow: {
-    flexDirection: "row",
-    marginTop: 24,
-    gap: 12,
-    width: "100%",
-  },
-  actionBtn: {
-    flex: 1,
-    backgroundColor: COLORS.surfaceDark,
-    borderRadius: 18,
-    paddingVertical: 14,
-    alignItems: "center",
-    gap: 6,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  actionLabel: {
-    fontSize: 13,
-    color: COLORS.black,
-  },
-  contentSheet: {
-    backgroundColor: COLORS.surfaceLight,
-    paddingTop: 8,
-    minHeight: 600,
-    paddingBottom: 40,
-  },
-  statusCard: {
-    margin: 20,
-    padding: 28,
-    backgroundColor: COLORS.surfaceDark,
-    borderRadius: 24,
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  statusTitle: {
-    fontSize: 20,
-    color: COLORS.black,
-  },
-  statusSub: {
-    textAlign: "center",
-    color: COLORS.textGrey,
-    lineHeight: 20,
-    marginBottom: 8,
-  },
-  primaryBtn: {
-    backgroundColor: COLORS.primary,
-    width: "100%",
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    marginTop: 8,
-    minHeight: 52,
-    justifyContent: "center",
-  },
-  primaryBtnText: {
-    color: COLORS.primaryDark,
-    fontSize: 16,
-  },
-  outlineBtn: {
-    width: "100%",
-    paddingVertical: 14,
-    borderRadius: 16,
-    alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: c.danger,
-    marginTop: 8,
-    minHeight: 50,
-    justifyContent: "center",
-  },
-  btnDisabled: {
-    opacity: 0.6,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    marginTop: 12,
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    color: COLORS.black,
-    letterSpacing: -0.2,
-  },
-  featureGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: 16,
-    justifyContent: "space-between",
-  },
-  featureList: {
-    paddingHorizontal: 16,
-    gap: 10,
-  },
-  gridItem: {
-    width: (width - 32 - 16) / 3,
-    backgroundColor: COLORS.surfaceDark,
-    borderRadius: 20,
-    paddingVertical: 18,
-    paddingHorizontal: 6,
-    alignItems: "center",
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.02,
-    shadowRadius: 4,
-    elevation: 1,
-  },
-  gridIconBox: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: COLORS.surfaceLight,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  gridLabel: {
-    fontSize: 12,
-    color: COLORS.black,
-    marginTop: 10,
-    textAlign: "center",
-  },
-  listItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.surfaceDark,
-    borderRadius: 18,
-    padding: 14,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  featureIconBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    backgroundColor: COLORS.surfaceLight,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  listLabel: {
-    fontSize: 15,
-    color: COLORS.black,
-    flex: 1,
-  },
-  iconWrapper: {
-    position: "relative",
-  },
-  badge: {
-    position: "absolute",
-    top: -5,
-    right: -5,
-    backgroundColor: COLORS.unread,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 2,
-    borderWidth: 2,
-    borderColor: COLORS.surfaceLight,
-  },
-  badgeText: {
-    color: "#FFF",
-    fontSize: 10,
-    fontWeight: "700",
-  },
-  inviteCard: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    padding: 16,
-    backgroundColor: c.primarySoft,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: c.primary,
-  },
-  inviteHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  codeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: COLORS.surfaceLight,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: c.primary,
-  },
-  codeText: {
-    fontSize: 20,
-    color: c.primaryDark,
-    letterSpacing: 3,
-  },
-  copyBtn: {
-    backgroundColor: COLORS.primary,
-    padding: 10,
-    borderRadius: 10,
-  },
-  reqCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.surfaceDark,
-    marginHorizontal: 16,
-    marginBottom: 10,
-    padding: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  acceptIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: c.success,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  declineIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: c.danger,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  toastOverlay: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    paddingBottom: 36,
-    zIndex: 999,
-  },
-  toastContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1E1B18",
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 100,
-    gap: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 10,
-    borderWidth: 1,
-    borderColor: c.text,
-  },
-  toastIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: c.success,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  toastText: {
-    fontSize: 15,
-    color: "#FFFFFF",
-    letterSpacing: -0.2,
-  },
-};
+    container: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    headerTitle: {
+      fontSize: 17,
+      color: COLORS.black,
+    },
+    headerRight: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    headerBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      backgroundColor: COLORS.surface,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    scrollContent: {
+      paddingHorizontal: 16,
+      paddingTop: 4,
+      paddingBottom: 60,
+    },
+
+    // Hero Card
+    heroCard: {
+      backgroundColor: COLORS.surface,
+      borderRadius: 20,
+      padding: 16,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      marginBottom: 14,
+    },
+    heroTopRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+    },
+    avatarFallback: {
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      backgroundColor: COLORS.background,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    heroInfo: {
+      flex: 1,
+    },
+    familyName: {
+      fontSize: 20,
+      color: COLORS.black,
+      letterSpacing: -0.3,
+    },
+    metaPillRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      marginTop: 5,
+    },
+    metaPill: {
+      backgroundColor: COLORS.background,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 8,
+    },
+    metaPillText: {
+      fontSize: 11,
+      color: COLORS.black,
+      textTransform: "capitalize",
+    },
+    memberCountText: {
+      fontSize: 12.5,
+      color: COLORS.textGrey,
+    },
+    mutualsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 8,
+      gap: 8,
+    },
+    mutualsText: {
+      flex: 1,
+      fontSize: 12,
+      color: COLORS.textGrey,
+    },
+    avatarStack: {
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    stackCircle: {
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      borderWidth: 1.5,
+      borderColor: COLORS.surface,
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    },
+    stackImage: {
+      width: "100%",
+      height: "100%",
+    },
+    stackInitials: {
+      fontSize: 8.5,
+      color: "#1A1A1A",
+    },
+    stackMore: {
+      backgroundColor: COLORS.primary,
+    },
+    stackMoreText: {
+      fontSize: 8.5,
+      color: COLORS.primaryText,
+    },
+    heroActions: {
+      flexDirection: "row",
+      gap: 8,
+      marginTop: 16,
+      paddingTop: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: COLORS.border,
+    },
+    heroActionBtn: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: COLORS.background,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    heroActionPrimary: {
+      backgroundColor: COLORS.primary,
+      borderColor: COLORS.primary,
+    },
+    heroActionText: {
+      fontSize: 13,
+      color: COLORS.black,
+    },
+    heroActionTextPrimary: {
+      fontSize: 13,
+      color: COLORS.primaryText,
+    },
+
+    // Slim Invite Strip
+    inviteStrip: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      backgroundColor: COLORS.primarySoft,
+      borderWidth: 1,
+      borderColor: COLORS.primary,
+      borderRadius: 16,
+      padding: 12,
+      marginBottom: 18,
+    },
+    inviteLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    inviteIconBox: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: COLORS.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    inviteLabel: {
+      fontSize: 10,
+      color: COLORS.textGrey,
+      letterSpacing: 0.6,
+    },
+    codeText: {
+      fontSize: 16,
+      color: COLORS.black,
+      letterSpacing: 2,
+      marginTop: 1,
+    },
+    copyChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+      borderRadius: 10,
+    },
+    copyChipText: {
+      fontSize: 12,
+      color: COLORS.black,
+    },
+
+    // Status Card
+    statusCard: {
+      padding: 24,
+      backgroundColor: COLORS.surface,
+      borderRadius: 20,
+      alignItems: "center",
+      gap: 10,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    statusIconWrap: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: COLORS.background,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 4,
+    },
+    statusTitle: {
+      fontSize: 18,
+      color: COLORS.black,
+    },
+    statusSub: {
+      textAlign: "center",
+      color: COLORS.textGrey,
+      fontSize: 13.5,
+      lineHeight: 19,
+      marginBottom: 6,
+    },
+    primaryBtn: {
+      backgroundColor: COLORS.primary,
+      width: "100%",
+      height: 48,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    primaryBtnText: {
+      color: COLORS.primaryText,
+      fontSize: 15,
+    },
+    outlineBtn: {
+      width: "100%",
+      height: 46,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+      borderColor: c.danger,
+    },
+    btnDisabled: {
+      opacity: 0.6,
+    },
+
+    // Sections
+    section: {
+      marginBottom: 20,
+    },
+    sectionHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 4,
+      marginBottom: 10,
+    },
+    sectionTitle: {
+      fontSize: 11.5,
+      color: COLORS.muted,
+      letterSpacing: 0.8,
+    },
+    sectionCount: {
+      fontSize: 11.5,
+      color: COLORS.muted,
+    },
+    groupCard: {
+      backgroundColor: COLORS.surface,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      overflow: "hidden",
+    },
+
+    // 2-Column Module Grid
+    featureGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "space-between",
+    },
+    gridTile: {
+      width: (width - 32 - 10) / 2,
+      backgroundColor: COLORS.surface,
+      borderRadius: 16,
+      padding: 14,
+      marginBottom: 10,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    gridTileTop: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "flex-start",
+      marginBottom: 12,
+    },
+    gridIconBox: {
+      width: 38,
+      height: 38,
+      borderRadius: 11,
+      backgroundColor: COLORS.background,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    gridTileBottom: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 6,
+    },
+    gridLabel: {
+      flex: 1,
+      fontSize: 13.5,
+      color: COLORS.black,
+    },
+
+    // List Mode
+    listRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 13,
+      paddingHorizontal: 14,
+      gap: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: COLORS.border,
+    },
+    listIconBox: {
+      width: 38,
+      height: 38,
+      borderRadius: 11,
+      backgroundColor: COLORS.background,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    listLabel: {
+      fontSize: 14.5,
+      color: COLORS.black,
+      flex: 1,
+    },
+    inlineBadge: {
+      backgroundColor: COLORS.unread,
+      minWidth: 20,
+      height: 20,
+      borderRadius: 10,
+      paddingHorizontal: 6,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    badgeText: {
+      color: "#FFF",
+      fontSize: 10.5,
+    },
+
+    // Entry Requests
+    reqRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 13,
+      paddingHorizontal: 14,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: COLORS.border,
+    },
+    acceptIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: c.success,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    declineIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: c.danger,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    // Flat Toast
+    toastOverlay: {
+      position: "absolute",
+      bottom: 0,
+      left: 0,
+      right: 0,
+      alignItems: "center",
+      paddingBottom: 32,
+      zIndex: 999,
+    },
+    toastContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "#18181B",
+      paddingVertical: 11,
+      paddingHorizontal: 16,
+      borderRadius: 24,
+      gap: 9,
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.12)",
+    },
+    toastText: {
+      fontSize: 13.5,
+      color: "#FFFFFF",
+    },
+  };
 });
 
 export default FamilyDetailPage;

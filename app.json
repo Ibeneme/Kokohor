@@ -2,7 +2,7 @@
   "expo": {
     "name": "kokohor",
     "slug": "kindred",
-    "version": "34.0.0",
+    "version": "35.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kokohor",
@@ -29,8 +29,7 @@
       },
       "bitcode": false,
       "associatedDomains": [
-        "applinks:kokokorcircle.com",
-        "applinks:www.kokokorcircle.com"
+        "applinks:www.kokohorcircle.com"
       ]
     },
     "android": {
@@ -40,7 +39,7 @@
         "backgroundImage": "./assets/images/icon.png",
         "monochromeImage": "./assets/images/icon.png"
       },
-      "versionCode": 34,
+      "versionCode": 35,
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.kokohor.app",
@@ -75,12 +74,12 @@
           "data": [
             {
               "scheme": "https",
-              "host": "kokokorcircle.com",
+              "host": "kokohorcircle.com",
               "pathPrefix": "/post"
             },
             {
               "scheme": "https",
-              "host": "www.kokokorcircle.com",
+              "host": "www.kokohorcircle.com",
               "pathPrefix": "/post"
             }
           ],
@@ -165,7 +164,7 @@
       "eas": {
         "projectId": "2fd816d8-3a52-468a-8214-feaafe2ed91c"
       },
-      "shareBaseUrl": "https://kokokorcircle.com"
+      "shareBaseUrl": "https://kokohorcircle.com"
     },
     "owner": "benson-eas-team",
     "runtimeVersion": {

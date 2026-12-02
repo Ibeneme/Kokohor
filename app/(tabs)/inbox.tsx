@@ -7,8 +7,8 @@ import {
   Image,
   RefreshControl,
   Animated,
-  Modal,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
 import { useSelector } from "react-redux";
 import { RootState } from "@/src/redux/store";
@@ -27,15 +27,31 @@ import {
   PhoneOutgoing,
   AlertTriangle,
   Users,
+  Video,
+  Plus,
+  PhoneCall,
+  Lock,
+  X,
 } from "lucide-react-native";
+import { requestAwareCall } from "@/src/utils/directCall";
 import { useGroupCall } from "@/src/contexts/GroupCallProvider";
 import { cleanSystemText } from "@/src/utils/chatText";
+import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
+import { StoryStatusBar } from "@/src/components/status/StatusBar";
+import { ChatLockPad, ChatLockDots } from "@/src/components/chat/ChatLockPad";
+import { verifyChatLock } from "@/src/services/chatLockApi";
+import {
+  useChatUnlocked,
+  setChatUnlockedThisSession,
+} from "@/src/utils/chatLockSession";
+import { appAlert } from "@/src/ui/Dialog";
 
 import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+
 export interface Conversation {
-  _id: string; // This is the roomUuid
+  _id: string;
   lastMessage: string;
   timestamp: string;
   senderName: string;
@@ -44,6 +60,7 @@ export interface Conversation {
   unreadCount: number;
   profilePicture?: string;
   isOnline?: boolean;
+  isRequest?: boolean;
 }
 
 export interface CallLogItem {
@@ -63,7 +80,6 @@ export interface CallLogItem {
   receiverName: string;
   receiverProfilePicture: string;
   isCaller: string;
-  /** Group call log (sockets/kokohor/groupCallSocket.js -> GroupCallLog). */
   isGroup?: boolean;
   familyIds?: string[];
   familyName?: string;
@@ -80,6 +96,7 @@ const buildPalette = (c: ThemeColors) => ({
     black: c.text,
     background: c.background,
     surface: c.card,
+    surfaceAlt: c.surfaceAlt,
     border: c.border,
     textGrey: c.textMuted,
     muted: c.placeholder,
@@ -93,7 +110,6 @@ const buildPalette = (c: ThemeColors) => ({
 });
 const usePalette = makeThemedPalette(buildPalette);
 
-
 const formatCallDuration = (totalSeconds: number) => {
   if (!totalSeconds) return "";
   const hrs = Math.floor(totalSeconds / 3600);
@@ -106,12 +122,11 @@ const formatCallDuration = (totalSeconds: number) => {
   return parts.join(" ");
 };
 
-// Single source of truth for resolving call status.
 const resolveCallStatus = (
   duration: number,
   isOutgoingCall: boolean,
   rawStatus?: "missed" | "ended" | "rejected",
-  message?: string
+  message?: string,
 ): "missed" | "ended" | "rejected" => {
   if (duration > 1) {
     return rawStatus === "rejected" ? "rejected" : "ended";
@@ -122,59 +137,70 @@ const resolveCallStatus = (
   return rawStatus || "ended";
 };
 
-// Shimmer Loader Component
 const ShimmerLoader = () => {
   const styles = useStyles();
   const tc = useTheme().colors;
-
-  const animatedValue = useRef(new Animated.Value(0.3)).current;
+  const animatedValue = useRef(new Animated.Value(0.35)).current;
 
   useEffect(() => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(animatedValue, {
-          toValue: 0.7,
-          duration: 800,
+          toValue: 0.8,
+          duration: 700,
           useNativeDriver: true,
         }),
         Animated.timing(animatedValue, {
-          toValue: 0.3,
-          duration: 800,
+          toValue: 0.35,
+          duration: 700,
           useNativeDriver: true,
         }),
-      ])
-    ).start();
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
   }, [animatedValue]);
 
-  const SkeletonCard = () => (
-    <Animated.View style={[styles.convCard, { opacity: animatedValue }]}>
-      <View style={[styles.avatarImg, { backgroundColor: tc.surfaceAlt }]} />
-      <View style={styles.convContent}>
-        <View
-          style={{
-            height: 16,
-            width: "60%",
-            backgroundColor: tc.surfaceAlt,
-            borderRadius: 8,
-            marginBottom: 10,
-          }}
-        />
-        <View
-          style={{
-            height: 14,
-            width: "90%",
-            backgroundColor: tc.surfaceAlt,
-            borderRadius: 8,
-          }}
-        />
-      </View>
-    </Animated.View>
-  );
-
   return (
-    <View style={styles.scrollList}>
-      {[1, 2, 3, 4, 5].map((key) => (
-        <SkeletonCard key={key} />
+    <View style={styles.listContainer}>
+      {[1, 2, 3, 4, 5, 6].map((key, idx, arr) => (
+        <Animated.View
+          key={key}
+          style={[
+            styles.row,
+            idx === 0 && styles.rowFirst,
+            idx === arr.length - 1 && styles.rowLast,
+            { opacity: animatedValue },
+          ]}
+        >
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: tc.surfaceAlt,
+            }}
+          />
+          <View style={styles.rowBody}>
+            <View
+              style={{
+                height: 14,
+                width: "52%",
+                backgroundColor: tc.surfaceAlt,
+                borderRadius: 6,
+                marginBottom: 8,
+              }}
+            />
+            <View
+              style={{
+                height: 12,
+                width: "82%",
+                backgroundColor: tc.surfaceAlt,
+                borderRadius: 6,
+              }}
+            />
+          </View>
+        </Animated.View>
       ))}
     </View>
   );
@@ -190,6 +216,60 @@ const InboxScreen = () => {
   const { user } = useSelector((state: RootState) => state.user);
   const { startGroupCall } = useGroupCall();
 
+  // ---------- CHAT LOCK ----------
+  const chatLock = (user as any)?.chatLock as
+    | {
+        hasPasscode: boolean;
+        mode: "all" | "specific";
+        lockedChatIds: string[];
+      }
+    | undefined;
+  const chatUnlocked = useChatUnlocked();
+  const isChatLockOn = !!chatLock?.hasPasscode;
+  const isAllChatsLocked = isChatLockOn && chatLock?.mode === "all";
+  const lockedChatIds =
+    chatLock?.mode === "specific" ? chatLock.lockedChatIds || [] : [];
+  const isChatRowLocked = (roomUuid: string) =>
+    isChatLockOn &&
+    (chatLock?.mode === "all" || lockedChatIds.includes(roomUuid));
+
+  const [unlockModalVisible, setUnlockModalVisible] = useState(false);
+  const [unlockPasscode, setUnlockPasscode] = useState("");
+  const [unlockVerifying, setUnlockVerifying] = useState(false);
+  const pendingUnlockActionRef = useRef<(() => void) | null>(null);
+
+  const requireChatUnlock = (action: () => void) => {
+    if (!isChatLockOn || chatUnlocked) {
+      action();
+      return;
+    }
+    pendingUnlockActionRef.current = action;
+    setUnlockPasscode("");
+    setUnlockModalVisible(true);
+  };
+
+  const submitUnlock = async () => {
+    if (unlockPasscode.length < 4) return;
+    setUnlockVerifying(true);
+    try {
+      await verifyChatLock(unlockPasscode);
+      setChatUnlockedThisSession(true);
+      setUnlockModalVisible(false);
+      setUnlockPasscode("");
+      const action = pendingUnlockActionRef.current;
+      pendingUnlockActionRef.current = null;
+      action?.();
+    } catch (err: any) {
+      appAlert(
+        "Incorrect Passcode",
+        err?.response?.data?.message || "Please try again.",
+      );
+      setUnlockPasscode("");
+    } finally {
+      setUnlockVerifying(false);
+    }
+  };
+
   const [activeTab, setActiveTab] = useState<TabType>("messages");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [filteredConversations, setFilteredConversations] = useState<
@@ -200,13 +280,18 @@ const InboxScreen = () => {
   const [loadingMessages, setLoadingMessages] = useState(true);
   const [loadingCalls, setLoadingCalls] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isFilterActive, setIsFilterActive] = useState(false);
+  const [familiesOnly, setFamiliesOnly] = useState(false);
+  const families = useSelector((state: RootState) => state.family.families);
 
-  // Beta Call Warning Modal States
   const [showBetaModal, setShowBetaModal] = useState(false);
+  const [pendingCallType, setPendingCallType] = useState<"audio" | "video">(
+    "audio",
+  );
   const [pendingCallItem, setPendingCallItem] = useState<CallLogItem | null>(
-    null
+    null,
   );
 
   const fetchConversations = useCallback(() => {
@@ -230,7 +315,7 @@ const InboxScreen = () => {
         fetchCallHistory();
       }, 60000);
       return () => clearInterval(intervalId);
-    }, [fetchConversations, fetchCallHistory])
+    }, [fetchConversations, fetchCallHistory]),
   );
 
   useEffect(() => {
@@ -246,7 +331,6 @@ const InboxScreen = () => {
     socket.on("calls_list", (data: any[]) => {
       const mappedLogs: CallLogItem[] = data.map((item) => {
         if (item?.isGroup) {
-          // Server already resolved the status for this viewer.
           return {
             _id: item._id,
             roomUuid: item.roomUuid || item.roomId,
@@ -273,14 +357,12 @@ const InboxScreen = () => {
         }
         const isOutgoingCall = item?.senderId === user._id;
         const duration = item?.duration || 0;
-
         const resolvedCallStatus = resolveCallStatus(
           duration,
           isOutgoingCall,
           item?.callStatus,
-          item?.message
+          item?.message,
         );
-
         const otherId =
           item?.receiverId === user._id ? item?.senderId : item?.receiverId;
         const isUserReceiver = !isOutgoingCall;
@@ -318,7 +400,7 @@ const InboxScreen = () => {
     const handleLatestMsg = (updatedConv: any) => {
       setConversations((prev) => {
         const existingIndex = prev.findIndex(
-          (c) => c._id === updatedConv.roomUuid
+          (c) => c._id === updatedConv.roomUuid,
         );
         const updatedList = [...prev];
         const isMeSender = updatedConv.senderId === user._id;
@@ -345,6 +427,7 @@ const InboxScreen = () => {
             typeof updatedConv.isOnline === "boolean"
               ? updatedConv.isOnline
               : existingIsOnline,
+          isRequest: isMeSender ? false : !!updatedConv.isRequest,
         };
 
         if (existingIndex !== -1) {
@@ -359,14 +442,12 @@ const InboxScreen = () => {
       if (msg.messageType !== "call") return;
       const isOutgoingCall = msg.senderId === user._id;
       const duration = msg.duration || 0;
-
       const resolvedCallStatus = resolveCallStatus(
         duration,
         isOutgoingCall,
         msg.callStatus,
-        msg.message
+        msg.message,
       );
-
       const otherPersonId = isOutgoingCall ? msg.receiverId : msg.senderId;
       const isUserReceiver = !isOutgoingCall;
 
@@ -395,13 +476,12 @@ const InboxScreen = () => {
 
       setCallLogs((prev) => {
         const withoutDupe = prev.filter(
-          (c) => c.messageUuid !== entry.messageUuid
+          (c) => c.messageUuid !== entry.messageUuid,
         );
         return [entry, ...withoutDupe];
       });
     };
 
-    // A group call just ended (or was missed) — refresh the call list.
     const handleGroupCallLogged = () => {
       socket.emit("get_calls", { userId: user._id });
     };
@@ -420,12 +500,12 @@ const InboxScreen = () => {
   }, [socket, user?._id]);
 
   useEffect(() => {
-    let filtered = conversations;
+    let filtered = conversations.filter((c) => !c.isRequest);
     if (searchQuery.trim()) {
       filtered = filtered.filter(
         (c) =>
           c.senderName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase())
+          c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()),
       );
     }
     if (isFilterActive) {
@@ -435,17 +515,19 @@ const InboxScreen = () => {
   }, [searchQuery, conversations, isFilterActive]);
 
   useEffect(() => {
-    let filtered = callLogs;
+    let filtered = callLogs.filter((c) =>
+      familiesOnly ? !!c.isGroup : !c.isGroup,
+    );
     if (searchQuery.trim()) {
       filtered = filtered.filter((c) =>
-        c.otherPersonName.toLowerCase().includes(searchQuery.toLowerCase())
+        c.otherPersonName.toLowerCase().includes(searchQuery.toLowerCase()),
       );
     }
     if (isFilterActive) {
       filtered = filtered.filter((c) => c.callStatus === "missed");
     }
     setFilteredCallLogs(filtered);
-  }, [searchQuery, callLogs, isFilterActive]);
+  }, [searchQuery, callLogs, isFilterActive, familiesOnly]);
 
   const handleTabChange = (tab: TabType) => {
     setActiveTab(tab);
@@ -457,7 +539,7 @@ const InboxScreen = () => {
     otherId: string,
     otherName: string,
     otherProfilePicture?: string | null,
-    isOnline?: boolean
+    isOnline?: boolean,
   ) => {
     router.push({
       pathname: "/(routers)/messages/chat",
@@ -468,34 +550,37 @@ const InboxScreen = () => {
         receiverId: otherId,
         receiverName: otherName,
         receiverProfilePicture: otherProfilePicture || "",
-        senderProfilePicture:
-          user?.profilePicture || user?.profilePicture || "",
+        senderProfilePicture: user?.profilePicture || "",
         isOnline: isOnline ? "true" : "false",
       },
     });
   };
 
   const handleConversationPress = (item: Conversation) => {
-    openChat(
-      item._id,
-      item.senderId,
-      item.senderName,
-      item.profilePicture,
-      item.isOnline
-    );
+    requireChatUnlock(() => {
+      openChat(
+        item._id,
+        item.senderId,
+        item.senderName,
+        item.profilePicture,
+        item.isOnline,
+      );
+    });
   };
 
-  // Intercept the dial press with the beta warning modal
-  const handleDialPress = (item: CallLogItem) => {
+  const handleDialPress = (
+    item: CallLogItem,
+    type: "audio" | "video" = "audio",
+  ) => {
     if (item.isGroup) {
       if (item.familyIds?.length) startGroupCall({ familyIds: item.familyIds });
       return;
     }
+    setPendingCallType(type);
     setPendingCallItem(item);
     setShowBetaModal(true);
   };
 
-  // Proceed with the call after confirming the warning modal
   const executeCall = () => {
     if (!pendingCallItem || !socket || !user?._id) return;
     const item = pendingCallItem;
@@ -503,18 +588,18 @@ const InboxScreen = () => {
     setPendingCallItem(null);
 
     const roomId =
-      item.roomId || [user._id, item.otherPersonId].sort().join("-");
-    router.push({
-      pathname: "/call/audio-call" as any,
-      params: {
+      item.roomId || [user._id, item.otherPersonId].sort().join("_");
+    requestAwareCall(
+      router,
+      {
         roomId,
         callerId: user._id,
         receiverId: item.otherPersonId,
         receiverName: item.otherPersonName,
         receiverProfilePicture: item.otherPersonProfilePicture || "",
-        isCaller: "true",
       },
-    });
+      pendingCallType,
+    );
   };
 
   const handleMessagePress = (item: CallLogItem) => {
@@ -533,24 +618,40 @@ const InboxScreen = () => {
       item.otherPersonId,
       item.otherPersonName,
       item.otherPersonProfilePicture,
-      false
+      false,
     );
   };
 
-  const renderConversationItem = ({ item }: { item: Conversation }) => {
+  const renderConversationItem = ({
+    item,
+    index,
+  }: {
+    item: Conversation;
+    index: number;
+  }) => {
     const time = new Date(item.timestamp).toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
     const isUnread = item.unreadCount > 0;
     const isOnline = !!item.isOnline;
+    const locked = isChatRowLocked(item._id) && !chatUnlocked;
+    const isFirst = index === 0;
+    const isLast = index === filteredConversations.length - 1;
 
     return (
       <TouchableOpacity
-        activeOpacity={0.7}
-        style={[styles.convCard, isUnread && styles.unreadCard]}
+        activeOpacity={0.72}
+        style={[
+          styles.row,
+          isUnread && styles.rowUnread,
+          isFirst && styles.rowFirst,
+          isLast && styles.rowLast,
+        ]}
         onPress={() => handleConversationPress(item)}
       >
+        {isUnread && <View style={styles.unreadRail} />}
+
         <View style={styles.avatarContainer}>
           {item.profilePicture ? (
             <Image
@@ -559,17 +660,15 @@ const InboxScreen = () => {
             />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <UserIcon size={22} color={COLORS.muted} />
+              <UserIcon size={20} color={COLORS.muted} />
             </View>
           )}
-
           {isOnline && <View style={styles.onlineDot} />}
-          {isUnread && !isOnline && <View style={styles.activeDot} />}
         </View>
 
-        <View style={styles.convContent}>
-          <View style={styles.convHeader}>
-            <AppText type="bold" style={styles.senderName}>
+        <View style={styles.rowBody}>
+          <View style={styles.rowTopLine}>
+            <AppText type="bold" style={styles.senderName} numberOfLines={1}>
               {item.senderName}
             </AppText>
             <AppText style={[styles.timeText, isUnread && styles.unreadTime]}>
@@ -577,15 +676,26 @@ const InboxScreen = () => {
             </AppText>
           </View>
           <View style={styles.msgPreviewRow}>
-            <AppText
-              numberOfLines={1}
-              style={[styles.msgSnippet, isUnread && styles.msgSnippetUnread]}
-            >
-              {cleanSystemText(item.lastMessage)}
-            </AppText>
-            {isUnread && (
+            {locked ? (
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+              >
+                <Lock size={13} color={COLORS.muted} />
+                <AppText numberOfLines={1} style={styles.msgSnippet}>
+                  Locked chat
+                </AppText>
+              </View>
+            ) : (
+              <AppText
+                numberOfLines={1}
+                style={[styles.msgSnippet, isUnread && styles.msgSnippetUnread]}
+              >
+                {cleanSystemText(item.lastMessage)}
+              </AppText>
+            )}
+            {isUnread && !locked && (
               <View style={styles.unreadBadge}>
-                <AppText style={styles.unreadBadgeText}>
+                <AppText type="bold" style={styles.unreadBadgeText}>
                   {item.unreadCount}
                 </AppText>
               </View>
@@ -596,7 +706,13 @@ const InboxScreen = () => {
     );
   };
 
-  const renderCallItem = ({ item }: { item: CallLogItem }) => {
+  const renderCallItem = ({
+    item,
+    index,
+  }: {
+    item: CallLogItem;
+    index: number;
+  }) => {
     const time = new Date(item.timestamp).toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
@@ -607,28 +723,37 @@ const InboxScreen = () => {
     const DirectionIcon = isMissed
       ? PhoneMissed
       : isOutgoing
-      ? PhoneOutgoing
-      : PhoneIncoming;
+        ? PhoneOutgoing
+        : PhoneIncoming;
 
     const callColor = isMissed || isRejected ? COLORS.danger : COLORS.textGrey;
     const callTimeDetail = item.isGroup
-      ? `${isMissed ? "Missed group call" : `Group call · ${item.participantsCount || 0} joined`} · ${
-          item.duration > 0 ? formatCallDuration(item.duration) : time
-        }`
+      ? `${
+          isMissed
+            ? "Missed group call"
+            : `Group · ${item.participantsCount || 0} joined`
+        } · ${item.duration > 0 ? formatCallDuration(item.duration) : time}`
       : item.duration > 0
-      ? formatCallDuration(item.duration)
-      : time;
+        ? formatCallDuration(item.duration)
+        : time;
+
+    const isFirst = index === 0;
+    const isLast = index === filteredCallLogs.length - 1;
 
     return (
       <TouchableOpacity
-        activeOpacity={0.7}
-        style={styles.convCard}
+        activeOpacity={0.72}
+        style={[
+          styles.row,
+          isFirst && styles.rowFirst,
+          isLast && styles.rowLast,
+        ]}
         onPress={() => handleMessagePress(item)}
       >
         <View style={styles.avatarContainer}>
           {item.isGroup ? (
             <View style={styles.avatarPlaceholder}>
-              <Users size={22} color={COLORS.muted} />
+              <Users size={20} color={COLORS.muted} />
             </View>
           ) : item.otherPersonProfilePicture ? (
             <Image
@@ -637,23 +762,25 @@ const InboxScreen = () => {
             />
           ) : (
             <View style={styles.avatarPlaceholder}>
-              <UserIcon size={22} color={COLORS.muted} />
+              <UserIcon size={20} color={COLORS.muted} />
             </View>
           )}
           {isMissed && <View style={styles.missedDot} />}
         </View>
 
-        <View style={styles.convContent}>
-          <View style={styles.convHeader}>
-            <AppText
-              type="bold"
-              style={[styles.senderName, { color: callColor }]}
-            >
-              {item.otherPersonName}
-            </AppText>
-          </View>
+        <View style={styles.rowBody}>
+          <AppText
+            type="bold"
+            style={[
+              styles.senderName,
+              (isMissed || isRejected) && { color: COLORS.danger },
+            ]}
+            numberOfLines={1}
+          >
+            {item.otherPersonName}
+          </AppText>
           <View style={styles.callStatusRow}>
-            <DirectionIcon size={14} color={callColor} />
+            <DirectionIcon size={13} color={callColor} />
             <AppText style={[styles.callStatusText, { color: callColor }]}>
               {callTimeDetail}
             </AppText>
@@ -661,13 +788,25 @@ const InboxScreen = () => {
         </View>
 
         <View style={styles.rowActions}>
+          {!item.isGroup && (
+            <TouchableOpacity
+              style={styles.actionIconBtn}
+              onPress={() => handleDialPress(item, "video")}
+              activeOpacity={0.8}
+              hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+              accessibilityLabel={`Video call ${item.otherPersonName}`}
+            >
+              <Video size={17} color={COLORS.black} />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={styles.actionIconBtn}
-            onPress={() => handleDialPress(item)}
+            onPress={() => handleDialPress(item, "audio")}
             activeOpacity={0.8}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
+            accessibilityLabel={`Call ${item.otherPersonName}`}
           >
-            <Phone size={18} color={COLORS.black} />
+            <Phone size={17} color={COLORS.black} />
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
@@ -676,100 +815,253 @@ const InboxScreen = () => {
 
   const isMessagesTab = activeTab === "messages";
   const isLoading = isMessagesTab ? loadingMessages : loadingCalls;
-  const subtitle = isMessagesTab
-    ? `${conversations.length} total chats`
-    : `${callLogs.length} calls`;
 
   return (
     <SafeAreaView style={styles.mainContainer}>
-      {/* Top Header */}
+      {/* Compact Header */}
       <View style={styles.topHeader}>
-        <View>
+        <View style={styles.headerLeft}>
           <AppText type="bold" style={styles.pageTitle}>
-            Inbox
+            {isMessagesTab ? "Messages" : "Calls"}
           </AppText>
-          <AppText style={styles.subTitle}>{subtitle}</AppText>
+          <View style={styles.countPill}>
+            <AppText type="bold" style={styles.countPillText}>
+              {isMessagesTab ? conversations.length : callLogs.length}
+            </AppText>
+          </View>
+        </View>
+
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() => {
+              if (searchOpen) setSearchQuery("");
+              setSearchOpen((v) => !v);
+            }}
+            style={[styles.iconBtn, searchOpen && styles.iconBtnActive]}
+          >
+            {searchOpen ? (
+              <X size={18} color={COLORS.black} />
+            ) : (
+              <Search size={18} color={COLORS.black} />
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setIsFilterActive((v) => !v)}
+            style={[styles.iconBtn, isFilterActive && styles.iconBtnActive]}
+          >
+            <ListFilter
+              size={18}
+              color={isFilterActive ? COLORS.black : COLORS.textGrey}
+            />
+          </TouchableOpacity>
+
+          {isMessagesTab ? (
+            <TouchableOpacity
+              onPress={() => {
+                const knownIds = conversations.map((c) => c.senderId);
+                router.push({
+                  pathname: "/(routers)/messages/new",
+                  params: { knownIds: JSON.stringify(knownIds) },
+                });
+              }}
+              style={[styles.iconBtn, styles.iconBtnPrimary]}
+              accessibilityLabel="New message or call"
+            >
+              <Plus size={19} color="#1A1A1A" />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              onPress={() => router.push("/(routers)/family/group-call-new")}
+              style={[styles.iconBtn, styles.iconBtnPrimary]}
+              accessibilityLabel="New group call"
+            >
+              <PhoneCall size={17} color="#1A1A1A" />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      {/* Tabs Wrapper */}
-      <View style={styles.tabsWrapper}>
-        <TouchableOpacity
-          style={[styles.tabButton, isMessagesTab && styles.tabButtonActive]}
-          onPress={() => handleTabChange("messages")}
-          activeOpacity={0.8}
-        >
-          <AppText
-            type="bold"
-            style={[styles.tabText, isMessagesTab && styles.tabTextActive]}
+      {/* Expandable Search */}
+      {searchOpen && (
+        <View style={styles.searchWrapper}>
+          <View style={styles.searchBar}>
+            <Search size={16} color={COLORS.muted} />
+            <TextInput
+              placeholder={
+                isMessagesTab
+                  ? "Search people or messages..."
+                  : "Search calls..."
+              }
+              placeholderTextColor={COLORS.muted}
+              style={styles.searchField}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoFocus
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery("")}>
+                <X size={16} color={COLORS.muted} />
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      )}
+
+      <StoryStatusBar currentUserId={user?._id} />
+
+      {/* Unified Controls Row: Messages/Calls + Direct/Families */}
+      <View style={styles.controlsRow}>
+        <View style={styles.primaryPills}>
+          <TouchableOpacity
+            style={[styles.modePill, isMessagesTab && styles.modePillActive]}
+            onPress={() => handleTabChange("messages")}
+            activeOpacity={0.8}
           >
-            Messages
-          </AppText>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabButton, !isMessagesTab && styles.tabButtonActive]}
-          onPress={() => handleTabChange("calls")}
-          activeOpacity={0.8}
-        >
-          <View style={styles.tabLabelRow}>
             <AppText
               type="bold"
-              style={[styles.tabText, !isMessagesTab && styles.tabTextActive]}
+              style={[
+                styles.modePillText,
+                isMessagesTab && styles.modePillTextActive,
+              ]}
+            >
+              Messages
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.modePill, !isMessagesTab && styles.modePillActive]}
+            onPress={() => handleTabChange("calls")}
+            activeOpacity={0.8}
+          >
+            <AppText
+              type="bold"
+              style={[
+                styles.modePillText,
+                !isMessagesTab && styles.modePillTextActive,
+              ]}
             >
               Calls
             </AppText>
             <View style={styles.betaBadge}>
-              <AppText style={styles.betaBadgeText}>BETA</AppText>
+              <AppText type="bold" style={styles.betaBadgeText}>
+                BETA
+              </AppText>
             </View>
-          </View>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={[styles.scopeToggle, familiesOnly && styles.scopeToggleActive]}
+          onPress={() => setFamiliesOnly((v) => !v)}
+          activeOpacity={0.8}
+        >
+          <Users size={13} color={familiesOnly ? "#1A1A1A" : COLORS.textGrey} />
+          <AppText
+            type="bold"
+            style={[
+              styles.scopeToggleText,
+              familiesOnly && styles.scopeToggleTextActive,
+            ]}
+          >
+            {familiesOnly ? "Families" : "Direct"}
+          </AppText>
         </TouchableOpacity>
       </View>
 
       {!isMessagesTab && (
         <View style={styles.betaBanner}>
           <AppText style={styles.betaBannerText}>
-            Calling is in beta testing — you may run into occasional issues.
+            Calling is in beta — you may run into occasional connection issues.
           </AppText>
         </View>
       )}
 
-      {/* Search Bar */}
-      <View style={styles.searchWrapper}>
-        <View style={styles.searchBar}>
-          <Search size={18} color={COLORS.muted} />
-          <TextInput
-            placeholder={
-              isMessagesTab ? "Search people or messages..." : "Search calls..."
-            }
-            placeholderTextColor={COLORS.muted}
-            style={styles.searchField}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-          <TouchableOpacity
-            onPress={() => setIsFilterActive(!isFilterActive)}
-            style={[
-              styles.filterToggle,
-              isFilterActive && styles.filterToggleActive,
-            ]}
-          >
-            <ListFilter
-              size={18}
-              color={isFilterActive ? COLORS.black : COLORS.muted}
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
-
       {/* Content Lists */}
       {isLoading && !refreshing ? (
         <ShimmerLoader />
+      ) : isMessagesTab && isAllChatsLocked && !chatUnlocked ? (
+        <View style={styles.lockGateWrap}>
+          <View style={styles.lockGateIconWrap}>
+            <Lock size={26} color={COLORS.black} />
+          </View>
+          <AppText type="bold" style={styles.lockGateTitle}>
+            Chats Locked
+          </AppText>
+          <AppText style={styles.lockGateSubtitle}>
+            Enter your passcode to view your chats.
+          </AppText>
+          <ChatLockDots length={unlockPasscode.length} />
+          <ChatLockPad value={unlockPasscode} onChange={setUnlockPasscode} />
+          {unlockPasscode.length >= 4 && !unlockVerifying && (
+            <TouchableOpacity style={styles.lockGateBtn} onPress={submitUnlock}>
+              <AppText type="bold" style={styles.lockGateBtnText}>
+                Unlock
+              </AppText>
+            </TouchableOpacity>
+          )}
+        </View>
+      ) : isMessagesTab && familiesOnly ? (
+        <FlatList
+          data={families}
+          keyExtractor={(item) => item._id}
+          contentContainerStyle={styles.listContainer}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item, index }) => {
+            const isFirst = index === 0;
+            const isLast = index === families.length - 1;
+            return (
+              <TouchableOpacity
+                style={[
+                  styles.row,
+                  isFirst && styles.rowFirst,
+                  isLast && styles.rowLast,
+                ]}
+                activeOpacity={0.72}
+                onPress={() =>
+                  router.push({
+                    pathname: "/family/chat",
+                    params: { familyId: item._id, familyName: item.familyName },
+                  })
+                }
+              >
+                <FamilyAvatar
+                  name={item.familyName}
+                  photo={(item as any).familyPhoto}
+                  seed={item._id}
+                  size={48}
+                />
+                <View style={styles.rowBody}>
+                  <AppText type="bold" style={styles.senderName}>
+                    {item.familyName}
+                  </AppText>
+                  <AppText style={styles.msgSnippet}>
+                    {(item.members || []).length} members · family chat
+                  </AppText>
+                </View>
+              </TouchableOpacity>
+            );
+          }}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <View style={styles.emptyIconCircle}>
+                <Users size={28} color={COLORS.muted} />
+              </View>
+              <AppText type="bold" style={styles.emptyTitle}>
+                No families yet
+              </AppText>
+              <AppText style={styles.emptyText}>
+                Join or create a family to see its group chat here.
+              </AppText>
+            </View>
+          }
+        />
       ) : isMessagesTab ? (
         <FlatList
           data={filteredConversations}
           keyExtractor={(item) => item._id}
           renderItem={renderConversationItem}
-          contentContainerStyle={styles.scrollList}
+          contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -784,10 +1076,10 @@ const InboxScreen = () => {
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <View style={styles.emptyIconCircle}>
-                <MessageSquarePlus size={36} color={COLORS.blueIcon} />
+                <MessageSquarePlus size={28} color={COLORS.muted} />
               </View>
               <AppText type="bold" style={styles.emptyTitle}>
-                No conversations yet
+                {isFilterActive ? "No unread chats" : "No conversations yet"}
               </AppText>
               <AppText style={styles.emptyText}>
                 When you start a chat, it will appear here.
@@ -800,7 +1092,7 @@ const InboxScreen = () => {
           data={filteredCallLogs}
           keyExtractor={(item) => item.messageUuid}
           renderItem={renderCallItem}
-          contentContainerStyle={styles.scrollList}
+          contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -815,7 +1107,7 @@ const InboxScreen = () => {
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <View style={styles.emptyIconCircle}>
-                <PhoneMissed size={36} color={COLORS.danger} />
+                <PhoneMissed size={28} color={COLORS.danger} />
               </View>
               <AppText type="bold" style={styles.emptyTitle}>
                 {isFilterActive ? "No missed calls" : "No calls yet"}
@@ -833,7 +1125,7 @@ const InboxScreen = () => {
       {/* Beta Call Warning Bottom Modal */}
       <Modal
         visible={showBetaModal}
-        transparent={true}
+        transparent
         animationType="slide"
         onRequestClose={() => setShowBetaModal(false)}
       >
@@ -841,18 +1133,14 @@ const InboxScreen = () => {
           <View style={styles.bottomModalContainer}>
             <View style={styles.modalIndicator} />
             <View style={styles.warningIconCircle}>
-              <AlertTriangle size={48} color={tc.warning} />
+              <AlertTriangle size={34} color={tc.warning} />
             </View>
-            <View style={styles.modalHeaderRow}>
-              <AppText type="bold" style={styles.modalTitle}>
-                Calls are in Beta
-              </AppText>
-            </View>
-
+            <AppText type="bold" style={styles.modalTitle}>
+              Calls are in Beta
+            </AppText>
             <AppText style={styles.modalDescription}>
               Voice and video calling features are currently in beta testing.
-              You may experience connection drops or other occasional issues
-              while calling{" "}
+              You may experience occasional issues while calling{" "}
               <AppText type="bold" style={{ color: COLORS.black }}>
                 {pendingCallItem?.otherPersonName || "this user"}
               </AppText>
@@ -864,13 +1152,15 @@ const InboxScreen = () => {
               onPress={executeCall}
               activeOpacity={0.8}
             >
-              <Phone
-                size={18}
-                color={COLORS.black}
-                style={{ marginRight: 8 }}
-              />
+              {pendingCallType === "video" ? (
+                <Video size={18} color="#1A1A1A" style={{ marginRight: 8 }} />
+              ) : (
+                <Phone size={18} color="#1A1A1A" style={{ marginRight: 8 }} />
+              )}
               <AppText type="bold" style={styles.continueButtonText}>
-                Proceed to Call
+                {pendingCallType === "video"
+                  ? "Start Video Call"
+                  : "Proceed to Call"}
               </AppText>
             </TouchableOpacity>
 
@@ -889,6 +1179,53 @@ const InboxScreen = () => {
           </View>
         </View>
       </Modal>
+
+      {/* Chat Lock Modal */}
+      <Modal
+        visible={unlockModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setUnlockModalVisible(false)}
+      >
+        <View style={styles.lockModalOverlay}>
+          <View style={styles.lockModalSheet}>
+            <View style={styles.modalIndicator} />
+            <View style={styles.lockGateIconWrap}>
+              <Lock size={22} color={COLORS.black} />
+            </View>
+            <AppText type="bold" style={styles.lockGateTitle}>
+              Enter Passcode
+            </AppText>
+            <AppText style={styles.lockGateSubtitle}>
+              This chat is locked.
+            </AppText>
+            <ChatLockDots length={unlockPasscode.length} />
+            <ChatLockPad value={unlockPasscode} onChange={setUnlockPasscode} />
+            {unlockPasscode.length >= 4 && !unlockVerifying && (
+              <TouchableOpacity
+                style={styles.lockGateBtn}
+                onPress={submitUnlock}
+              >
+                <AppText type="bold" style={styles.lockGateBtnText}>
+                  Unlock
+                </AppText>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={() => {
+                setUnlockModalVisible(false);
+                setUnlockPasscode("");
+                pendingUnlockActionRef.current = null;
+              }}
+            >
+              <AppText type="bold" style={styles.cancelButtonText}>
+                Cancel
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -896,365 +1233,476 @@ const InboxScreen = () => {
 const useStyles = makeThemedStyles((c) => {
   const { COLORS } = buildPalette(c);
   return {
-  mainContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  topHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  pageTitle: {
-    fontSize: 24,
-    color: COLORS.black,
-  },
-  subTitle: {
-    fontSize: 13,
-    color: COLORS.textGrey,
-    marginTop: 2,
-  },
-  tabsWrapper: {
-    flexDirection: "row",
-    marginHorizontal: 16,
-    marginVertical: 14,
-    backgroundColor: COLORS.border,
-    borderRadius: 16,
-    padding: 4,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tabButtonActive: {
-    backgroundColor: COLORS.surface,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  tabText: {
-    fontSize: 14,
-    color: COLORS.textGrey,
-  },
-  tabTextActive: {
-    color: COLORS.black,
-  },
-  tabLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  betaBadge: {
-    marginLeft: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    backgroundColor: COLORS.primaryMuted,
-  },
-  betaBadgeText: {
-    fontSize: 9,
-    fontWeight: "800",
-    color: COLORS.black,
-    letterSpacing: 0.3,
-  },
-  betaBanner: {
-    marginHorizontal: 16,
-    marginBottom: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: COLORS.primaryMuted,
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-  },
-  betaBannerText: {
-    fontSize: 12,
-    color: COLORS.black,
-    lineHeight: 16,
-  },
-  searchWrapper: {
-    paddingHorizontal: 16,
-    marginBottom: 10,
-  },
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-    height: 48,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  searchField: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 14,
-    color: COLORS.black,
-  },
-  filterToggle: {
-    padding: 8,
-    borderRadius: 10,
-  },
-  filterToggleActive: {
-    backgroundColor: COLORS.primaryMuted,
-  },
-  scrollList: {
-    paddingHorizontal: 16,
-    paddingBottom: 120,
-  },
-  convCard: {
-    flexDirection: "row",
-    padding: 16,
-    backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    marginBottom: 12,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  unreadCard: {
-    backgroundColor: COLORS.primaryMuted,
-    borderColor: COLORS.primary,
-  },
-  avatarContainer: {
-    position: "relative",
-  },
-  avatarImg: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: COLORS.border,
-  },
-  avatarPlaceholder: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: COLORS.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  onlineDot: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    width: 14,
-    height: 14,
-    backgroundColor: COLORS.success,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: COLORS.surface,
-  },
-  activeDot: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    width: 14,
-    height: 14,
-    backgroundColor: COLORS.primary,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: COLORS.surface,
-  },
-  missedDot: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    width: 14,
-    height: 14,
-    backgroundColor: COLORS.danger,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: COLORS.surface,
-  },
-  convContent: {
-    flex: 1,
-    marginLeft: 14,
-  },
-  convHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  senderName: {
-    fontSize: 15,
-    color: COLORS.black,
-  },
-  timeText: {
-    fontSize: 12,
-    color: COLORS.muted,
-  },
-  unreadTime: {
-    color: COLORS.black,
-    fontWeight: "700",
-  },
-  msgPreviewRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  msgSnippet: {
-    flex: 1,
-    fontSize: 13,
-    color: COLORS.textGrey,
-    marginRight: 10,
-  },
-  msgSnippetUnread: {
-    color: COLORS.black,
-    fontWeight: "600",
-  },
-  unreadBadge: {
-    backgroundColor: COLORS.primary,
-    minWidth: 20,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  unreadBadgeText: {
-    color: COLORS.black,
-    fontSize: 11,
-    fontWeight: "800",
-  },
-  callStatusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 2,
-  },
-  callStatusText: {
-    marginLeft: 6,
-    fontSize: 13,
-  },
-  rowActions: {
-    flexDirection: "row",
-    marginLeft: 10,
-    alignItems: "center",
-  },
-  actionIconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: COLORS.background,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: "center",
-  },
-  emptyState: {
-    alignItems: "center",
-    paddingTop: 80,
-    paddingHorizontal: 40,
-  },
-  emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    color: COLORS.black,
-    marginBottom: 6,
-    textAlign: "center",
-  },
-  emptyText: {
-    fontSize: 13,
-    color: COLORS.textGrey,
-    textAlign: "center",
-    lineHeight: 18,
-  },
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.6)",
-    justifyContent: "flex-end",
-  },
-  bottomModalContainer: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 40,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 10,
-  },
-  modalIndicator: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.surfaceAlt,
-    marginBottom: 20,
-  },
-  modalHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  warningIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 12,
-    backgroundColor: c.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  modalTitle: {
-    fontSize: 20,
-    color: COLORS.black,
-  },
-  modalDescription: {
-    fontSize: 14,
-    color: COLORS.textGrey,
-    textAlign: "center",
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  continueButton: {
-    width: "100%",
-    backgroundColor: COLORS.primary,
-    paddingVertical: 16,
-    borderRadius: 12,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  continueButtonText: {
-    fontSize: 16,
-    color: COLORS.black,
-  },
-  cancelButton: {
-    width: "100%",
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  cancelButtonText: {
-    fontSize: 15,
-    color: COLORS.textGrey,
-    marginBottom: 36,
-  },
-};
+    mainContainer: {
+      flex: 1,
+      backgroundColor: COLORS.background,
+    },
+    topHeader: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 18,
+      paddingTop: 10,
+      paddingBottom: 10,
+    },
+    headerLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    pageTitle: {
+      fontSize: 24,
+      color: COLORS.black,
+      letterSpacing: -0.4,
+    },
+    countPill: {
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 10,
+    },
+    countPillText: {
+      fontSize: 12,
+      color: COLORS.textGrey,
+    },
+    headerActions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    iconBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    iconBtnActive: {
+      borderColor: COLORS.primary,
+      backgroundColor: COLORS.primaryMuted,
+    },
+    iconBtnPrimary: {
+      backgroundColor: COLORS.primary,
+      borderColor: COLORS.primary,
+    },
+
+    // Search
+    searchWrapper: {
+      paddingHorizontal: 16,
+      paddingBottom: 10,
+    },
+    searchBar: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: COLORS.surface,
+      paddingHorizontal: 14,
+      borderRadius: 12,
+      height: 42,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    searchField: {
+      flex: 1,
+      marginLeft: 8,
+      fontSize: 14,
+      color: COLORS.black,
+    },
+
+    // Controls Strip
+    controlsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 16,
+      paddingTop: 8,
+      paddingBottom: 12,
+    },
+    primaryPills: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    modePill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 20,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    modePillActive: {
+      backgroundColor: COLORS.primary,
+      borderColor: COLORS.primary,
+    },
+    modePillText: {
+      fontSize: 13,
+      color: COLORS.textGrey,
+    },
+    modePillTextActive: {
+      color: "#1A1A1A",
+    },
+    betaBadge: {
+      paddingHorizontal: 5,
+      paddingVertical: 1,
+      borderRadius: 5,
+      backgroundColor: "rgba(0,0,0,0.1)",
+    },
+    betaBadgeText: {
+      fontSize: 9,
+      color: COLORS.black,
+    },
+    scopeToggle: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: 20,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    scopeToggleActive: {
+      backgroundColor: COLORS.primaryMuted,
+      borderColor: COLORS.primary,
+    },
+    scopeToggleText: {
+      fontSize: 12,
+      color: COLORS.textGrey,
+    },
+    scopeToggleTextActive: {
+      color: "#1A1A1A",
+    },
+
+    betaBanner: {
+      marginHorizontal: 16,
+      marginBottom: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 10,
+      backgroundColor: COLORS.primaryMuted,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+    },
+    betaBannerText: {
+      fontSize: 12,
+      color: COLORS.black,
+    },
+
+    // Grouped Flat List
+    listContainer: {
+      paddingHorizontal: 16,
+      paddingBottom: 120,
+    },
+    row: {
+      position: "relative",
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 13,
+      paddingHorizontal: 14,
+      backgroundColor: COLORS.surface,
+      borderLeftWidth: 1,
+      borderRightWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: COLORS.border,
+    },
+    rowFirst: {
+      borderTopWidth: 1,
+      borderTopLeftRadius: 16,
+      borderTopRightRadius: 16,
+    },
+    rowLast: {
+      borderBottomLeftRadius: 16,
+      borderBottomRightRadius: 16,
+    },
+    rowUnread: {
+      backgroundColor: COLORS.primaryMuted,
+    },
+    unreadRail: {
+      position: "absolute",
+      left: 0,
+      top: 10,
+      bottom: 10,
+      width: 3,
+      borderTopRightRadius: 3,
+      borderBottomRightRadius: 3,
+      backgroundColor: COLORS.primary,
+    },
+    avatarContainer: {
+      position: "relative",
+    },
+    avatarImg: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: COLORS.surfaceAlt,
+    },
+    avatarPlaceholder: {
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: COLORS.surfaceAlt,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    onlineDot: {
+      position: "absolute",
+      bottom: 0,
+      right: 0,
+      width: 13,
+      height: 13,
+      backgroundColor: COLORS.success,
+      borderRadius: 6.5,
+      borderWidth: 2,
+      borderColor: COLORS.surface,
+    },
+    missedDot: {
+      position: "absolute",
+      bottom: 0,
+      right: 0,
+      width: 13,
+      height: 13,
+      backgroundColor: COLORS.danger,
+      borderRadius: 6.5,
+      borderWidth: 2,
+      borderColor: COLORS.surface,
+    },
+    rowBody: {
+      flex: 1,
+      marginLeft: 12,
+    },
+    rowTopLine: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: 3,
+      gap: 8,
+    },
+    senderName: {
+      flex: 1,
+      fontSize: 15,
+      color: COLORS.black,
+    },
+    timeText: {
+      fontSize: 11.5,
+      color: COLORS.muted,
+    },
+    unreadTime: {
+      color: COLORS.black,
+    },
+    msgPreviewRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    msgSnippet: {
+      flex: 1,
+      fontSize: 13,
+      color: COLORS.textGrey,
+      marginRight: 8,
+    },
+    msgSnippetUnread: {
+      color: COLORS.black,
+    },
+    unreadBadge: {
+      backgroundColor: COLORS.primary,
+      minWidth: 20,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      borderRadius: 10,
+      alignItems: "center",
+    },
+    unreadBadgeText: {
+      color: "#1A1A1A",
+      fontSize: 11,
+    },
+    callStatusRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 2,
+    },
+    callStatusText: {
+      marginLeft: 5,
+      fontSize: 12.5,
+    },
+    rowActions: {
+      flexDirection: "row",
+      marginLeft: 8,
+      alignItems: "center",
+      gap: 6,
+    },
+    actionIconBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 10,
+      backgroundColor: COLORS.background,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+
+    emptyState: {
+      alignItems: "center",
+      paddingTop: 72,
+      paddingHorizontal: 32,
+    },
+    emptyIconCircle: {
+      width: 58,
+      height: 58,
+      borderRadius: 29,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 14,
+    },
+    emptyTitle: {
+      fontSize: 16,
+      color: COLORS.black,
+      marginBottom: 5,
+      textAlign: "center",
+    },
+    emptyText: {
+      fontSize: 13,
+      color: COLORS.textGrey,
+      textAlign: "center",
+      lineHeight: 18,
+    },
+
+    // Modals (flat, zero shadow)
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0, 0, 0, 0.55)",
+      justifyContent: "flex-end",
+    },
+    bottomModalContainer: {
+      backgroundColor: c.modalBackground,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      paddingHorizontal: 24,
+      paddingTop: 12,
+      paddingBottom: 36,
+      alignItems: "center",
+      borderTopWidth: 1,
+      borderColor: COLORS.border,
+    },
+    modalIndicator: {
+      width: 36,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: c.surfaceAlt,
+      marginBottom: 20,
+    },
+    warningIconCircle: {
+      width: 56,
+      height: 56,
+      borderRadius: 16,
+      backgroundColor: c.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 14,
+    },
+    modalTitle: {
+      fontSize: 19,
+      color: COLORS.black,
+      marginBottom: 8,
+    },
+    modalDescription: {
+      fontSize: 14,
+      color: COLORS.textGrey,
+      textAlign: "center",
+      lineHeight: 20,
+      marginBottom: 22,
+    },
+    continueButton: {
+      width: "100%",
+      backgroundColor: COLORS.primary,
+      paddingVertical: 15,
+      borderRadius: 14,
+      flexDirection: "row",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 8,
+    },
+    continueButtonText: {
+      fontSize: 15,
+      color: "#1A1A1A",
+    },
+    cancelButton: {
+      width: "100%",
+      paddingVertical: 12,
+      alignItems: "center",
+    },
+    cancelButtonText: {
+      fontSize: 14.5,
+      color: COLORS.textGrey,
+      marginBottom: 24,
+    },
+    lockGateWrap: {
+      flex: 1,
+      alignItems: "center",
+      paddingTop: 32,
+      paddingHorizontal: 20,
+    },
+    lockGateIconWrap: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: COLORS.primaryMuted,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 12,
+    },
+    lockGateTitle: {
+      fontSize: 17,
+      color: COLORS.black,
+      marginBottom: 4,
+    },
+    lockGateSubtitle: {
+      fontSize: 13,
+      color: COLORS.textGrey,
+      textAlign: "center",
+      marginBottom: 6,
+    },
+    lockGateBtn: {
+      backgroundColor: COLORS.primary,
+      width: "100%",
+      maxWidth: 300,
+      height: 48,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 8,
+    },
+    lockGateBtnText: {
+      color: "#1A1A1A",
+      fontSize: 15,
+    },
+    lockModalOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      justifyContent: "flex-end",
+    },
+    lockModalSheet: {
+      backgroundColor: c.modalBackground,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      paddingHorizontal: 24,
+      paddingTop: 12,
+      alignItems: "center",
+      borderTopWidth: 1,
+      borderColor: COLORS.border,
+    },
+  };
 });
 
 export default InboxScreen;

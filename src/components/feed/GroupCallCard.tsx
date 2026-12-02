@@ -5,6 +5,7 @@ import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { makeThemedStyles, withAlpha } from "@/src/theme/themed";
 import { FeedContent, FeedAuthor } from "@/src/redux/slices/feedSlice";
+import { formatTimestamp } from "@/src/utils/timeFormat";
 
 export function formatCallDuration(totalSeconds?: number) {
   const s = Math.max(0, Math.floor(totalSeconds || 0));
@@ -57,10 +58,7 @@ export function GroupCallCard({ content, currentUserId, onCallBack }: GroupCallC
       : `Missed group ${kind} call`
     : `Group ${kind} call`;
 
-  const time = new Date(content.createdAt);
-  const timeText = isNaN(time.getTime())
-    ? ""
-    : time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeText = formatTimestamp(content.createdAt);
 
   const detail = isMissed
     ? `${isInitiator ? "You" : firstName(content.author)} called${timeText ? ` · ${timeText}` : ""}`

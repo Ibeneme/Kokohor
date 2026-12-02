@@ -5,9 +5,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   RefreshControl,
-  Modal,
   ScrollView,
 } from "react-native";
+import { Modal } from "@/src/ui/AppModal";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {

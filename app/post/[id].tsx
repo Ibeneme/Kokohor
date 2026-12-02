@@ -24,7 +24,7 @@ import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 
 /**
  * Post detail — opened from a Home card, or from a shared link
- * (https://kokokorcircle.com/post/<id> or kokohor://post/<id>; expo-router
+ * (https://kokohorcircle.com/post/<id> or kokohor://post/<id>; expo-router
  * maps both to this route). Family-only posts need membership.
  */
 export default function PostDetailScreen() {
@@ -119,13 +119,15 @@ export default function PostDetailScreen() {
         </View>
       ) : content ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 60 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 120 }}>
             <FeedCard
               content={content}
               currentUserId={userId}
               expanded
               onReact={handleReact}
-              onAddComment={(contentId, text) => dispatch(addFeedComment({ contentId, text }))}
+              onAddComment={(contentId, text, opts) =>
+                dispatch(addFeedComment({ contentId, text, parent: opts?.parent, mentions: opts?.mentions }))
+              }
               onRepost={setRepostTarget}
               onVotePoll={(contentId, optionIndex) => dispatch(votePoll({ id: contentId, optionIndex }))}
             />

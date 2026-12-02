@@ -337,15 +337,18 @@ export default function CallScreen() {
                 <AppText type="bold" style={styles.remoteNameText}>
                   {remoteName}
                 </AppText>
-                <AppText style={styles.topTimer}>
-                  {callStatus === "connected"
-                    ? formatDuration(callDuration)
-                    : callStatus === "ringing"
-                    ? "Ringing..."
-                    : callStatus === "ended"
-                    ? "Call Ended"
-                    : "Connecting..."}
-                </AppText>
+                <View style={styles.topTimerPill}>
+                  {callStatus === "connected" && <View style={styles.liveDot} />}
+                  <AppText type="medium" style={styles.topTimer}>
+                    {callStatus === "connected"
+                      ? formatDuration(callDuration)
+                      : callStatus === "ringing"
+                      ? "Ringing..."
+                      : callStatus === "ended"
+                      ? "Call Ended"
+                      : "Connecting..."}
+                  </AppText>
+                </View>
               </View>
               <View style={{ width: 36 }} />
             </View>
@@ -682,9 +685,27 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 4,
   },
+  topTimerPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 6,
+    marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: "#22C55E",
+  },
   topTimer: {
-    color: "rgba(255, 255, 255, 0.8)",
+    color: "#FFFFFF",
     fontSize: 13,
+    fontVariant: ["tabular-nums"],
   },
   statusSection: {
     alignItems: "center",
