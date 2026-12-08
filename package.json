@@ -101,5 +101,11 @@
     "eslint-config-expo": "~10.0.0",
     "typescript": "~5.9.2"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "lightningcss": "1.33.0"
+  },
+  "optionalDependencies": {
+    "lightningcss-linux-x64-gnu": "1.33.0"
+  }
 }

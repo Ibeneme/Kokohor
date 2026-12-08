@@ -3,7 +3,7 @@ import "../global.css";
 
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   StyleSheet,
   View,
@@ -20,7 +20,12 @@ import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
 import * as Updates from "expo-updates";
 import notifee, { EventType, Event } from "@notifee/react-native";
-import { registerVoIPPush } from "expo-callkit-telecom";
+import { resetVoipTokenCache, syncVoipToken } from "@/src/services/systemCall";
+import { consumePendingLink } from "@/src/services/deepLinks";
+import {
+  claimPendingReferral,
+  resolveDeferredReferral,
+} from "@/src/services/referral";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -40,12 +45,30 @@ import { store, RootState, AppDispatch } from "@/src/redux/store";
 
 import { SpinnerProvider } from "@/src/contexts/SpinnerProvider";
 import { SocketProvider } from "@/src/contexts/SocketProvider";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import {
+  SafeAreaProvider,
+  SafeAreaInsetsContext,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { CallProvider, useCall } from "@/src/contexts/CallProvider";
 import { GroupCallProvider } from "@/src/contexts/GroupCallProvider";
 import { ThemeProvider, useTheme } from "@/src/contexts/ThemeProvider";
 import CallBanner from "@/src/components/Callbanner";
 import IncomingCallScreen from "@/src/components/IncomingCallScreen";
+import AnnouncementBanner from "@/src/components/AnnouncementBanner";
+import ViewOnlyBanner from "@/src/components/ViewOnlyBanner";
+import {
+  TopBannerProvider,
+  useTopBanner,
+} from "@/src/contexts/TopBannerProvider";
+import { CallAvailabilityProvider } from "@/src/contexts/CallAvailabilityProvider";
+import { FeatureFlagsProvider } from "@/src/contexts/FeatureFlagsProvider";
+import { NetworkProvider } from "@/src/contexts/NetworkProvider";
+import { OutboxProvider } from "@/src/contexts/OutboxProvider";
+import { NotesSyncBridge } from "@/src/contexts/NotesSyncBridge";
+import OfflineBanner from "@/src/components/OfflineBanner";
+import { hydrateStore } from "@/src/redux/offlinePersist";
+import { purgeStaleVersions } from "@/src/services/offlineCache";
 import {
   IncomingCallPayload,
   isStaleCall,
@@ -108,6 +131,36 @@ export const unstable_settings = {
 function RootLayoutNav() {
   const styles = useStyles();
   const tc = useTheme().colors;
+  const realInsets = useSafeAreaInsets();
+  const { anyBannerVisible } = useTopBanner();
+
+  // A top banner sits above the navigator and has already consumed the
+  // status-bar area. Without this, every screen below adds that inset a
+  // second time (`<SafeAreaView edges={["top"]}>`, `useSafeAreaInsets()`),
+  // leaving a tall empty gap under the banner. Overriding the context here
+  // fixes all of them at once — the screens themselves are each correct.
+  const insetsBelowBanner = useMemo(
+    () => (anyBannerVisible ? { ...realInsets, top: 0 } : realInsets),
+    [anyBannerVisible, realInsets]
+  );
+
+  // Restore cached feed / families / chats / notifications / profile for the
+  // active account, so a cold start offline shows content instead of empty
+  // screens. Runs once; live fetches overwrite it as they arrive.
+  const hydratedRef = useRef(false);
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    hydratedRef.current = true;
+    (async () => {
+      try {
+        await hydrateStore(dispatch);
+        // Entries from an older cache version can never be read again.
+        await purgeStaleVersions();
+      } catch {
+        // A cold start must never fail because of the cache.
+      }
+    })();
+  }, [dispatch]);
 
   const { colors } = useTheme();
   const router = useRouter();
@@ -117,17 +170,19 @@ function RootLayoutNav() {
     (state: RootState) => state.user.user?._id,
   );
 
-  const { handleIncomingCall, handleRemoteEnded, acceptAndOpenCall, callInfo } =
+  const { handleIncomingCall, handleRemoteEnded, handleCancelPush, acceptAndOpenCall, callInfo } =
     useCall();
 
   const callApiRef = useRef({
     handleIncomingCall,
     handleRemoteEnded,
+    handleCancelPush,
     acceptAndOpenCall,
   });
   callApiRef.current = {
     handleIncomingCall,
     handleRemoteEnded,
+    handleCancelPush,
     acceptAndOpenCall,
   };
 
@@ -220,16 +275,32 @@ function RootLayoutNav() {
     }
   }, [appUpdateInfo]);
 
-  // VoIP push token (iOS only)
+  // Install attribution: once per install, ask the server whether this
+  // phone just came from a referral link on the website.
   useEffect(() => {
-    if (Platform.OS === "ios") {
-      try {
-        registerVoIPPush?.();
-      } catch (e) {
-        console.warn("VoIP registration error:", e);
-      }
-    }
+    resolveDeferredReferral();
   }, []);
+
+  // Once someone is signed in: apply a remembered referral code, then open
+  // the link they tapped before signing in (app/open.tsx saved it).
+  useEffect(() => {
+    if (!signedInUserId) return;
+    claimPendingReferral().catch(() => {});
+    consumePendingLink().then((to) => {
+      if (to) router.push({ pathname: "/open", params: { to } } as any);
+    });
+  }, [signedInUserId]);
+
+  // iOS VoIP push token: registered with PushKit AND sent to the server
+  // (it used to be registered and then never sent anywhere, so the server
+  // had nothing to ring a closed iPhone with). src/services/systemCall.ts
+  useEffect(() => {
+    if (!signedInUserId) {
+      resetVoipTokenCache();
+      return;
+    }
+    return syncVoipToken();
+  }, [signedInUserId]);
 
   // Android notification channels (every channel id the server sends on —
   // see src/services/pushSetup.ts).
@@ -320,7 +391,7 @@ function RootLayoutNav() {
           const data = notification.request.content.data as any;
 
           if (isCancelPush(data) && data?.roomId) {
-            callApiRef.current.handleRemoteEnded(String(data.roomId));
+            callApiRef.current.handleCancelPush(String(data.roomId));
             return;
           }
 
@@ -408,7 +479,18 @@ function RootLayoutNav() {
     <View
       style={[styles.rootContainer, { backgroundColor: colors.background }]}
     >
+      {/* App-wide announcement banner. Sits above the navigator (rather than
+          overlaying it) so it pushes screens down instead of covering their
+          headers; it renders nothing when there's no active announcement. */}
+      <AnnouncementBanner />
+      {/* Shown only while a parent is inspecting a child's account. */}
+      <ViewOnlyBanner />
+      {/* Offline / catching-up bar. Also reports into TopBannerProvider, so
+          the inset override below accounts for it like the other two. */}
+      <OfflineBanner />
+
       {/* Android: keep every screen above the navigation bar. */}
+      <SafeAreaInsetsContext.Provider value={insetsBelowBanner}>
       <NavBarSafeArea backgroundColor={colors.background}>
       <Stack
         screenOptions={{
@@ -444,6 +526,7 @@ function RootLayoutNav() {
         />
       </Stack>
       </NavBarSafeArea>
+      </SafeAreaInsetsContext.Provider>
       <StatusBar
         style={colors.statusBarStyle}
         backgroundColor={colors.background}
@@ -545,21 +628,32 @@ export default function RootLayout() {
     <Provider store={store}>
       <ThemeProvider>
         <SafeAreaProvider>
+          <NetworkProvider>
           <SocketProvider>
+            <OutboxProvider>
+            <NotesSyncBridge />
+            <FeatureFlagsProvider>
+            <CallAvailabilityProvider>
             <CallProvider>
               <GroupCallProvider>
                 <SpinnerProvider>
                   <InAppBannerProvider>
                     <VoicePlayerProvider>
                       <DialogProvider>
-                        <RootLayoutNav />
+                        <TopBannerProvider>
+                          <RootLayoutNav />
+                        </TopBannerProvider>
                       </DialogProvider>
                     </VoicePlayerProvider>
                   </InAppBannerProvider>
                 </SpinnerProvider>
               </GroupCallProvider>
             </CallProvider>
+            </CallAvailabilityProvider>
+            </FeatureFlagsProvider>
+            </OutboxProvider>
           </SocketProvider>
+        </NetworkProvider>
         </SafeAreaProvider>
       </ThemeProvider>
     </Provider>
@@ -583,11 +677,6 @@ const useStyles = makeThemedStyles((c) => {
       paddingTop: 12,
       paddingBottom: 40,
       alignItems: "center",
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: -4 },
-      shadowOpacity: 0.1,
-      shadowRadius: 12,
-      elevation: 10,
     },
     modalIndicator: {
       width: 40,

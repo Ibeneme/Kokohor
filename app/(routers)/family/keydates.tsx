@@ -1,3 +1,4 @@
+import { fullName } from "@/src/utils/personName";
 import React, { useCallback, useMemo, useState } from "react";
 import {
   View,
@@ -26,7 +27,7 @@ import {
   Clock,
   Lock,
 } from "lucide-react-native";
-import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
+import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
@@ -63,7 +64,7 @@ const defaultEventDate = () => {
 const KeyDatesPage = () => {
   const sheetInset = useModalBottomInset();
   const styles = useStyles();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { familyId, isOwner } = useLocalSearchParams<{ familyId: string; isOwner: string }>();
   const isFamilyOwner = isOwner === "true";
   const router = useRouter();
@@ -255,7 +256,7 @@ const KeyDatesPage = () => {
     const isPrivate = normalizeVisibility(item.metadata?.visibility) === "personal";
     const canEditItem = !!item.isOwner;
     const canDeleteItem = !!item.isOwner || isFamilyOwner;
-    const author = item.creator?.firstName;
+    const author = item.creator ? fullName(item.creator, "") : "";
 
     return (
       <View style={[styles.eventCard, isPast && styles.eventCardPast]}>
@@ -446,12 +447,10 @@ const KeyDatesPage = () => {
 
                 {Platform.OS === "ios" && showIOSPicker && (
                   <View style={styles.iosPickerBox}>
-                    <DateTimePicker
+                    <ThemedDateTimePicker
                       value={eventDate}
                       mode="datetime"
                       display="inline"
-                      themeVariant={isDark ? "dark" : "light"}
-                      accentColor={colors.primary}
                       onChange={(_, d) => d && setEventDate(d)}
                     />
                     <TouchableOpacity style={styles.iosDoneBtn} onPress={() => setShowIOSPicker(false)}>
@@ -559,11 +558,6 @@ const useStyles = makeThemedStyles((c) => ({
   filterTab: { flex: 1, paddingVertical: 11, alignItems: "center", borderRadius: 9 },
   filterTabActive: {
     backgroundColor: c.card,
-    shadowColor: c.shadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-    elevation: 1,
   },
   filterTabText: { fontSize: 15, color: c.textMuted },
   filterTabTextActive: { color: c.text },
@@ -607,11 +601,6 @@ const useStyles = makeThemedStyles((c) => ({
     backgroundColor: c.primary,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: c.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 6,
   },
   modalOverlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
   modalContent: {

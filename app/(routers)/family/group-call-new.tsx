@@ -24,14 +24,15 @@ export default function NewGroupCallScreen() {
   const families = useSelector((state: RootState) => state.family.families);
 
   const [familyId, setFamilyId] = useState<string | null>(
-    families.length === 1 ? families[0]._id : null
+    families.length === 1 ? families[0]._id : null,
   );
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const family = families.find((f) => f._id === familyId);
   const members = useMemo(
-    () => (family?.members || []).filter((m: any) => m._id !== currentUser?._id),
-    [family, currentUser?._id]
+    () =>
+      (family?.members || []).filter((m: any) => m._id !== currentUser?._id),
+    [family, currentUser?._id],
   );
 
   const toggle = (id: string) => {
@@ -51,28 +52,94 @@ export default function NewGroupCallScreen() {
     router.replace("/(routers)/family/group-call" as any);
   };
 
+  const renderBetaBanner = () => (
+    <View
+      style={{
+        marginHorizontal: 16,
+        marginBottom: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 14,
+        backgroundColor: colors.primarySoft,
+        borderWidth: 1,
+        borderColor: colors.primary,
+        gap: 2,
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <AppText type="bold" style={{ fontSize: 12.5, color: colors.text }}>
+          Group Calls in Beta
+        </AppText>
+        <View
+          style={{
+            backgroundColor: colors.primary,
+            paddingHorizontal: 6,
+            paddingVertical: 1,
+            borderRadius: 6,
+          }}
+        >
+          <AppText
+            type="bold"
+            style={{ fontSize: 9.5, color: colors.primaryText }}
+          >
+            BETA
+          </AppText>
+        </View>
+      </View>
+      <AppText
+        style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}
+      >
+        Calls are in beta — you may experience occasional call bugs or
+        connection issues.
+      </AppText>
+    </View>
+  );
+
   if (!familyId) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-        <View style={{ flexDirection: "row", alignItems: "center", padding: 16, gap: 12 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            padding: 16,
+            gap: 12,
+          }}
+        >
           <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
             <ChevronLeft size={24} color={colors.text} />
           </TouchableOpacity>
-          <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
+          <AppText
+            type="bold"
+            style={[typeStyle.h2, { color: colors.text, flex: 1 }]}
+          >
             Group Call — Choose Family
           </AppText>
         </View>
+        {renderBetaBanner()}
         <FlatList
           data={families}
           keyExtractor={(f) => f._id}
           renderItem={({ item }) => (
             <TouchableOpacity
               onPress={() => setFamilyId(item._id)}
-              style={{ flexDirection: "row", alignItems: "center", padding: 16, gap: 12 }}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                padding: 16,
+                gap: 12,
+              }}
               activeOpacity={0.7}
             >
-              <FamilyAvatar name={item.familyName} photo={(item as any).familyPhoto} seed={item._id} size={44} />
-              <AppText style={[typeStyle.body, { color: colors.text }]}>{item.familyName}</AppText>
+              <FamilyAvatar
+                name={item.familyName}
+                photo={(item as any).familyPhoto}
+                seed={item._id}
+                size={44}
+              />
+              <AppText style={[typeStyle.body, { color: colors.text }]}>
+                {item.familyName}
+              </AppText>
             </TouchableOpacity>
           )}
         />
@@ -82,19 +149,49 @@ export default function NewGroupCallScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={{ flexDirection: "row", alignItems: "center", padding: 16, gap: 12 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          padding: 16,
+          gap: 12,
+        }}
+      >
         <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
           <ChevronLeft size={24} color={colors.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
-            {family?.familyName}
-          </AppText>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
+              {family?.familyName}
+            </AppText>
+            <View
+              style={{
+                backgroundColor: colors.primarySoft,
+                borderWidth: 1,
+                borderColor: colors.primary,
+                paddingHorizontal: 6,
+                paddingVertical: 1,
+                borderRadius: 6,
+              }}
+            >
+              <AppText
+                type="bold"
+                style={{ fontSize: 9.5, color: colors.text }}
+              >
+                BETA
+              </AppText>
+            </View>
+          </View>
           <AppText style={[typeStyle.caption, { color: colors.textMuted }]}>
-            {selected.size === 0 ? "Everyone will be rung" : `${selected.size} selected`}
+            {selected.size === 0
+              ? "Everyone will be rung"
+              : `${selected.size} selected`}
           </AppText>
         </View>
       </View>
+
+      {renderBetaBanner()}
 
       <FlatList
         data={members}
@@ -102,15 +199,30 @@ export default function NewGroupCallScreen() {
         contentContainerStyle={{ paddingBottom: 140 }}
         renderItem={({ item }: { item: any }) => {
           const isSelected = selected.has(item._id);
-          const name = `${item.firstName || ""} ${item.lastName || ""}`.trim() || "Member";
+          const name =
+            `${item.firstName || ""} ${item.lastName || ""}`.trim() || "Member";
           return (
             <TouchableOpacity
               onPress={() => toggle(item._id)}
-              style={{ flexDirection: "row", alignItems: "center", padding: 16, gap: 12 }}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                padding: 16,
+                gap: 12,
+              }}
               activeOpacity={0.7}
             >
-              <FamilyAvatar name={name} photo={item.profilePicture} seed={item._id} size={44} />
-              <AppText style={[typeStyle.body, { color: colors.text, flex: 1 }]}>{name}</AppText>
+              <FamilyAvatar
+                name={name}
+                photo={item.profilePicture}
+                seed={item._id}
+                size={44}
+              />
+              <AppText
+                style={[typeStyle.body, { color: colors.text, flex: 1 }]}
+              >
+                {name}
+              </AppText>
               <View
                 style={{
                   width: 24,
@@ -123,7 +235,7 @@ export default function NewGroupCallScreen() {
                   justifyContent: "center",
                 }}
               >
-                {isSelected && <Check size={14} color="#FFF" />}
+                {isSelected && <Check size={14} color={colors.primaryText} />}
               </View>
             </TouchableOpacity>
           );
@@ -138,7 +250,7 @@ export default function NewGroupCallScreen() {
           left: 20,
           right: 20,
           height: 54,
-          borderRadius: 18,
+          borderRadius: 16,
           backgroundColor: colors.primary,
           flexDirection: "row",
           alignItems: "center",
@@ -147,9 +259,14 @@ export default function NewGroupCallScreen() {
         }}
         activeOpacity={0.85}
       >
-        <Phone size={18} color="#FFF" />
-        <AppText type="bold" style={{ color: "#FFF", fontSize: 16 }}>
-          {selected.size === 0 ? "Call Whole Family" : `Call ${selected.size} Selected`}
+        <Phone size={18} color={colors.primaryText} />
+        <AppText
+          type="bold"
+          style={{ color: colors.primaryText, fontSize: 16 }}
+        >
+          {selected.size === 0
+            ? "Call Whole Family"
+            : `Call ${selected.size} Selected`}
         </AppText>
       </TouchableOpacity>
     </SafeAreaView>

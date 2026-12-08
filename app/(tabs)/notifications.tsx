@@ -5,6 +5,7 @@ import React, {
   useMemo,
   useRef,
 } from "react";
+import { useReconnectSync } from "@/src/contexts/NetworkProvider";
 import {
   View,
   SectionList,
@@ -12,6 +13,7 @@ import {
   RefreshControl,
   Animated,
   ScrollView,
+  StyleSheet,
 } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -50,6 +52,7 @@ const buildPalette = (c: ThemeColors) => ({
     primary: c.primary,
     primaryMuted: c.primarySoft,
     black: c.text,
+    inverse: c.textInverse,
     background: c.background,
     surface: c.card,
     surfaceAlt: c.surfaceAlt,
@@ -202,8 +205,8 @@ const ShimmerBlock = ({
 const ShimmerList = () => {
   const styles = useStyles();
   return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-      <ShimmerBlock width={64} height={11} style={{ marginBottom: 10 }} />
+    <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
+      <ShimmerBlock width={58} height={11} style={{ marginBottom: 10 }} />
       <View style={styles.sectionGroup}>
         {[1, 2, 3, 4, 5].map((i, idx, arr) => (
           <View
@@ -226,18 +229,18 @@ const ShimmerList = () => {
                   marginBottom: 8,
                 }}
               >
-                <ShimmerBlock width="62%" height={14} />
-                <ShimmerBlock width={44} height={11} />
+                <ShimmerBlock width="60%" height={14} />
+                <ShimmerBlock width={40} height={11} />
               </View>
               <ShimmerBlock
-                width="90%"
+                width="88%"
                 height={12}
-                style={{ marginBottom: 6 }}
+                style={{ marginBottom: 7 }}
               />
               <ShimmerBlock
-                width={58}
-                height={16}
-                style={{ borderRadius: 8 }}
+                width={64}
+                height={18}
+                style={{ borderRadius: 6 }}
               />
             </View>
           </View>
@@ -268,6 +271,10 @@ const NotificationsPage = () => {
   useEffect(() => {
     dispatch(fetchNotifications());
   }, [dispatch]);
+
+  useReconnectSync("notifications", () => {
+    dispatch(fetchNotifications());
+  });
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -315,7 +322,6 @@ const NotificationsPage = () => {
     return list;
   }, [notifications, searchQuery, activeTab]);
 
-  // Group into Today / Yesterday / Earlier
   const sections = useMemo(() => {
     const today: any[] = [];
     const yesterday: any[] = [];
@@ -339,6 +345,12 @@ const NotificationsPage = () => {
     if (!notification.isRead) dispatch(markAsRead(notification._id));
     const href = hrefForNotification(notification);
     if (href) router.push(href as any);
+  };
+
+  const resetFilters = () => {
+    setActiveTab("all");
+    setSearchQuery("");
+    setSearchOpen(false);
   };
 
   const tabs: { key: FilterTab; label: string; count?: number }[] = [
@@ -373,15 +385,12 @@ const NotificationsPage = () => {
           isLast && styles.rowLast,
         ]}
       >
-        {/* Left unread indicator bar */}
         {unread && <View style={styles.unreadBar} />}
 
-        {/* Circular icon badge */}
         <View style={[styles.iconCircle, { backgroundColor: config.bg }]}>
           {config.icon}
         </View>
 
-        {/* Body */}
         <View style={styles.rowBody}>
           <View style={styles.rowTopLine}>
             <AppText
@@ -420,29 +429,28 @@ const NotificationsPage = () => {
         <ChevronRight
           size={16}
           color={COLORS.muted}
-          style={{ marginLeft: 6 }}
+          style={{ marginLeft: 4 }}
         />
       </TouchableOpacity>
     );
   };
 
   const showShimmer = loading && !refreshing && notifications.length === 0;
+  const hasActiveFilter = activeTab !== "all" || searchQuery.trim().length > 0;
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Minimal Header */}
+      {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
+        <View>
           <AppText type="bold" style={styles.headerTitle}>
-            Inbox
+            Notifications
           </AppText>
-          {unreadCount > 0 && (
-            <View style={styles.headerBadge}>
-              <AppText type="bold" style={styles.headerBadgeText}>
-                {unreadCount}
-              </AppText>
-            </View>
-          )}
+          <AppText style={styles.headerSub}>
+            {unreadCount > 0
+              ? `${unreadCount} unread update${unreadCount === 1 ? "" : "s"}`
+              : "All caught up"}
+          </AppText>
         </View>
 
         <View style={styles.headerActions}>
@@ -453,11 +461,12 @@ const NotificationsPage = () => {
               setSearchOpen((v) => !v);
             }}
             activeOpacity={0.75}
+            accessibilityLabel="Search notifications"
           >
             {searchOpen ? (
-              <X size={18} color={COLORS.black} />
+              <X size={17} color={COLORS.black} />
             ) : (
-              <Search size={18} color={COLORS.black} />
+              <Search size={17} color={COLORS.black} />
             )}
           </TouchableOpacity>
 
@@ -467,7 +476,7 @@ const NotificationsPage = () => {
             disabled={unreadCount === 0}
             activeOpacity={0.75}
           >
-            <CheckCheck size={16} color={COLORS.black} />
+            <CheckCheck size={15} color={COLORS.black} />
             <AppText type="bold" style={styles.markAllText}>
               Read all
             </AppText>
@@ -481,7 +490,7 @@ const NotificationsPage = () => {
           <View style={styles.searchBar}>
             <Search size={16} color={COLORS.muted} />
             <TextInput
-              placeholder="Filter by title, message, or type..."
+              placeholder="Search title, message, or type..."
               style={styles.input}
               value={searchQuery}
               onChangeText={setSearchQuery}
@@ -497,7 +506,7 @@ const NotificationsPage = () => {
         </View>
       )}
 
-      {/* Segmented Filter Pills */}
+      {/* Filter Pills */}
       <View style={styles.tabsWrap}>
         <ScrollView
           horizontal
@@ -514,7 +523,7 @@ const NotificationsPage = () => {
                 style={[styles.tabPill, active && styles.tabPillActive]}
               >
                 <AppText
-                  type={active ? "bold" : "regular"}
+                  type="bold"
                   style={[styles.tabText, active && styles.tabTextActive]}
                 >
                   {t.label}
@@ -530,7 +539,7 @@ const NotificationsPage = () => {
                         active && styles.tabCountTextActive,
                       ]}
                     >
-                      {t.count}
+                      {t.count > 99 ? "99+" : t.count}
                     </AppText>
                   </View>
                 )}
@@ -540,7 +549,7 @@ const NotificationsPage = () => {
         </ScrollView>
       </View>
 
-      {/* Feed */}
+      {/* Grouped Feed */}
       {showShimmer ? (
         <ShimmerList />
       ) : (
@@ -571,20 +580,33 @@ const NotificationsPage = () => {
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Bell size={28} color={COLORS.muted} />
+                <Bell size={26} color={COLORS.muted} />
               </View>
               <AppText type="bold" style={styles.emptyTitle}>
                 {activeTab === "unread"
                   ? "All caught up"
-                  : searchQuery
+                  : searchQuery.trim()
                     ? "No matching notifications"
                     : "Nothing here yet"}
               </AppText>
               <AppText style={styles.emptySubtitle}>
                 {activeTab === "unread"
                   ? "You have no unread notifications right now."
-                  : "Activity from your family and chats will appear here."}
+                  : searchQuery.trim()
+                    ? `No updates match "${searchQuery.trim()}".`
+                    : "Activity from your family and circles will appear here."}
               </AppText>
+              {hasActiveFilter && (
+                <TouchableOpacity
+                  style={styles.resetBtn}
+                  onPress={resetFilters}
+                  activeOpacity={0.8}
+                >
+                  <AppText type="bold" style={styles.resetBtnText}>
+                    Reset filters
+                  </AppText>
+                </TouchableOpacity>
+              )}
             </View>
           }
         />
@@ -610,25 +632,15 @@ const useStyles = makeThemedStyles((c) => {
       paddingTop: 10,
       paddingBottom: 12,
     },
-    headerLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
     headerTitle: {
       fontSize: 24,
       color: COLORS.black,
       letterSpacing: -0.4,
     },
-    headerBadge: {
-      backgroundColor: COLORS.primary,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 10,
-    },
-    headerBadgeText: {
-      fontSize: 12,
-      color: "#1A1A1A",
+    headerSub: {
+      fontSize: 12.5,
+      color: COLORS.textGrey,
+      marginTop: 1,
     },
     headerActions: {
       flexDirection: "row",
@@ -687,10 +699,10 @@ const useStyles = makeThemedStyles((c) => {
       fontSize: 14,
     },
 
-    // Filter Tabs
+    // Filter Pills
     tabsWrap: {
-      paddingBottom: 10,
-      borderBottomWidth: 1,
+      paddingBottom: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: COLORS.border,
     },
     tabsScroll: {
@@ -709,28 +721,28 @@ const useStyles = makeThemedStyles((c) => {
       borderColor: COLORS.border,
     },
     tabPillActive: {
-      backgroundColor: COLORS.primary,
-      borderColor: COLORS.primary,
+      backgroundColor: COLORS.black,
+      borderColor: COLORS.black,
     },
     tabText: {
       fontSize: 13,
       color: COLORS.textGrey,
     },
     tabTextActive: {
-      color: "#1A1A1A",
+      color: COLORS.inverse,
     },
     tabCount: {
-      backgroundColor: COLORS.background,
+      backgroundColor: COLORS.primary,
       paddingHorizontal: 6,
       paddingVertical: 1,
       borderRadius: 8,
     },
     tabCountActive: {
-      backgroundColor: "rgba(0,0,0,0.14)",
+      backgroundColor: COLORS.primary,
     },
     tabCountText: {
-      fontSize: 11,
-      color: COLORS.black,
+      fontSize: 10.5,
+      color: "#1A1A1A",
     },
     tabCountTextActive: {
       color: "#1A1A1A",
@@ -739,25 +751,25 @@ const useStyles = makeThemedStyles((c) => {
     // Section List
     listContent: {
       paddingHorizontal: 16,
-      paddingTop: 6,
-      paddingBottom: 90,
+      paddingTop: 4,
+      paddingBottom: 96,
     },
     sectionHeader: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingTop: 18,
+      paddingTop: 16,
       paddingBottom: 8,
       paddingHorizontal: 4,
     },
     sectionHeaderText: {
-      fontSize: 11.5,
+      fontSize: 11,
       color: COLORS.muted,
       textTransform: "uppercase",
       letterSpacing: 0.8,
     },
     sectionCount: {
-      fontSize: 11.5,
+      fontSize: 11,
       color: COLORS.muted,
     },
     sectionGroup: {
@@ -773,12 +785,12 @@ const useStyles = makeThemedStyles((c) => {
       position: "relative",
       flexDirection: "row",
       alignItems: "center",
-      paddingVertical: 14,
+      paddingVertical: 12,
       paddingHorizontal: 14,
       backgroundColor: COLORS.surface,
       borderLeftWidth: 1,
       borderRightWidth: 1,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: COLORS.border,
     },
     rowFirst: {
@@ -787,11 +799,12 @@ const useStyles = makeThemedStyles((c) => {
       borderTopRightRadius: 16,
     },
     rowLast: {
+      borderBottomWidth: 1,
       borderBottomLeftRadius: 16,
       borderBottomRightRadius: 16,
     },
     rowUnread: {
-      backgroundColor: COLORS.unreadBg,
+      backgroundColor: COLORS.surfaceAlt,
     },
     unreadBar: {
       position: "absolute",
@@ -819,7 +832,7 @@ const useStyles = makeThemedStyles((c) => {
       alignItems: "center",
       justifyContent: "space-between",
       gap: 8,
-      marginBottom: 3,
+      marginBottom: 2,
     },
     notifTitle: {
       flex: 1,
@@ -827,26 +840,26 @@ const useStyles = makeThemedStyles((c) => {
       color: COLORS.black,
     },
     notifTitleRead: {
-      opacity: 0.85,
+      opacity: 0.82,
     },
     timeLabel: {
       fontSize: 11,
       color: COLORS.muted,
     },
     notifMessage: {
-      fontSize: 13,
+      fontSize: 12.5,
       color: COLORS.textGrey,
-      lineHeight: 18,
-      marginBottom: 7,
+      lineHeight: 17.5,
+      marginBottom: 6,
     },
     metaRow: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      gap: 7,
     },
     typePill: {
       paddingHorizontal: 8,
-      paddingVertical: 2.5,
+      paddingVertical: 2,
       borderRadius: 6,
     },
     typePillText: {
@@ -864,22 +877,26 @@ const useStyles = makeThemedStyles((c) => {
     emptyContainer: {
       alignItems: "center",
       justifyContent: "center",
-      marginTop: 72,
-      paddingHorizontal: 32,
+      marginTop: 56,
+      padding: 28,
+      borderRadius: 18,
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.border,
     },
     emptyIconCircle: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
-      backgroundColor: COLORS.surface,
+      width: 54,
+      height: 54,
+      borderRadius: 27,
+      backgroundColor: COLORS.background,
       borderWidth: 1,
       borderColor: COLORS.border,
       alignItems: "center",
       justifyContent: "center",
-      marginBottom: 14,
+      marginBottom: 12,
     },
     emptyTitle: {
-      fontSize: 16,
+      fontSize: 15.5,
       color: COLORS.black,
     },
     emptySubtitle: {
@@ -888,6 +905,17 @@ const useStyles = makeThemedStyles((c) => {
       marginTop: 5,
       textAlign: "center",
       lineHeight: 18,
+    },
+    resetBtn: {
+      marginTop: 14,
+      backgroundColor: COLORS.black,
+      paddingHorizontal: 16,
+      paddingVertical: 9,
+      borderRadius: 14,
+    },
+    resetBtnText: {
+      fontSize: 12.5,
+      color: COLORS.inverse,
     },
   };
 });

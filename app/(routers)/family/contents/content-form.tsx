@@ -35,6 +35,7 @@ import {
   updateFamilyContent,
 } from "@/src/redux/slices/familyContentSlice";
 import { appAlert } from "@/src/ui/Dialog";
+import { contentTypeNoun } from "@/src/utils/familyModules";
 
 const createStyles = (c: ThemeColors) =>
   StyleSheet.create({
@@ -191,6 +192,13 @@ const GENDER_OPTIONS = ["Male", "Female", "Other"].map((v) => ({ label: v, value
 // FamilyContent.metadata schema (models/kokohor/FamilyContent.js), so
 // nothing typed here is silently dropped on save.
 const EXTRA_FIELDS: Record<string, FormField[]> = {
+  Hero: [
+    { key: "role", label: "Known for / Role", type: "text", placeholder: "e.g. Founder, Teacher, Warrior" },
+    { key: "yearOfBirth", label: "Year of Birth (optional)", type: "number", placeholder: "e.g. 1935" },
+    { key: "yearOfDeath", label: "Year of Passing (optional)", type: "number", placeholder: "e.g. 2010" },
+    { key: "placeOfBirth", label: "Place of Birth", type: "text" },
+    { key: "significance", label: "Why they are a hero", type: "textarea" },
+  ],
   Patriarch: [
     { key: "yearOfBirth", label: "Year of Birth", type: "number", placeholder: "e.g. 1935" },
     { key: "yearOfDeath", label: "Year of Passing (optional)", type: "number", placeholder: "e.g. 2010" },
@@ -236,11 +244,17 @@ const EXTRA_FIELDS: Record<string, FormField[]> = {
 
 const getFormFieldsForType = (contentType: string): FormField[] => {
   const isPatriarch = contentType === "Patriarch";
+  const isPerson = ["Hero", "King", "Family Tree"].includes(contentType);
   return [
-    { key: "title", label: isPatriarch ? "Patriarch Name *" : "Title *", type: "text", required: true },
+    {
+      key: "title",
+      label: isPatriarch ? "Patriarch Name *" : isPerson ? "Full Name *" : "Title *",
+      type: "text",
+      required: true,
+    },
     {
       key: "description",
-      label: isPatriarch ? "Biography *" : "Description *",
+      label: isPatriarch || isPerson ? "Biography *" : "Description *",
       type: "textarea",
       required: true,
     },
@@ -474,7 +488,8 @@ const ContentFormPage = () => {
     );
   };
 
-  const headerTitle = isView ? contentType : `${isEdit ? "Edit" : "New"} ${contentType}`;
+  const noun = contentTypeNoun(contentType);
+  const headerTitle = isView ? noun : `${isEdit ? "Edit" : "New"} ${noun}`;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -509,7 +524,7 @@ const ContentFormPage = () => {
           {isView ? (
             <View>
               <View style={styles.typeHeader}>
-                {contentType === "Patriarch" ? (
+                {["Patriarch", "Hero", "King", "Family Tree"].includes(contentType) ? (
                   <User color={colors.primary} size={24} />
                 ) : (
                   <BookOpen color={colors.primary} size={24} />

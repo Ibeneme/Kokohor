@@ -2,7 +2,7 @@
   "expo": {
     "name": "kokohor",
     "slug": "kindred",
-    "version": "35.0.0",
+    "version": "44.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kokohor",
@@ -29,7 +29,8 @@
       },
       "bitcode": false,
       "associatedDomains": [
-        "applinks:www.kokohorcircle.com"
+        "applinks:www.kokohorcircle.com",
+        "applinks:kokohorcircle.com"
       ]
     },
     "android": {
@@ -39,7 +40,7 @@
         "backgroundImage": "./assets/images/icon.png",
         "monochromeImage": "./assets/images/icon.png"
       },
-      "versionCode": 35,
+      "versionCode": 44,
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.kokohor.app",
@@ -74,13 +75,103 @@
           "data": [
             {
               "scheme": "https",
-              "host": "kokohorcircle.com",
+              "host": "www.kokohorcircle.com",
               "pathPrefix": "/post"
             },
             {
               "scheme": "https",
               "host": "www.kokohorcircle.com",
+              "pathPrefix": "/p"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/r"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/invite"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/referrals"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/family"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/notes"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/safety-net"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/calls"
+            },
+            {
+              "scheme": "https",
+              "host": "www.kokohorcircle.com",
+              "pathPrefix": "/open"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
               "pathPrefix": "/post"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/p"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/r"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/invite"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/referrals"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/family"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/notes"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/safety-net"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/calls"
+            },
+            {
+              "scheme": "https",
+              "host": "kokohorcircle.com",
+              "pathPrefix": "/open"
             }
           ],
           "category": [
@@ -93,6 +184,8 @@
     "plugins": [
       "./plugins/withManifestFix",
       "./plugins/withCallForegroundService",
+      "./plugins/withCallLockScreen",
+      "./plugins/withWebrtcAutoAudio",
       "./plugins/withFirebaseNoSpm",
       [
         "expo-build-properties",
@@ -164,7 +257,7 @@
       "eas": {
         "projectId": "2fd816d8-3a52-468a-8214-feaafe2ed91c"
       },
-      "shareBaseUrl": "https://kokohorcircle.com"
+      "shareBaseUrl": "https://www.kokohorcircle.com"
     },
     "owner": "benson-eas-team",
     "runtimeVersion": {

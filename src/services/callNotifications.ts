@@ -100,7 +100,8 @@ export async function showIncomingCallNotification(p: IncomingCallPayload) {
                 largeIcon: p.callerProfilePicture || undefined,
                 circularLargeIcon: true,
                 timeoutAfter: RING_NOTIFICATION_TIMEOUT_MS, // <- fixes "stuck ringing"
-                // Lock screen / screen off: open the call screen full-screen.
+                // Lock screen / screen off: wake screen and open full-screen call UI.
+                lightUpScreen: true,
                 fullScreenAction: { id: "default", launchActivity: "default" },
                 pressAction: { id: "default", launchActivity: "default" },
                 actions: [

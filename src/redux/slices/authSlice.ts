@@ -1,5 +1,13 @@
+import { Platform } from "react-native";
+import {
+    clearPendingReferral,
+    getDeviceId,
+    getPendingReferral,
+} from "@/src/services/referral";
 // src/store/slices/authSlice.ts
 import { createSlice, createAsyncThunk, PayloadAction } from "@reduxjs/toolkit";
+import { forgetAccountCache } from "@/src/redux/offlinePersist";
+import { clearOutbox } from "@/src/services/outbox";
 import axiosInstance from "../services/axiosInstance";
 import { getAuthToken, removeAuthToken, saveAuthToken } from "../services/secureStore";
 
@@ -110,14 +118,30 @@ export const register = createAsyncThunk(
         { rejectWithValue }
     ) => {
         try {
-            await axiosInstance.post("/auth/register", {
-                firstName,
-                lastName,
-                email,
-                phone,
-                dateOfBirth,
-                password,
-            });
+            // An invite link opened before signing up (or matched on first
+            // launch) rides along, so the referral is attributed at signup.
+            const pendingReferral = await getPendingReferral();
+            const res = await axiosInstance.post(
+                "/auth/register",
+                {
+                    firstName,
+                    lastName,
+                    email,
+                    phone,
+                    dateOfBirth,
+                    password,
+                    ...(pendingReferral
+                        ? {
+                              referralCode: pendingReferral.code,
+                              referralSource: pendingReferral.source,
+                              deviceId: await getDeviceId(),
+                              platform: Platform.OS,
+                          }
+                        : {}),
+                },
+            );
+            // Applied, or refused for good: either way stop retrying it.
+            if (pendingReferral && res.data?.referral) await clearPendingReferral();
 
             return { email };
         } catch (err: any) {
@@ -209,6 +233,19 @@ export const checkAuth = createAsyncThunk("auth/checkAuth", async () => {
 // Logout
 export const logout = createAsyncThunk("auth/logout", async () => {
     await removeAuthToken();
+    // Signing out must leave nothing readable behind. The cache is scoped
+    // per account, so this clears only the departing user's entries —
+    // other saved accounts keep theirs and stay instant to switch into.
+    try {
+        await forgetAccountCache();
+        // Undelivered messages go too: they belong to the session being
+        // ended, and leaving them would send them as whoever signs in
+        // next. Cache CLEARING elsewhere deliberately spares the outbox —
+        // only signing out discards it.
+        await clearOutbox();
+    } catch {
+        // Never block sign-out on a cache failure.
+    }
     return;
 });
 

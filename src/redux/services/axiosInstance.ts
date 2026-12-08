@@ -1,4 +1,5 @@
 import axios, { InternalAxiosRequestConfig, AxiosResponse } from "axios";
+import NetInfo from "@react-native-community/netinfo";
 import { router } from "expo-router";
 import { DeviceEventEmitter } from "react-native";
 import { getAuthToken, removeAuthToken } from "./secureStore";
@@ -79,11 +80,33 @@ axiosInstance.interceptors.response.use(
         };
 
         // 1. Handle No Response
+        //
+        // Note this runs BEFORE the 401 branch below, which is what stops a
+        // spell offline from being read as an expired token and signing the
+        // user out — losing the session every time a lift loses signal.
+        //
+        // `offline` distinguishes "this device has no network" from "the
+        // server is unreachable or broken", so a screen can stay quiet while
+        // the offline bar is already explaining the situation instead of
+        // stacking its own error on top.
         if (!error.response) {
-            console.warn("[Axios Error] No response from server");
+            let offline = false;
+            try {
+                const state = await NetInfo.fetch();
+                offline =
+                    state.isConnected === false ||
+                    state.isInternetReachable === false;
+            } catch {
+                // If NetInfo can't say, treat it as a server-side problem —
+                // the honest default, since we have no evidence of offline.
+            }
+            if (!offline) console.warn("[Axios Error] No response from server");
             return Promise.reject({
                 type: 'NETWORK',
-                message: "Network error. Please check your connection."
+                offline,
+                message: offline
+                    ? "You're offline. Showing saved content."
+                    : "Network error. Please check your connection."
             });
         }
 

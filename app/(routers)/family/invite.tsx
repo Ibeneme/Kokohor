@@ -269,10 +269,6 @@ const useStyles = makeThemedStyles((c) => {
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
   },
   actionCardText: {
     color: "#FFF",

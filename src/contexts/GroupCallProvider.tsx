@@ -18,6 +18,11 @@ import {
 } from "@livekit/react-native-webrtc";
 import InCallManager from "react-native-incall-manager";
 import { DeviceEventEmitter } from "react-native";
+import {
+  beginSystemCall,
+  endSystemCall,
+  markSystemCallConnected,
+} from "@/src/services/systemCall";
 import * as Notifications from "expo-notifications";
 import { BASE_SOCKET } from "@/src/redux/services/config";
 import { useSocket, SOCKET_OPTIONS, keepSocketAlive } from "@/src/contexts/SocketProvider";
@@ -38,6 +43,7 @@ import {
 } from "@/src/services/callSounds";
 
 const INCOMING_TIMEOUT_MS = 45_000;
+const GROUP_SYSTEM_CALL = "group-call";
 
 let micBlocked = false;
 
@@ -56,11 +62,19 @@ function startCallAudio() {
     InCallManager.setForceSpeakerphoneOn(true);
     InCallManager.setKeepScreenOn(true);
   } catch {}
+  // iOS: without a CallKit session the call has no audio at all
+  // (src/services/systemCall.ts).
+  beginSystemCall(
+    GROUP_SYSTEM_CALL,
+    { id: "kokohor-group-call", name: "Kokohor group call" },
+    false
+  ).then(() => markSystemCallConnected(GROUP_SYSTEM_CALL));
   startCallForegroundService("Kokohor group call", "Group call in progress");
 }
 
 function stopCallAudio() {
   stopAllRinging();
+  endSystemCall(GROUP_SYSTEM_CALL);
   try {
     InCallManager.setKeepScreenOn(false);
     InCallManager.stop();
@@ -99,6 +113,14 @@ export interface GroupCallParticipant {
   userId: string;
   audioMuted: boolean;
   videoOff: boolean;
+  /** Supplied by the server on join so each tile can render an identity
+   *  without a second round-trip. Optional because an older server build
+   *  (or a reconnect race) may omit them — the tile falls back to the
+   *  character avatar, then to initials. */
+  name?: string;
+  profilePicture?: string | null;
+  avatarConfig?: Record<string, any> | null;
+  screenSharing?: boolean;
 }
 
 interface IncomingGroupCall {

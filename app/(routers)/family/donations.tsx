@@ -1,3 +1,4 @@
+import { fullName } from "@/src/utils/personName";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -353,7 +354,7 @@ const DonationCampaignPage = () => {
                 <AppText style={styles.metaText}>
                   {item.createdBy?._id === user?._id
                     ? "You"
-                    : `${item.createdBy?.firstName || "Member"}`}
+                    : fullName(item.createdBy, "Member")}
                 </AppText>
                 {createdAtDisplay && (
                   <>

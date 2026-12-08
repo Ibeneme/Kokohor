@@ -1,11 +1,7 @@
-// Shared color tokens for the Kokohor theme system (Light, Dim, Dark).
+// Shared color tokens for the Kokohor theme system (Light & Dark).
 //
-// These are plain data objects (no RN dependency) so they can be imported
-// from anywhere — components, non-component helpers, even outside React.
-// Screens should read colors through `useTheme().colors` (see
-// `src/contexts/ThemeProvider.tsx`) or the `makeThemedStyles` helper
-// (`src/theme/themed.ts`) rather than importing these objects directly, so
-// they automatically react to theme/system changes.
+// Plain data objects (no RN dependency) so they can be imported anywhere.
+// Screens read colors through `useTheme().colors` or `makeThemedStyles`.
 
 export type ThemeColors = {
   background: string;
@@ -52,23 +48,23 @@ export type ThemeColors = {
   statusBarStyle: "light" | "dark";
 };
 
-// Light: pure white page, #F4F4F4 secondary surfaces.
+// Light: clean white canvas, soft #F6F6F6 flat cards, crisp #EBEBEB borders.
 export const lightColors: ThemeColors = {
   background: "#FFFFFF",
-  surface: "#F4F4F4",
-  surfaceAlt: "#F4F4F4",
-  card: "#FFFFFF",
-  border: "#E6E6E6",
-  divider: "#EFEFEF",
-  text: "#0F0F0F",
+  surface: "#F6F6F6",
+  surfaceAlt: "#F2F2F4",
+  card: "#F8F8F9",
+  border: "#EBEBEB",
+  divider: "#F0F0F2",
+  text: "#111113",
   textSecondary: "#3F3F46",
-  textMuted: "#6B6B73",
+  textMuted: "#71717A",
   textInverse: "#FFFFFF",
-  placeholder: "#9A9AA2",
+  placeholder: "#A1A1AA",
   primary: "#FFC107",
   primaryDark: "#854D0E",
   primarySoft: "#FEF7D6",
-  primaryText: "#0F0F0F",
+  primaryText: "#111113",
   accent: "#2563EB",
   accentSoft: "#EEF4FF",
   success: "#16A34A",
@@ -78,118 +74,75 @@ export const lightColors: ThemeColors = {
   warning: "#D97706",
   warningSoft: "#FFF7E8",
   onColor: "#FFFFFF",
-  overlay: "rgba(0, 0, 0, 0.5)",
-  inputBackground: "#F4F4F4",
+  overlay: "rgba(0, 0, 0, 0.45)",
+  inputBackground: "#F4F4F6",
   tabBarBackground: "#FFFFFF",
-  tabBarIconActive: "#0F0F0F",
-  tabBarIconInactive: "#9A9AA2",
+  tabBarIconActive: "#111113",
+  tabBarIconInactive: "#9CA3AF",
   chatBubbleMine: "#FFC107",
-  chatBubbleTheirs: "#F4F4F4",
-  chatBubbleMineText: "#0F0F0F",
-  chatBubbleTheirsText: "#0F0F0F",
+  chatBubbleTheirs: "#F4F4F6",
+  chatBubbleMineText: "#111113",
+  chatBubbleTheirsText: "#111113",
   modalBackground: "#FFFFFF",
-  skeleton: "#ECECEC",
+  skeleton: "#EFEFF1",
   shadow: "#000000",
   statusBarStyle: "dark",
 };
 
-// Dim: the previous slate "dark" theme, renamed.
-export const dimColors: ThemeColors = {
-  background: "#0B1120",
-  surface: "#111827",
-  surfaceAlt: "#162032",
-  card: "#1A2332",
-  border: "#273348",
-  divider: "#1E293B",
-  text: "#F1F5F9",
-  textSecondary: "#CBD5E1",
-  textMuted: "#94A3B8",
-  textInverse: "#0F172A",
-  placeholder: "#64748B",
+// Dark: deep obsidian #09090B canvas, flat #141416 cards, subtle #26262A borders.
+export const darkColors: ThemeColors = {
+  background: "#09090B",
+  surface: "#141416",
+  surfaceAlt: "#1C1C1F",
+  card: "#141416",
+  border: "#26262A",
+  divider: "#1E1E22",
+  text: "#FAFAFA",
+  textSecondary: "#D4D4D8",
+  textMuted: "#9CA3AF",
+  textInverse: "#09090B",
+  placeholder: "#71717A",
   primary: "#FFC107",
   primaryDark: "#FDE68A",
   primarySoft: "rgba(255, 193, 7, 0.14)",
-  primaryText: "#0F172A",
-  accent: "#60A5FA",
-  accentSoft: "rgba(96, 165, 250, 0.14)",
-  success: "#4ADE80",
-  successSoft: "rgba(74, 222, 128, 0.14)",
-  danger: "#F87171",
-  dangerSoft: "rgba(248, 113, 113, 0.14)",
-  warning: "#FBBF24",
-  warningSoft: "rgba(251, 191, 36, 0.14)",
+  primaryText: "#09090B",
+  accent: "#3B82F6",
+  accentSoft: "rgba(59, 130, 246, 0.16)",
+  success: "#22C55E",
+  successSoft: "rgba(34, 197, 94, 0.16)",
+  danger: "#EF4444",
+  dangerSoft: "rgba(239, 68, 68, 0.16)",
+  warning: "#F59E0B",
+  warningSoft: "rgba(245, 158, 11, 0.16)",
   onColor: "#FFFFFF",
   overlay: "rgba(0, 0, 0, 0.72)",
-  inputBackground: "#1E293B",
-  tabBarBackground: "#111827",
-  tabBarIconActive: "#F1F5F9",
-  tabBarIconInactive: "#64748B",
+  inputBackground: "#1C1C1F",
+  tabBarBackground: "#09090B",
+  tabBarIconActive: "#FAFAFA",
+  tabBarIconInactive: "#71717A",
   chatBubbleMine: "#FFC107",
-  chatBubbleTheirs: "#1E293B",
-  chatBubbleMineText: "#0F172A",
-  chatBubbleTheirsText: "#F1F5F9",
-  modalBackground: "#161F2E",
-  skeleton: "#1E293B",
-  shadow: "#000000",
-  statusBarStyle: "light",
-};
-
-// Dark: true black page with neutral (non-blue) #121212 surfaces.
-export const darkColors: ThemeColors = {
-  background: "#000000",
-  surface: "#121212",
-  surfaceAlt: "#121212",
-  card: "#121212",
-  border: "#262626",
-  divider: "#1C1C1C",
-  text: "#F5F5F5",
-  textSecondary: "#D4D4D4",
-  textMuted: "#A3A3A3",
-  textInverse: "#000000",
-  placeholder: "#737373",
-  primary: "#FFC107",
-  primaryDark: "#FDE68A",
-  primarySoft: "rgba(255, 193, 7, 0.14)",
-  primaryText: "#000000",
-  accent: "#60A5FA",
-  accentSoft: "rgba(96, 165, 250, 0.14)",
-  success: "#4ADE80",
-  successSoft: "rgba(74, 222, 128, 0.14)",
-  danger: "#F87171",
-  dangerSoft: "rgba(248, 113, 113, 0.14)",
-  warning: "#FBBF24",
-  warningSoft: "rgba(251, 191, 36, 0.14)",
-  onColor: "#FFFFFF",
-  overlay: "rgba(0, 0, 0, 0.8)",
-  inputBackground: "#1A1A1A",
-  tabBarBackground: "#121212",
-  tabBarIconActive: "#F5F5F5",
-  tabBarIconInactive: "#737373",
-  chatBubbleMine: "#FFC107",
-  chatBubbleTheirs: "#1F1F1F",
-  chatBubbleMineText: "#000000",
-  chatBubbleTheirsText: "#F5F5F5",
-  modalBackground: "#121212",
-  skeleton: "#1F1F1F",
+  chatBubbleTheirs: "#1C1C1F",
+  chatBubbleMineText: "#09090B",
+  chatBubbleTheirsText: "#FAFAFA",
+  modalBackground: "#141416",
+  skeleton: "#1F1F23",
   shadow: "#000000",
   statusBarStyle: "light",
 };
 
 /** A concrete, applied theme. */
-export type ThemeName = "light" | "dim" | "dark";
+export type ThemeName = "light" | "dark";
 
 /** What the user picks: a concrete theme, or follow the OS (light/dark). */
 export type ThemeMode = ThemeName | "system";
 
 export const THEMES: Record<ThemeName, ThemeColors> = {
   light: lightColors,
-  dim: dimColors,
   dark: darkColors,
 };
 
 export const THEME_OPTIONS: { mode: ThemeMode; label: string; hint: string }[] = [
-  { mode: "light", label: "Light", hint: "White & light grey" },
-  { mode: "dim", label: "Dim", hint: "Soft dark slate" },
-  { mode: "dark", label: "Dark", hint: "True black" },
+  { mode: "light", label: "Light", hint: "Clean white & soft grey" },
+  { mode: "dark", label: "Dark", hint: "Obsidian black & charcoal" },
   { mode: "system", label: "System", hint: "Match your device" },
 ];

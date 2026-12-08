@@ -22,7 +22,7 @@ import {
   Clock,
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { createContent } from "@/src/redux/slices/feedSlice";
@@ -197,13 +197,12 @@ const CreateTaskPage = () => {
             <View
               style={Platform.OS === "ios" ? [styles.iosPickerContainer, { backgroundColor: colors.inputBackground }] : null}
             >
-              <DateTimePicker
+              <ThemedDateTimePicker
                 value={date}
                 mode={mode}
                 is24Hour={true}
                 display={Platform.OS === "ios" ? "spinner" : "default"}
                 onChange={onChange}
-                textColor={colors.text}
               />
               {Platform.OS === "ios" && (
                 <TouchableOpacity

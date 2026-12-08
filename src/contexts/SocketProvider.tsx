@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { useNetwork } from "@/src/contexts/NetworkProvider";
 import { AppState } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import io, { Socket } from "socket.io-client";
@@ -79,6 +80,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
+  const { online } = useNetwork();
   const { user } = useSelector((state: RootState) => state.user);
   const userId = user?._id;
 
@@ -109,6 +111,23 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({
       setSocket(null);
     };
   }, [userId]);
+
+  /**
+   * Reconnect the moment the network comes back.
+   *
+   * Socket.IO's own backoff can sit in a long wait after a spell offline,
+   * so the app would appear connected while the socket was still counting
+   * down. NetInfo knows sooner than the backoff timer does, so nudge it.
+   *
+   * `connect()` on an already-connected socket is a no-op, which makes
+   * this safe to call on any transition.
+   */
+  useEffect(() => {
+    if (!socket) return;
+    if (!online) return;
+    if (socket.connected) return;
+    socket.connect();
+  }, [online, socket]);
 
   return (
     <SocketContext.Provider value={{ socket }}>

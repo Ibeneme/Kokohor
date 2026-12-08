@@ -14,6 +14,8 @@ import {
 } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
+import { captureCurrentAccount } from "@/src/services/accountSwitch";
+import { getAuthToken } from "@/src/redux/services/secureStore";
 import { AppText } from "@/src/ui/AppText";
 import { fetchNotifications } from "@/src/redux/slices/notificationSlice";
 import { Conversation } from "./inbox";
@@ -73,6 +75,22 @@ export default function TabLayout() {
       dispatch(fetchUserProfile());
     }, [dispatch]),
   );
+
+  // Record (or refresh) the signed-in account in the multi-account switcher.
+  // Done here rather than in the sign-in screen so it also covers app
+  // restarts and account switches, and so the stored name/picture/badge stay
+  // in step with the server.
+  useEffect(() => {
+    if (!user?._id) return;
+    getAuthToken().then((token) => {
+      if (token) captureCurrentAccount(user, token).catch(() => {});
+    });
+  }, [
+    user?._id,
+    user?.profilePicture,
+    user?.verificationStatus,
+    user?.verificationBadgeVisible,
+  ]);
 
   const { unreadCount: notificationUnreadCount } = useSelector(
     (state: RootState) => state.notifications,

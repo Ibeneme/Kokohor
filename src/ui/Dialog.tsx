@@ -396,7 +396,6 @@ const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 9999,
-    elevation: 9999,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -410,11 +409,6 @@ const styles = StyleSheet.create({
     paddingBottom: 18,
     alignItems: "center",
     borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
   },
   iconWrap: {
     width: 48,

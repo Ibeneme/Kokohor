@@ -14,7 +14,7 @@ import {
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { Eye, EyeOff, Calendar, ChevronLeft } from "lucide-react-native";
 import { useDispatch } from "react-redux";
 import * as Notifications from "expo-notifications";
@@ -30,6 +30,7 @@ import {
 } from "@/src/redux/slices/authSlice";
 import { AppDispatch } from "@/src/redux/store";
 import { saveAuthToken } from "@/src/redux/services/secureStore";
+import { store, resetAllState } from "@/src/redux/store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import kindredImage from "../../assets/home/new.png";
@@ -179,6 +180,9 @@ const AuthPage = () => {
       });
       const { token, user } = response.data;
       await saveAuthToken(token);
+      // Signing in (including "Add another account") must not inherit the
+      // previous session's families, feed, chats or moderation lists.
+      store.dispatch(resetAllState());
       const fullName = `${user.firstName} ${user.lastName}`;
       await AsyncStorage.setItem("userFullName", fullName);
       setIsLoading(false);
@@ -518,6 +522,17 @@ const AuthPage = () => {
                     </AppText>
                   </TouchableOpacity>
 
+                  {/* A child invited by a parent has a code, not a password
+                      yet — this is their way in. */}
+                  <TouchableOpacity
+                    style={styles.forgotRow}
+                    onPress={() => router.push("/(auth)/child-verify" as any)}
+                  >
+                    <AppText style={styles.forgotText} type="medium">
+                      Invited by a parent? Enter your code
+                    </AppText>
+                  </TouchableOpacity>
+
                   <TouchableOpacity
                     style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
                     onPress={handleSignIn}
@@ -617,7 +632,7 @@ const AuthPage = () => {
                     </TouchableOpacity>
 
                     {showDatePicker && (
-                      <DateTimePicker
+                      <ThemedDateTimePicker
                         value={dob || new Date()}
                         mode="date"
                         display={Platform.OS === "ios" ? "spinner" : "default"}

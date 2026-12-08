@@ -1,5 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useDispatch, useSelector } from "react-redux";
@@ -33,12 +40,16 @@ export default function PostDetailScreen() {
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const content = useSelector((s: RootState) => (id ? s.feed.byId[id] : undefined));
+  const content = useSelector((s: RootState) =>
+    id ? s.feed.byId[id] : undefined,
+  );
   const userId = useSelector((s: RootState) => s.user.user?._id);
   const families = useSelector((s: RootState) => s.family.families);
   // A cold start from a shared link skips app/index.tsx, so check the stored
   // token directly instead of waiting for the profile to load.
-  const [hasToken, setHasToken] = useState<boolean | null>(userId ? true : null);
+  const [hasToken, setHasToken] = useState<boolean | null>(
+    userId ? true : null,
+  );
   useEffect(() => {
     if (userId) {
       setHasToken(true);
@@ -53,9 +64,9 @@ export default function PostDetailScreen() {
   }, [userId, dispatch]);
   const isSignedIn = hasToken === true;
 
-  const [status, setStatus] = useState<"loading" | "ok" | "forbidden" | "missing" | "error">(
-    content ? "ok" : "loading"
-  );
+  const [status, setStatus] = useState<
+    "loading" | "ok" | "forbidden" | "missing" | "error"
+  >(content ? "ok" : "loading");
   const [repostTarget, setRepostTarget] = useState<FeedContent | null>(null);
 
   const load = useCallback(async () => {
@@ -65,7 +76,8 @@ export default function PostDetailScreen() {
       setStatus("ok");
     } catch (e: any) {
       const msg = String(e || "").toLowerCase();
-      if (msg.includes("not authorized") || msg.includes("member")) setStatus("forbidden");
+      if (msg.includes("not authorized") || msg.includes("member"))
+        setStatus("forbidden");
       else if (msg.includes("not found")) setStatus("missing");
       else setStatus(content ? "ok" : "error");
     }
@@ -107,7 +119,10 @@ export default function PostDetailScreen() {
           <AppText type="bold" style={styles.stateTitle}>
             Sign in to view this post
           </AppText>
-          <TouchableOpacity style={styles.btn} onPress={() => router.replace("/(auth)/sign-in")}>
+          <TouchableOpacity
+            style={styles.btn}
+            onPress={() => router.replace("/(auth)/sign-in")}
+          >
             <AppText type="bold" style={styles.btnText}>
               Sign in
             </AppText>
@@ -118,18 +133,33 @@ export default function PostDetailScreen() {
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : content ? (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 120 }}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingBottom: 120 }}
+          >
             <FeedCard
               content={content}
               currentUserId={userId}
               expanded
               onReact={handleReact}
               onAddComment={(contentId, text, opts) =>
-                dispatch(addFeedComment({ contentId, text, parent: opts?.parent, mentions: opts?.mentions }))
+                dispatch(
+                  addFeedComment({
+                    contentId,
+                    text,
+                    parent: opts?.parent,
+                    mentions: opts?.mentions,
+                  }),
+                )
               }
               onRepost={setRepostTarget}
-              onVotePoll={(contentId, optionIndex) => dispatch(votePoll({ id: contentId, optionIndex }))}
+              onVotePoll={(contentId, optionIndex) =>
+                dispatch(votePoll({ id: contentId, optionIndex }))
+              }
             />
           </ScrollView>
         </KeyboardAvoidingView>
@@ -140,15 +170,15 @@ export default function PostDetailScreen() {
             {status === "forbidden"
               ? "This post is shared inside a family circle"
               : status === "missing"
-              ? "This post isn't available"
-              : "Couldn't load this post"}
+                ? "This post isn't available"
+                : "Couldn't load this post"}
           </AppText>
           <AppText style={styles.stateText}>
             {status === "forbidden"
               ? "Only members of that family can see it. Ask a member for an invite code."
               : status === "missing"
-              ? "It may have been deleted."
-              : "Check your connection and try again."}
+                ? "It may have been deleted."
+                : "Check your connection and try again."}
           </AppText>
           {status === "error" && (
             <TouchableOpacity style={styles.btn} onPress={load}>
@@ -164,7 +194,14 @@ export default function PostDetailScreen() {
         visible={!!repostTarget}
         families={families}
         onSelect={(familyId) => {
-          if (repostTarget) dispatch(repostContent({ id: repostTarget._id, family: familyId, visibility: "family" }));
+          if (repostTarget)
+            dispatch(
+              repostContent({
+                id: repostTarget._id,
+                family: familyId,
+                visibility: "family",
+              }),
+            );
           setRepostTarget(null);
         }}
         onClose={() => setRepostTarget(null)}
@@ -174,7 +211,7 @@ export default function PostDetailScreen() {
 }
 
 const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
+  container: { flex: 1, backgroundColor: c.background, padding: 14 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -185,9 +222,26 @@ const useStyles = makeThemedStyles((c) => ({
     borderBottomColor: c.divider,
   },
   headerTitle: { fontSize: 18, color: c.text },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 10 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+    gap: 10,
+  },
   stateTitle: { fontSize: 17, color: c.text, textAlign: "center" },
-  stateText: { fontSize: 14, color: c.textMuted, textAlign: "center", lineHeight: 20 },
-  btn: { marginTop: 8, backgroundColor: c.primary, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 12 },
+  stateText: {
+    fontSize: 14,
+    color: c.textMuted,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  btn: {
+    marginTop: 8,
+    backgroundColor: c.primary,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
   btnText: { color: c.primaryText, fontSize: 15 },
 }));

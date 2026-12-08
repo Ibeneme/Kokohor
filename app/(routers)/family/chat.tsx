@@ -5,6 +5,9 @@ import React, {
   useState,
   useCallback,
 } from "react";
+import { useNetwork, useReconnectSync } from "@/src/contexts/NetworkProvider";
+import { useOutbox } from "@/src/contexts/OutboxProvider";
+import PendingMessageList from "@/src/components/chat/PendingMessageList";
 import {
   View,
   FlatList,
@@ -63,7 +66,6 @@ import {
   fetchContentById,
   setActiveChatFamily,
   markFamilyRead,
-  createContent,
   addFeedComment,
   toggleFeedReaction,
   repostContent,
@@ -182,6 +184,19 @@ export default function FamilyChatScreen() {
   useEffect(() => {
     if (familyId) dispatch(fetchFamilyFeed({ familyId, page: 1, limit: 50 }));
   }, [dispatch, familyId]);
+
+  // Messages sent while this device was offline arrive on reconnect.
+  useReconnectSync(`chat:${familyId || "none"}`, () => {
+    if (familyId) dispatch(fetchFamilyFeed({ familyId, page: 1, limit: 50 }));
+  });
+
+  const { online } = useNetwork();
+  const { forChat, queueFamilyMessage, retry, discard } = useOutbox();
+  // Queued sends for THIS family only, oldest first.
+  const pending = useMemo(
+    () => (familyId ? forChat(familyId) : []),
+    [familyId, forChat],
+  );
 
   // Oldest-at-top / newest-at-bottom; hides posts by people I've blocked.
   const chronological = useMemo(() => {
@@ -347,18 +362,21 @@ export default function FamilyChatScreen() {
   const handleSend = useCallback(() => {
     const text = draft.trim();
     if (!text || !familyId) return;
-    dispatch(
-      createContent({
-        type: "message",
-        family: familyId,
-        visibility: "family",
-        body: text,
-        meta: isPrivateDraft ? { toSelf: true } : undefined,
-      }),
-    );
+    // Every send goes through the outbox, not straight to the API.
+    //
+    // The outbox attempts delivery immediately when there is a network, so
+    // the online path is unchanged in practice — but the message is
+    // durably recorded first, which means a send that fails (or an app
+    // killed mid-request) still reaches the recipient later instead of
+    // vanishing with the input box being cleared.
+    void queueFamilyMessage({
+      familyId,
+      body: text,
+      meta: isPrivateDraft ? { toSelf: true } : null,
+    });
     setDraft("");
     setIsPrivateDraft(false);
-  }, [dispatch, draft, familyId, isPrivateDraft]);
+  }, [draft, familyId, isPrivateDraft, queueFamilyMessage]);
 
   const handleReact = useCallback(
     (contentId: string, type: ReactionType) => {
@@ -569,7 +587,6 @@ export default function FamilyChatScreen() {
         targetType="family"
         targetId={familyId}
         targetName={familyName || family?.familyName}
-        roomUuid={familyId}
       />
 
       {familyBlocked && (
@@ -711,6 +728,17 @@ export default function FamilyChatScreen() {
             >
               Nothing here yet — post something or say hello.
             </AppText>
+          }
+          /* Queued sends sit at the bottom, after everything delivered.
+             Inside the list's own contentContainerStyle, so the thread's
+             padding and insets are untouched. */
+          ListFooterComponent={
+            <PendingMessageList
+              items={pending}
+              offline={!online}
+              onRetry={retry}
+              onDiscard={discard}
+            />
           }
           onScrollToIndexFailed={(info) => {
             listRef.current?.scrollToOffset({

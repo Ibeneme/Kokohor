@@ -39,7 +39,7 @@ export const consumePendingAccept = (): Record<string, string> | null => {
 };
 
 /** Tell the server the call ended, without needing the full app/socket stack. */
-function emitEndCallOnce(data: {
+export function emitEndCallOnce(data: {
     roomId: string;
     callerId?: string;
     receiverId?: string;
@@ -132,7 +132,7 @@ TaskManager.defineTask(CALL_PUSH_TASK, async ({ data, error }: any) => {
 Notifications.registerTaskAsync(CALL_PUSH_TASK).catch(() => { });
 
 notifee.onBackgroundEvent(async ({ type, detail }) => {
-    if (type !== EventType.ACTION_PRESS) return;
+    if (type !== EventType.ACTION_PRESS && type !== EventType.PRESS) return;
     const d = (detail.notification?.data ?? {}) as Record<string, string>;
     const roomId = d.roomId;
     if (!roomId) return;
@@ -145,7 +145,6 @@ notifee.onBackgroundEvent(async ({ type, detail }) => {
             receiverId: d.receiverId,
         });
     } else if (detail.pressAction?.id === "accept_call") {
-        // App is being launched by the action; the provider finishes the accept.
         pendingAcceptData = d;
     }
 });

@@ -33,7 +33,18 @@ import {
   dismissStrayCallNotifications,
   isStaleCall,
 } from "@/src/services/callNotifications";
-import { consumePendingAccept } from "@/src/services/Callbackground";
+import {
+  consumePendingAccept,
+  emitEndCallOnce,
+} from "@/src/services/Callbackground";
+import {
+  beginSystemCall,
+  endSystemCall,
+  hasSystemCall,
+  initSystemCalls,
+  markSystemCallConnected,
+  reportSystemIncoming,
+} from "@/src/services/systemCall";
 import {
   startCallForegroundService,
   stopCallForegroundService,
@@ -79,22 +90,18 @@ const safeInCallManager = {
     }
   },
   setForceSpeakerphone: (flag: boolean) => {
+    // The library's method is `setForceSpeakerphoneOn`. This used to look
+    // for `setForceSpeakerphone`, which does not exist, so the check below
+    // was always false and the speaker button (and the automatic switch to
+    // speaker on video calls) silently did nothing.
     try {
-      if (
-        InCallManager &&
-        typeof InCallManager.setForceSpeakerphone === "function"
-      ) {
-        InCallManager.setForceSpeakerphone(flag);
-      } else if (
-        InCallManager &&
-        (InCallManager as any).default &&
-        typeof (InCallManager as any).default.setForceSpeakerphone ===
-          "function"
-      ) {
-        (InCallManager as any).default.setForceSpeakerphone(flag);
-      }
+      const mgr: any =
+        typeof (InCallManager as any)?.setForceSpeakerphoneOn === "function"
+          ? InCallManager
+          : (InCallManager as any)?.default;
+      mgr?.setForceSpeakerphoneOn?.(flag);
     } catch (e) {
-      console.warn("InCallManager.setForceSpeakerphone error:", e);
+      console.warn("InCallManager.setForceSpeakerphoneOn error:", e);
     }
   },
 };
@@ -148,6 +155,7 @@ interface CallContextValue {
   setOnCallScreen: (onScreen: boolean) => void;
   handleIncomingCall: (payload: IncomingCallPayload) => void;
   handleRemoteEnded: (roomId?: string, callKey?: string) => void;
+  handleCancelPush: (roomId: string) => void;
 }
 
 // ICE servers come from our API now (no TURN key in the app bundle).
@@ -238,6 +246,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const restartIceRef = useRef<(why: string) => void>(() => {});
   const joinedRoomRef = useRef<string | null>(null);
+  // Cleared on teardown so a retry timer can never outlive its call.
+  const pickupWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Incoming call that arrived while the app was in the background: if the
   // user opens the app while it's still ringing, it rings in-app.
   const backgroundRingRef = useRef<{ data: IncomingCallPayload; at: number } | null>(null);
@@ -286,7 +296,13 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         dismissStrayCallNotifications();
         const bg = backgroundRingRef.current;
         backgroundRingRef.current = null;
-        if (bg && Date.now() - bg.at < RING_TIMEOUT_MS && callStatusRef.current === "idle") {
+        if (
+          bg &&
+          Date.now() - bg.at < RING_TIMEOUT_MS &&
+          callStatusRef.current === "idle" &&
+          // iOS: the system call screen is already ringing for it.
+          !hasSystemCall(String(bg.data.roomId))
+        ) {
           // Still ringing: show it in-app (with ringtone) instead of the notification.
           setTimeout(() => {
             if (callStatusRef.current !== "idle") return;
@@ -321,12 +337,27 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   const leaveCallScreen = useCallback(() => {
-    if (isOnCallScreenRef.current) {
-      console.log(
-        `🚪 [CallProvider] Leaving call screen, router canGoBack: ${router.canGoBack()}`
-      );
+    if (!isOnCallScreenRef.current) return;
+    const canGoBack = router.canGoBack();
+    console.log(
+      `🚪 [CallProvider] Leaving call screen, router canGoBack: ${canGoBack}`
+    );
+    try {
+      if (canGoBack) {
+        router.back();
+      } else {
+        // No history to pop — e.g. the app was cold-started straight into
+        // the call from a notification, or the call screen ended up as the
+        // navigation root. Previously this did nothing while still flipping
+        // the ref, which stranded the user on a dead call screen whose
+        // controls are all disabled once the status is "ended". Replacing
+        // with home guarantees they always get out.
+        router.replace("/(tabs)/home");
+      }
+    } catch (err) {
+      console.warn("⚠️ [CallProvider] Failed to leave call screen:", err);
+    } finally {
       isOnCallScreenRef.current = false;
-      if (router.canGoBack()) router.back();
     }
   }, []);
 
@@ -418,6 +449,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     stopAllRinging();
     safeInCallManager.stop();
     stopCallForegroundService();
+    endSystemCall(activeRoomIdRef.current || callInfoRef.current?.roomId);
     connectingRoomRef.current = null;
     activeRoomIdRef.current = null;
     pendingIceRef.current = [];
@@ -482,6 +514,14 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       );
       const cur = callInfoRef.current;
       const current = cur?.roomId || activeRoomIdRef.current;
+      // iOS: stop the system call screen too — including a call that was
+      // only ever ringing there and that this provider never took over.
+      if (roomId) {
+        endSystemCall(roomId, true);
+        if (backgroundRingRef.current?.data.roomId === roomId) {
+          backgroundRingRef.current = null;
+        }
+      }
 
       if (callKey && cur?.callKey && callKey !== cur.callKey) {
         markEnded(roomId, callKey);
@@ -503,6 +543,46 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       leaveCallScreen();
     },
     [finishCall, markEnded, leaveCallScreen]
+  );
+
+  /**
+   * A "call_cancelled" PUSH arrived for this room.
+   *
+   * A push is only allowed to stop a call that is still RINGING here. It
+   * must never end a call this phone has answered or placed: the server
+   * used to send that same push to the callee the moment they accepted (to
+   * clear the ringing notification), it arrived a second later on the very
+   * phone that had just picked up, and the app treated it as "the caller
+   * hung up" — so the call screen vanished on that phone while the other
+   * one sat on "connecting" with no audio and no timer.
+   *
+   * For a call in progress the socket's "call-ended" is the authority; the
+   * push only prompts a check with the server.
+   */
+  const handleCancelPush = useCallback(
+    (roomId: string) => {
+      const cur = callInfoRef.current;
+      const st = callStatusRef.current;
+      const inProgress =
+        cur?.roomId === roomId &&
+        (cur.isCaller || st === "connecting" || st === "connected");
+      if (!inProgress) {
+        handleRemoteEnded(roomId);
+        return;
+      }
+      const s = socketRef.current;
+      if (!s?.connected) return;
+      s.emit(
+        "kookohor-call-alive",
+        { roomId, callKey: cur?.callKey },
+        (ack: { alive: boolean } | undefined) => {
+          if (ack && !ack.alive && callInfoRef.current?.roomId === roomId) {
+            handleRemoteEnded(roomId, cur?.callKey);
+          }
+        }
+      );
+    },
+    [handleRemoteEnded]
   );
 
   const acquireCameraTrack = useCallback(async () => {
@@ -794,6 +874,24 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
           `📞 [CallProvider] Starting InCallManager for media type: ${
             wantsVideo ? "video" : "audio"
           }`
+        );
+        // iOS: every call needs a CallKit session or it has no audio at
+        // all (see src/services/systemCall.ts). A call answered on the
+        // system call screen already has one and is left alone.
+        beginSystemCall(
+          info.roomId,
+          info.isCaller
+            ? {
+                id: info.receiverId,
+                name: info.receiverName,
+                avatar: info.receiverProfilePicture,
+              }
+            : {
+                id: info.callerId,
+                name: info.callerName,
+                avatar: info.callerProfilePicture,
+              },
+          wantsVideo
         );
         safeInCallManager.start({ media: wantsVideo ? "video" : "audio" });
         applySpeaker(wantsVideo);
@@ -1152,12 +1250,23 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         // Remembered so that opening the app while it still rings switches
         // to the in-app ringing screen + ringtone (see the AppState effect).
         backgroundRingRef.current = { data: { ...data, roomId }, at: Date.now() };
+        // Tell the server this phone really is ringing; without that it
+        // sends the call by push instead (index.js, RING_ACK_MS).
+        const confirmRinging = () =>
+          socketRef.current?.emit("kookohor-call-ringing", { roomId });
         if (Platform.OS === "android") {
-          showIncomingCallNotification({ ...data, roomId });
+          showIncomingCallNotification({ ...data, roomId }).then(confirmRinging);
+        } else {
+          // iOS: ring on the system call screen. If that is not possible
+          // nothing is confirmed, and the server falls back to a push.
+          reportSystemIncoming({ ...data, roomId }).then((ok) => {
+            if (ok) confirmRinging();
+          });
         }
         return;
       }
 
+      socketRef.current?.emit("kookohor-call-ringing", { roomId });
       backgroundRingRef.current = null;
       shownCallsRef.current.add(roomId);
       // The app is open: it rings in-app now, so remove the system call
@@ -1209,11 +1318,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const unsubscribe = notifee.onForegroundEvent(
       async ({ type, detail }: Event) => {
-        if (type !== EventType.ACTION_PRESS) return;
+        if (type !== EventType.ACTION_PRESS && type !== EventType.PRESS) return;
         const d = (detail.notification?.data ?? {}) as Record<string, string>;
         const roomId = d.roomId;
         console.log(
-          `🔔 [CallProvider] Notifee foreground event action: ${detail.pressAction?.id}, roomId: ${roomId}`
+          `🔔 [CallProvider] Notifee foreground event: ${type}, action: ${detail.pressAction?.id}, roomId: ${roomId}`
         );
 
         if (detail.pressAction?.id === "accept_call") {
@@ -1227,6 +1336,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
           }
           endCallRef.current();
           cancelCallNotification(roomId);
+        } else if (type === EventType.PRESS && roomId) {
+          isAppInFocusRef.current = true;
+          handleIncomingCall(d as unknown as IncomingCallPayload);
         }
       }
     );
@@ -1314,8 +1426,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
 
     const onIncoming = (data: IncomingCallPayload) => handleIncomingCall(data);
 
-    const onUserConnected = async () => {
-      console.log(`👥 [CallProvider] kookohor-user-connected event received`);
+    const sendOffer = async (reason: string) => {
+      console.log(`👥 [CallProvider] negotiation trigger: ${reason}`);
       const connection = pc.current;
       if (!connection || !callInfoRef.current?.isCaller) return;
 
@@ -1338,13 +1450,65 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
           offer,
           roomId: activeRoomIdRef.current,
         });
-        console.log(`✅ [CallProvider] WebRTC offer sent to socket`);
+        console.log(
+          `✅ [CallProvider] offer sent (${reason}) for room ${activeRoomIdRef.current}`
+        );
       } catch (err) {
         offerSentRef.current = false;
         console.error("💥 createOffer error:", err);
       } finally {
         makingOfferRef.current = false;
       }
+    };
+
+    const onUserConnected = () => sendOffer("peer joined");
+
+    /**
+     * The server tells a joining socket who is ALREADY in the room. Without
+     * this, negotiation only started when the callee joined second — if the
+     * caller had reconnected, or the callee joined first, no offer was ever
+     * created and the call hung at "connecting" after pickup.
+     */
+    const onPeerPresent = ({ peers }: { peers?: string[] } = {}) => {
+      console.log(
+        `🔗 [CallProvider] peer already present (${peers?.length ?? 0}) — negotiating`
+      );
+      sendOffer("peer already present");
+    };
+
+    /**
+     * Pickup watchdog. If the call is answered but ICE has not reached a
+     * connected state, re-offer with an ICE restart. Covers a dropped
+     * handshake that no event will retry on its own.
+     */
+    const startPickupWatchdog = () => {
+      if (!callInfoRef.current?.isCaller) return;
+
+      let attempts = 0;
+      const retry = () => {
+        const connection = pc.current;
+        const ice = connection?.iceConnectionState;
+        if (!connection || callStatusRef.current === "ended") return;
+        if (ice === "connected" || ice === "completed") {
+          console.log(`🎉 [CallProvider] media connected (ice=${ice})`);
+          return;
+        }
+        attempts += 1;
+        if (attempts > 3) {
+          console.warn(
+            `⛔ [CallProvider] still not connected after ${attempts} attempts (ice=${ice})`
+          );
+          return;
+        }
+        console.warn(
+          `🔁 [CallProvider] post-pickup retry ${attempts} (ice=${ice}) — re-offering`
+        );
+        offerSentRef.current = false;
+        sendOffer(`watchdog retry ${attempts}`);
+        pickupWatchdogRef.current = setTimeout(retry, 5000);
+      };
+      if (pickupWatchdogRef.current) clearTimeout(pickupWatchdogRef.current);
+      pickupWatchdogRef.current = setTimeout(retry, 5000);
     };
 
     const onOffer = async ({ offer }: { offer: RTCSessionDescriptionInit }) => {
@@ -1493,14 +1657,25 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
           setStatus("connected");
           return;
         }
+        // Actively retry the handshake rather than only waiting it out.
+        startPickupWatchdog();
+
         if (connectionDelayTimerRef.current)
           clearTimeout(connectionDelayTimerRef.current);
         connectionDelayTimerRef.current = setTimeout(() => {
-          if (callStatusRef.current === "connecting") {
-            console.log(
-              `✅ [CallProvider] 24s delay elapsed. Setting status to connected.`
-            );
+          if (callStatusRef.current !== "connecting") return;
+          const conn = pc.current as any;
+          const ice = conn?.iceConnectionState;
+          // Only claim "connected" if media actually got there. The old
+          // unconditional version is why a call could pick up, show as
+          // connected, and have no audio in either direction.
+          if (ice === "connected" || ice === "completed") {
+            console.log(`✅ [CallProvider] media confirmed after delay (ice=${ice})`);
             setStatus("connected");
+          } else {
+            console.warn(
+              `⚠️ [CallProvider] 24s elapsed, media never established (ice=${ice}) — keeping "connecting"`
+            );
           }
         }, 24000);
       }
@@ -1510,7 +1685,14 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     // Put the new socket back in the call room; the ack says whether the
     // call still exists, so a call that ended while we were offline doesn't
     // stay on screen as a ghost.
+    // This build confirms ringing; the server only relies on that
+    // confirmation for sockets that announce it.
+    const announceCaps = () =>
+      socket.emit("kokohor-client-caps", { ringAck: true });
+    if (socket.connected) announceCaps();
+
     const onSocketConnect = () => {
+      announceCaps();
       const info = callInfoRef.current;
       const st = callStatusRef.current;
       if (!info || st === "idle" || st === "ended") return;
@@ -1564,6 +1746,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     socket.on("kookohor-peer-rejoined", onPeerRejoined);
     socket.on("incoming-call", onIncoming);
     socket.on("kookohor-user-connected", onUserConnected);
+    socket.on("kookohor-peer-present", onPeerPresent);
     socket.on("kookohor-offer", onOffer);
     socket.on("kookohor-answer", onAnswer);
     socket.on("kookohor-ice-candidate", onIce);
@@ -1576,6 +1759,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       socket.off("kookohor-peer-rejoined", onPeerRejoined);
       socket.off("incoming-call", onIncoming);
       socket.off("kookohor-user-connected", onUserConnected);
+      socket.off("kookohor-peer-present", onPeerPresent);
+      if (pickupWatchdogRef.current) {
+        clearTimeout(pickupWatchdogRef.current);
+        pickupWatchdogRef.current = null;
+      }
       socket.off("kookohor-offer", onOffer);
       socket.off("kookohor-answer", onAnswer);
       socket.off("kookohor-ice-candidate", onIce);
@@ -1587,6 +1775,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     socket,
     handleIncomingCall,
     handleRemoteEnded,
+    handleCancelPush,
     addLocalVideo,
     applyCallInfo,
     setStatus,
@@ -1600,6 +1789,65 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     localStreamRef.current.getAudioTracks().forEach((t) => (t.enabled = !next));
     setIsMuted(next);
   }, []);
+
+  // iOS system call screen (CallKit): Answer / Decline / End / Mute.
+  const toggleMuteRef = useRef(toggleMute);
+  useEffect(() => {
+    toggleMuteRef.current = toggleMute;
+  }, [toggleMute]);
+
+  useEffect(
+    () =>
+      initSystemCalls({
+        onAnswer: (payload) => {
+          const roomId = String(payload.roomId);
+          isAppInFocusRef.current = true;
+          backgroundRingRef.current = null;
+          if (callInfoRef.current?.roomId !== roomId) {
+            shownCallsRef.current.delete(roomId);
+            handleIncomingCallRef.current(payload);
+          }
+          if (callInfoRef.current?.roomId === roomId) {
+            acceptAndOpenRef.current();
+          } else {
+            // Stale or already-ended call: close the system screen.
+            endSystemCall(roomId, true);
+          }
+          isAppInFocusRef.current = AppState.currentState === "active";
+        },
+        onEnd: (roomId, payload) => {
+          if (backgroundRingRef.current?.data.roomId === roomId) {
+            backgroundRingRef.current = null;
+          }
+          const cur = callInfoRef.current;
+          const st = callStatusRef.current;
+          if (cur?.roomId === roomId && st !== "idle" && st !== "ended") {
+            endCallRef.current();
+            return;
+          }
+          // Declined on the system screen before the app took the call
+          // over (app in the background or just woken by the push).
+          const data = {
+            roomId,
+            callerId: payload?.callerId,
+            receiverId: payload?.receiverId,
+          };
+          const s = socketRef.current;
+          if (s?.connected) s.emit("kookohor-end-call", data);
+          else emitEndCallOnce(data);
+        },
+        onMute: (muted) => {
+          if (isMutedRef.current !== muted) toggleMuteRef.current();
+        },
+      }),
+    []
+  );
+
+  useEffect(() => {
+    if (callStatus === "connected" && callInfoRef.current?.roomId) {
+      markSystemCallConnected(callInfoRef.current.roomId);
+    }
+  }, [callStatus]);
 
   const toggleSpeaker = useCallback(() => {
     console.log(
@@ -1652,6 +1900,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     setOnCallScreen,
     handleIncomingCall,
     handleRemoteEnded,
+    handleCancelPush,
   };
 
   return <CallContext.Provider value={value}>{children}</CallContext.Provider>;

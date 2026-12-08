@@ -473,11 +473,6 @@ const useStyles = makeThemedStyles((c) => {
     padding: 20,
     marginBottom: 20,
     borderWidth: 1,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.03,
-    shadowRadius: 10,
-    elevation: 2,
   },
   cardHeader: {
     flexDirection: "row",
@@ -542,11 +537,6 @@ const useStyles = makeThemedStyles((c) => {
     borderRadius: 24,
     justifyContent: "center",
     alignItems: "center",
-    elevation: 8,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 15,
   },
   emptyContainer: {
     flex: 1,

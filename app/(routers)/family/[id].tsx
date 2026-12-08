@@ -30,6 +30,7 @@ import {
   CheckCircle2,
   MessageCircle,
   Hash,
+  StickyNote,
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { modulesForFamily, routeForModule } from "@/src/utils/familyModules";
@@ -644,9 +645,28 @@ const FamilyDetailPage = () => {
                   })
                 }
               >
-                <MessageCircle size={15} color={COLORS.primaryText} />
-                <AppText type="bold" style={styles.heroActionTextPrimary}>
+                <MessageCircle size={14} color={COLORS.primaryText} />
+                <AppText
+                  type="bold"
+                  style={styles.heroActionTextPrimary}
+                  numberOfLines={1}
+                >
                   Chat
+                </AppText>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.heroActionBtn}
+                activeOpacity={0.78}
+                onPress={() => router.push("/(routers)/family/notes")}
+              >
+                <StickyNote size={14} color={COLORS.black} />
+                <AppText
+                  type="bold"
+                  style={styles.heroActionText}
+                  numberOfLines={1}
+                >
+                  Notes
                 </AppText>
               </TouchableOpacity>
 
@@ -663,8 +683,12 @@ const FamilyDetailPage = () => {
                   })
                 }
               >
-                <Sparkles size={15} color={COLORS.black} />
-                <AppText type="bold" style={styles.heroActionText}>
+                <Sparkles size={14} color={COLORS.black} />
+                <AppText
+                  type="bold"
+                  style={styles.heroActionText}
+                  numberOfLines={1}
+                >
                   AI
                 </AppText>
               </TouchableOpacity>
@@ -682,8 +706,12 @@ const FamilyDetailPage = () => {
                   })
                 }
               >
-                <Users size={15} color={COLORS.black} />
-                <AppText type="bold" style={styles.heroActionText}>
+                <Users size={14} color={COLORS.black} />
+                <AppText
+                  type="bold"
+                  style={styles.heroActionText}
+                  numberOfLines={1}
+                >
                   Members
                 </AppText>
               </TouchableOpacity>
@@ -1071,7 +1099,7 @@ const useStyles = makeThemedStyles((c) => {
     },
     heroActions: {
       flexDirection: "row",
-      gap: 8,
+      gap: 6,
       marginTop: 16,
       paddingTop: 14,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -1082,8 +1110,9 @@ const useStyles = makeThemedStyles((c) => {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
-      gap: 6,
+      gap: 4,
       height: 40,
+      paddingHorizontal: 4,
       borderRadius: 12,
       backgroundColor: COLORS.background,
       borderWidth: 1,
@@ -1094,11 +1123,11 @@ const useStyles = makeThemedStyles((c) => {
       borderColor: COLORS.primary,
     },
     heroActionText: {
-      fontSize: 13,
+      fontSize: 12,
       color: COLORS.black,
     },
     heroActionTextPrimary: {
-      fontSize: 13,
+      fontSize: 12,
       color: COLORS.primaryText,
     },
 

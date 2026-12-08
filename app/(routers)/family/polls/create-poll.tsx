@@ -20,7 +20,7 @@ import {
   Check,
   Clock,
 } from "lucide-react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch } from "@/src/redux/store";
 import { createContent } from "@/src/redux/slices/feedSlice";
@@ -219,13 +219,12 @@ const CreatePollPage = () => {
 
           {showSlider && (
             <View style={[styles.sliderWrapper, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
-              <DateTimePicker
+              <ThemedDateTimePicker
                 value={form.endDate}
                 mode={pickerMode}
                 minimumDate={new Date()}
                 display="spinner" // This creates the rolling vertical slider
                 onChange={onDateChange}
-                textColor={colors.text}
               />
               {Platform.OS === "ios" && (
                 <TouchableOpacity

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
@@ -34,10 +33,13 @@ import {
   logoutUser,
 } from "@/src/redux/slices/userSlice";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
-import { ThemeColors } from "@/src/theme/tokens";
+import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
+
+const ALWAYS_YELLOW_BG = "#FACC15";
+const ALWAYS_BLACK_TEXT = "#000000";
 
 const STATIC_QUESTIONS = [
   "What city were you born in?",
@@ -45,11 +47,6 @@ const STATIC_QUESTIONS = [
   "What was the name of your first pet?",
   "What was your childhood nickname?",
 ];
-
-const buildPalette = (c: ThemeColors) => ({
-  YELLOW_BG: c.primary,
-});
-const usePalette = makeThemedPalette(buildPalette);
 
 const MAX_DIGITS = 6;
 const MIN_DIGITS = 6;
@@ -224,13 +221,13 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   const [enteredPasscode, setEnteredPasscode] = useState("");
   const [recoveryAnswer, setRecoveryAnswer] = useState("");
   const [verifyMode, setVerifyMode] = useState<"passcode" | "forgot">(
-    "passcode"
+    "passcode",
   );
   const inForgotMode = requiresSecurityQuestion || verifyMode === "forgot";
 
   // --- RESET PASSCODE AFTER SUCCESSFUL SECURITY QUESTION STATE ---
   const [isResettingPasscode, setIsResettingPasscode] = useState(false);
-  const [resetStep, setResetStep] = useState<1 | 2>(1); // 1: New Passcode, 2: Confirm Passcode
+  const [resetStep, setResetStep] = useState<1 | 2>(1);
   const [newResetPasscode, setNewResetPasscode] = useState("");
   const [confirmResetPasscode, setConfirmResetPasscode] = useState("");
 
@@ -379,7 +376,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
       `Email: ${user?.email ?? ""}\n` +
       `User ID: ${user?._id ?? ""}\n`;
     const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-      subject
+      subject,
     )}&body=${encodeURIComponent(body)}`;
     try {
       const supported = await Linking.canOpenURL(url);
@@ -429,14 +426,13 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
       }
 
       const resultAction: any = await dispatch(
-        verifyUserPasscode(payload)
+        verifyUserPasscode(payload),
       ).unwrap();
 
       if (resultAction?.success === false) {
         throw new Error(resultAction?.message || "Verification failed");
       }
 
-      // If user came via Forgot Passcode, security answer is valid! Prompt them to reset passcode.
       if (forgot) {
         setLoading(false);
         setIsResettingPasscode(true);
@@ -646,7 +642,6 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
     }
   };
 
-  // Submit Updated Passcode after successful Forgot Passcode security question verification
   const handleUpdateNewPasscode = async () => {
     if (loading || finished) return;
     if (newResetPasscode.length < MIN_DIGITS) {
@@ -677,7 +672,6 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
     try {
       const payload = {
         passcode: newResetPasscode,
-        // Keep existing security question and answer since they were verified successfully
         backupQuestion: user?.securityQuestion || STATIC_QUESTIONS[0],
         backupAnswer: recoveryAnswer.trim(),
       };
@@ -722,7 +716,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                     onPress={handleDelete}
                     activeOpacity={0.6}
                   >
-                    <Delete size={26} color={tc.text} />
+                    <Delete size={26} color={ALWAYS_BLACK_TEXT} />
                   </TouchableOpacity>
                 );
               }
@@ -788,13 +782,13 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   if (finished || !guardLoaded) {
     return (
       <SafeAreaView style={[styles.yellowScreen, { justifyContent: "center" }]}>
-        <ActivityIndicator size="large" color={tc.text} />
+        <ActivityIndicator size="large" color={ALWAYS_BLACK_TEXT} />
       </SafeAreaView>
     );
   }
 
   // ============================================================
-  // RESET PASSCODE FLOW (After successful security question answer)
+  // RESET PASSCODE FLOW
   // ============================================================
   if (isResettingPasscode) {
     const isConfirmReset = resetStep === 2;
@@ -817,7 +811,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 }
               }}
             >
-              <ChevronLeft size={28} color={tc.text} />
+              <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
             <AppText type="bold" style={styles.yellowTitle}>
@@ -833,7 +827,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
             <NumberPad dark />
 
             {loading && (
-              <ActivityIndicator color={tc.text} style={{ marginTop: 20 }} />
+              <ActivityIndicator
+                color={ALWAYS_BLACK_TEXT}
+                style={{ marginTop: 20 }}
+              />
             )}
 
             {currentResetVal.length === MAX_DIGITS && !loading && (
@@ -875,7 +872,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 }
               }}
             >
-              <ChevronLeft size={28} color={tc.text} />
+              <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
             <AppText type="bold" style={styles.yellowTitle}>
@@ -913,7 +910,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   if (!hasPasscode && setupStep === 3) {
     return (
       <>
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.yellowScreen}>
           <KeyboardAvoidingView
             style={{ flex: 1 }}
             behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -929,12 +926,12 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                   style={styles.whiteBackBtn}
                   onPress={() => setSetupStep(2)}
                 >
-                  <ChevronLeft size={24} color={tc.text} />
+                  <ChevronLeft size={24} color={ALWAYS_BLACK_TEXT} />
                 </TouchableOpacity>
               </View>
 
               <View style={styles.iconContainer}>
-                <Lock size={28} color={tc.success} />
+                <Lock size={28} color={ALWAYS_BLACK_TEXT} />
               </View>
 
               <View style={styles.formContainer}>
@@ -977,7 +974,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                     value={backupAnswer}
                     onChangeText={setBackupAnswer}
                     placeholder="e.g. New York"
-                    placeholderTextColor={tc.placeholder}
+                    placeholderTextColor="rgba(0,0,0,0.45)"
                     autoCapitalize="words"
                   />
 
@@ -986,7 +983,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                       style={styles.secondaryButton}
                       onPress={() => setSetupStep(2)}
                     >
-                      <ChevronLeft size={18} color={tc.textSecondary} />
+                      <ChevronLeft size={18} color={ALWAYS_BLACK_TEXT} />
                       <AppText type="bold" style={styles.secondaryButtonText}>
                         Back
                       </AppText>
@@ -1002,7 +999,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                       disabled={loading || !backupAnswer.trim()}
                     >
                       {loading ? (
-                        <ActivityIndicator color="#FFF" />
+                        <ActivityIndicator color={ALWAYS_YELLOW_BG} />
                       ) : (
                         <AppText type="bold" style={styles.buttonText}>
                           Save & Secure
@@ -1029,11 +1026,11 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
         <SafeAreaView style={styles.yellowScreen}>
           <View style={styles.yellowContent}>
             <TouchableOpacity style={styles.backBtn} onPress={handleBackPress}>
-              <ChevronLeft size={28} color={tc.text} />
+              <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
             <View style={styles.lockIconWrap}>
-              <Lock size={34} color={tc.text} />
+              <Lock size={34} color={ALWAYS_BLACK_TEXT} />
             </View>
             <AppText type="bold" style={styles.yellowTitle}>
               Access Locked
@@ -1075,11 +1072,11 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 }
               }}
             >
-              <ChevronLeft size={28} color={tc.text} />
+              <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
             <View style={styles.lockIconWrap}>
-              <Mail size={34} color={tc.text} />
+              <Mail size={34} color={ALWAYS_BLACK_TEXT} />
             </View>
             <AppText type="bold" style={styles.yellowTitle}>
               Contact Support
@@ -1131,7 +1128,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               }
             }}
           >
-            <ChevronLeft size={28} color={tc.text} />
+            <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
           </TouchableOpacity>
 
           <AppText type="bold" style={styles.yellowTitle}>
@@ -1148,7 +1145,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               <PasscodeDots length={enteredPasscode.length} dark />
               <NumberPad dark />
               {loading && (
-                <ActivityIndicator color={tc.text} style={{ marginTop: 20 }} />
+                <ActivityIndicator
+                  color={ALWAYS_BLACK_TEXT}
+                  style={{ marginTop: 20 }}
+                />
               )}
 
               <TouchableOpacity
@@ -1175,11 +1175,11 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               </AppText>
 
               <TextInput
-                style={[styles.input, { backgroundColor: tc.card }]}
+                style={styles.input}
                 value={recoveryAnswer}
                 onChangeText={setRecoveryAnswer}
                 placeholder="Enter your security answer"
-                placeholderTextColor={tc.placeholder}
+                placeholderTextColor="rgba(0,0,0,0.45)"
                 autoCapitalize="words"
                 autoCorrect={false}
               />
@@ -1197,7 +1197,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 disabled={loading || !recoveryAnswer.trim()}
               >
                 {loading ? (
-                  <ActivityIndicator color="#FFF" />
+                  <ActivityIndicator color={ALWAYS_YELLOW_BG} />
                 ) : (
                   <AppText type="bold" style={styles.yellowPrimaryBtnText}>
                     Verify Answer
@@ -1228,351 +1228,350 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 };
 
 const useStyles = makeThemedStyles((c) => {
-  const { YELLOW_BG } = buildPalette(c);
   return {
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  modalSheet: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: Platform.OS === "ios" ? 40 : 28,
-  },
-  modalHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.skeleton,
-    alignSelf: "center",
-    marginBottom: 20,
-  },
-  modalIconWrap: {
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  modalTitle: {
-    fontSize: 20,
-    color: c.text,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  modalMessage: {
-    fontSize: 15,
-    color: c.textMuted,
-    textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  modalPrimaryBtn: {
-    backgroundColor: c.danger,
-    height: 50,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalPrimaryBtnError: {
-    backgroundColor: c.danger,
-  },
-  modalPrimaryBtnText: {
-    color: "#FFF",
-    fontSize: 16,
-  },
-  modalSecondaryBtn: {
-    marginTop: 12,
-    height: 50,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalSecondaryBtnText: {
-    color: c.textMuted,
-    fontSize: 15,
-  },
-  yellowScreen: {
-    flex: 1,
-    backgroundColor: YELLOW_BG,
-  },
-  yellowContent: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-  },
-  backBtn: {
-    position: "absolute",
-    top: 12,
-    left: 16,
-    zIndex: 10,
-    padding: 8,
-  },
-  yellowTitle: {
-    fontSize: 22,
-    color: c.text,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  yellowSubtitle: {
-    fontSize: 14,
-    color: c.text,
-    textAlign: "center",
-    marginBottom: 32,
-  },
-  yellowPrimaryBtn: {
-    marginTop: 28,
-    backgroundColor: c.text,
-    width: "100%",
-    height: 50,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  yellowPrimaryBtnText: {
-    color: c.background,
-    fontSize: 16,
-  },
-  linkBtn: {
-    marginTop: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    alignItems: "center",
-  },
-  linkText: {
-    fontSize: 14,
-    color: c.text,
-    textDecorationLine: "underline",
-  },
-  lockIconWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "rgba(0,0,0,0.08)",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  countdownText: {
-    fontSize: 38,
-    color: c.text,
-    textAlign: "center",
-    marginBottom: 20,
-    letterSpacing: 1,
-  },
-  helperText: {
-    fontSize: 12,
-    color: c.text,
-    textAlign: "center",
-    lineHeight: 18,
-    maxWidth: 320,
-  },
-  supportEmailText: {
-    fontSize: 15,
-    color: c.text,
-    textAlign: "center",
-    marginTop: -12,
-  },
-  attemptsText: {
-    fontSize: 12,
-    color: c.text,
-    marginTop: 10,
-    textAlign: "center",
-  },
-  dotsRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 14,
-    marginBottom: 40,
-  },
-  dot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: c.border,
-    backgroundColor: "transparent",
-  },
-  dotFilled: {
-    backgroundColor: c.text,
-    borderColor: c.text,
-  },
-  dotDark: {
-    borderColor: c.text,
-  },
-  dotFilledDark: {
-    backgroundColor: c.text,
-    borderColor: c.text,
-  },
-  padContainer: {
-    width: "100%",
-    maxWidth: 320,
-    alignSelf: "center",
-  },
-  padRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 18,
-  },
-  padKey: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: "rgba(255,255,255,0.55)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  padKeyDark: {
-    backgroundColor: "rgba(0,0,0,0.08)",
-  },
-  padKeyEmpty: {
-    width: 72,
-    height: 72,
-  },
-  padKeyText: {
-    fontSize: 28,
-    color: c.text,
-  },
-  padKeyTextDark: {
-    color: c.text,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 40,
-    alignItems: "center",
-  },
-  headerTopRow: {
-    width: "100%",
-    alignItems: "flex-start",
-    marginBottom: 8,
-  },
-  whiteBackBtn: {
-    padding: 8,
-    borderRadius: 10,
-    backgroundColor: c.surfaceAlt,
-  },
-  iconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: c.successSoft,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  formContainer: {
-    width: "100%",
-    maxWidth: 400,
-  },
-  title: {
-    fontSize: 22,
-    color: c.text,
-    textAlign: "center",
-    marginBottom: 6,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: c.textMuted,
-    textAlign: "center",
-    marginBottom: 20,
-    lineHeight: 20,
-  },
-  card: {
-    backgroundColor: c.card,
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: c.textSecondary,
-    marginBottom: 8,
-    marginTop: 12,
-  },
-  input: {
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    fontSize: 16,
-    color: c.text,
-  },
-  questionSelectorBox: {
-    gap: 8,
-  },
-  questionOption: {
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: c.border,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-  },
-  selectedQuestionOption: {
-    borderColor: c.success,
-    backgroundColor: c.successSoft,
-  },
-  questionText: {
-    fontSize: 13,
-    color: c.textSecondary,
-  },
-  selectedQuestionText: {
-    color: c.success,
-    fontWeight: "600",
-  },
-  primaryButton: {
-    backgroundColor: c.success,
-    width: "100%",
-    height: 50,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    marginTop: 20,
-  },
-  buttonDisabled: {
-    backgroundColor: c.successSoft,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-  },
-  secondaryButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    height: 50,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.card,
-    marginTop: 20,
-  },
-  secondaryButtonText: {
-    color: c.textSecondary,
-    fontSize: 15,
-    marginLeft: 2,
-  },
-  buttonRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  flexButton: {
-    flex: 1,
-  },
-};
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.45)",
+      justifyContent: "flex-end",
+    },
+    modalSheet: {
+      backgroundColor: c.modalBackground,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      paddingHorizontal: 24,
+      paddingTop: 12,
+      paddingBottom: Platform.OS === "ios" ? 40 : 28,
+    },
+    modalHandle: {
+      width: 40,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: c.skeleton,
+      alignSelf: "center",
+      marginBottom: 20,
+    },
+    modalIconWrap: {
+      alignItems: "center",
+      marginBottom: 12,
+    },
+    modalTitle: {
+      fontSize: 20,
+      color: c.text,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    modalMessage: {
+      fontSize: 15,
+      color: c.textMuted,
+      textAlign: "center",
+      lineHeight: 22,
+      marginBottom: 24,
+    },
+    modalPrimaryBtn: {
+      backgroundColor: c.danger,
+      height: 50,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    modalPrimaryBtnError: {
+      backgroundColor: c.danger,
+    },
+    modalPrimaryBtnText: {
+      color: "#FFF",
+      fontSize: 16,
+    },
+    modalSecondaryBtn: {
+      marginTop: 12,
+      height: 50,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    modalSecondaryBtnText: {
+      color: c.textMuted,
+      fontSize: 15,
+    },
+    yellowScreen: {
+      flex: 1,
+      backgroundColor: ALWAYS_YELLOW_BG,
+    },
+    yellowContent: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 24,
+    },
+    backBtn: {
+      position: "absolute",
+      top: 12,
+      left: 16,
+      zIndex: 10,
+      padding: 8,
+    },
+    yellowTitle: {
+      fontSize: 22,
+      color: ALWAYS_BLACK_TEXT,
+      textAlign: "center",
+      marginBottom: 8,
+    },
+    yellowSubtitle: {
+      fontSize: 14,
+      color: ALWAYS_BLACK_TEXT,
+      textAlign: "center",
+      marginBottom: 32,
+    },
+    yellowPrimaryBtn: {
+      marginTop: 28,
+      backgroundColor: ALWAYS_BLACK_TEXT,
+      width: "100%",
+      height: 50,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    yellowPrimaryBtnText: {
+      color: ALWAYS_YELLOW_BG,
+      fontSize: 16,
+    },
+    linkBtn: {
+      marginTop: 8,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      alignItems: "center",
+    },
+    linkText: {
+      fontSize: 14,
+      color: ALWAYS_BLACK_TEXT,
+      textDecorationLine: "underline",
+    },
+    lockIconWrap: {
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: "rgba(0,0,0,0.08)",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 20,
+    },
+    countdownText: {
+      fontSize: 38,
+      color: ALWAYS_BLACK_TEXT,
+      textAlign: "center",
+      marginBottom: 20,
+      letterSpacing: 1,
+    },
+    helperText: {
+      fontSize: 12,
+      color: ALWAYS_BLACK_TEXT,
+      textAlign: "center",
+      lineHeight: 18,
+      maxWidth: 320,
+    },
+    supportEmailText: {
+      fontSize: 15,
+      color: ALWAYS_BLACK_TEXT,
+      textAlign: "center",
+      marginTop: -12,
+    },
+    attemptsText: {
+      fontSize: 12,
+      color: ALWAYS_BLACK_TEXT,
+      marginTop: 10,
+      textAlign: "center",
+    },
+    dotsRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      gap: 14,
+      marginBottom: 40,
+    },
+    dot: {
+      width: 14,
+      height: 14,
+      borderRadius: 7,
+      borderWidth: 1.5,
+      borderColor: ALWAYS_BLACK_TEXT,
+      backgroundColor: "transparent",
+    },
+    dotFilled: {
+      backgroundColor: ALWAYS_BLACK_TEXT,
+      borderColor: ALWAYS_BLACK_TEXT,
+    },
+    dotDark: {
+      borderColor: ALWAYS_BLACK_TEXT,
+    },
+    dotFilledDark: {
+      backgroundColor: ALWAYS_BLACK_TEXT,
+      borderColor: ALWAYS_BLACK_TEXT,
+    },
+    padContainer: {
+      width: "100%",
+      maxWidth: 320,
+      alignSelf: "center",
+    },
+    padRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginBottom: 18,
+    },
+    padKey: {
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: "rgba(255,255,255,0.55)",
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    padKeyDark: {
+      backgroundColor: "rgba(0,0,0,0.08)",
+    },
+    padKeyEmpty: {
+      width: 72,
+      height: 72,
+    },
+    padKeyText: {
+      fontSize: 28,
+      color: ALWAYS_BLACK_TEXT,
+    },
+    padKeyTextDark: {
+      color: ALWAYS_BLACK_TEXT,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: ALWAYS_YELLOW_BG,
+    },
+    scrollContent: {
+      flexGrow: 1,
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      paddingBottom: 40,
+      alignItems: "center",
+    },
+    headerTopRow: {
+      width: "100%",
+      alignItems: "flex-start",
+      marginBottom: 8,
+    },
+    whiteBackBtn: {
+      padding: 8,
+      borderRadius: 10,
+      backgroundColor: "rgba(255,255,255,0.65)",
+    },
+    iconContainer: {
+      width: 56,
+      height: 56,
+      borderRadius: 28,
+      backgroundColor: "rgba(0,0,0,0.08)",
+      justifyContent: "center",
+      alignItems: "center",
+      marginBottom: 16,
+    },
+    formContainer: {
+      width: "100%",
+      maxWidth: 400,
+    },
+    title: {
+      fontSize: 22,
+      color: ALWAYS_BLACK_TEXT,
+      textAlign: "center",
+      marginBottom: 6,
+    },
+    subtitle: {
+      fontSize: 14,
+      color: ALWAYS_BLACK_TEXT,
+      textAlign: "center",
+      marginBottom: 20,
+      lineHeight: 20,
+    },
+    card: {
+      backgroundColor: "#FFFBEB",
+      borderRadius: 16,
+      padding: 20,
+      borderWidth: 1,
+      borderColor: ALWAYS_BLACK_TEXT,
+    },
+    label: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: ALWAYS_BLACK_TEXT,
+      marginBottom: 8,
+      marginTop: 12,
+    },
+    input: {
+      backgroundColor: "#FFFFFF",
+      borderWidth: 1,
+      borderColor: ALWAYS_BLACK_TEXT,
+      borderRadius: 12,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      fontSize: 16,
+      color: ALWAYS_BLACK_TEXT,
+    },
+    questionSelectorBox: {
+      gap: 8,
+    },
+    questionOption: {
+      backgroundColor: "#FFFFFF",
+      borderWidth: 1,
+      borderColor: "rgba(0,0,0,0.25)",
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      borderRadius: 10,
+    },
+    selectedQuestionOption: {
+      borderColor: ALWAYS_BLACK_TEXT,
+      backgroundColor: ALWAYS_YELLOW_BG,
+    },
+    questionText: {
+      fontSize: 13,
+      color: ALWAYS_BLACK_TEXT,
+    },
+    selectedQuestionText: {
+      color: ALWAYS_BLACK_TEXT,
+      fontWeight: "700",
+    },
+    primaryButton: {
+      backgroundColor: ALWAYS_BLACK_TEXT,
+      width: "100%",
+      height: 50,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+      flexDirection: "row",
+      marginTop: 20,
+    },
+    buttonDisabled: {
+      opacity: 0.45,
+    },
+    buttonText: {
+      color: ALWAYS_YELLOW_BG,
+      fontSize: 16,
+    },
+    secondaryButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      height: 50,
+      paddingHorizontal: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: ALWAYS_BLACK_TEXT,
+      backgroundColor: "#FFFFFF",
+      marginTop: 20,
+    },
+    secondaryButtonText: {
+      color: ALWAYS_BLACK_TEXT,
+      fontSize: 15,
+      marginLeft: 2,
+    },
+    buttonRow: {
+      flexDirection: "row",
+      gap: 12,
+    },
+    flexButton: {
+      flex: 1,
+    },
+  };
 });
 
 export default SecurityPasscodeScreen;

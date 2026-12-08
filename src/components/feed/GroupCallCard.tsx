@@ -1,3 +1,4 @@
+import { fullName } from "@/src/utils/personName";
 import React from "react";
 import { View, TouchableOpacity } from "react-native";
 import { PhoneMissed, PhoneCall, Video, VideoOff, Phone } from "lucide-react-native";
@@ -21,7 +22,7 @@ export function formatCallDuration(totalSeconds?: number) {
 
 function firstName(author: FeedAuthor | string | null | undefined) {
   if (!author || typeof author === "string") return "Someone";
-  return author.firstName || "Someone";
+  return fullName(author);
 }
 
 export interface GroupCallCardProps {

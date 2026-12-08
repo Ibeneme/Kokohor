@@ -391,7 +391,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     margin: 16,
     overflow: "hidden",
-    elevation: 2,
   },
   cardImage: { width: "100%", height: 150 },
   cardContent: { padding: 16 },

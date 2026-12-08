@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ArrowLeft, Check, Calendar } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { updateContent } from "@/src/redux/slices/feedSlice";
@@ -161,7 +161,7 @@ const EditTaskPage = () => {
         </View>
 
         {showPicker && (
-          <DateTimePicker
+          <ThemedDateTimePicker
             value={date}
             mode={Platform.OS === "ios" ? "datetime" : pickerMode}
             onChange={onDateChange}

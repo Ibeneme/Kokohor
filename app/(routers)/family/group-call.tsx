@@ -1,12 +1,17 @@
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { View, TouchableOpacity, StyleSheet, FlatList } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { useRouter } from "expo-router";
-import { Mic, MicOff, Volume2, PhoneOff, Users, Check, X } from "lucide-react-native";
+import { Mic, MicOff, Volume2, PhoneOff, Check, X } from "lucide-react-native";
+import { Avatar } from "@/src/components/Avatar";
+import { useSingleFlight, useTapGuard } from "@/src/utils/useSingleFlight";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { useGroupCall, GroupCallParticipant } from "@/src/contexts/GroupCallProvider";
+import {
+  useGroupCall,
+  GroupCallParticipant,
+} from "@/src/contexts/GroupCallProvider";
 import { RootState } from "@/src/redux/store";
 
 /**
@@ -33,53 +38,145 @@ export default function GroupCallScreen() {
 
   const families = useSelector((state: RootState) => state.family.families);
 
-  // Best-effort userId -> display name, from whatever family rosters are
-  // already loaded client-side (the call itself is authorized server-side
-  // regardless of whether a name is found here).
   const nameById = useMemo(() => {
     const map: Record<string, string> = {};
     families.forEach((f) => {
       (f.members || []).forEach((m: any) => {
-        if (m?._id) map[m._id] = [m.firstName, m.lastName].filter(Boolean).join(" ") || "Member";
+        if (m?._id)
+          map[m._id] =
+            [m.firstName, m.lastName].filter(Boolean).join(" ") || "Member";
       });
     });
     return map;
   }, [families]);
 
-  const callerName = incomingCall ? nameById[incomingCall.callerId] || "A family member" : "";
+  const profileById = useMemo(() => {
+    const map: Record<
+      string,
+      { profilePicture?: string | null; avatarConfig?: any }
+    > = {};
+    families.forEach((f) => {
+      (f.members || []).forEach((m: any) => {
+        if (m?._id) {
+          map[m._id] = {
+            profilePicture: m.profilePicture || null,
+            avatarConfig: m.avatarConfig || null,
+          };
+        }
+      });
+    });
+    return map;
+  }, [families]);
+
+  const accept = useSingleFlight(acceptIncomingCall);
+  const decline = useSingleFlight(declineIncomingCall);
+  const ringBusy = accept.busy || decline.busy;
+
+  const leave = useSingleFlight(
+    useCallback(() => {
+      leaveCall();
+      if (router.canGoBack()) router.back();
+    }, [leaveCall, router]),
+  );
+
+  const guardedToggleMute = useTapGuard(toggleMute, 350);
+  const guardedToggleSpeaker = useTapGuard(toggleSpeaker, 350);
+
+  const callerName = incomingCall
+    ? nameById[incomingCall.callerId] || "A family member"
+    : "";
+
+  const renderBetaNotice = () => (
+    <View
+      style={[
+        styles.betaNoticeBox,
+        { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+      ]}
+    >
+      <AppText
+        type="bold"
+        style={[styles.betaNoticeTitle, { color: colors.text }]}
+      >
+        Group Calls are in Beta
+      </AppText>
+      <AppText style={[styles.betaNoticeBody, { color: colors.textSecondary }]}>
+        You may experience occasional call bugs or connection drops while we
+        improve calling.
+      </AppText>
+    </View>
+  );
 
   if (status === "idle") {
-    // Nothing to show (e.g. deep-linked here directly) — bounce back.
     if (router.canGoBack()) router.back();
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
   if (status === "incoming") {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: colors.background }]}
+      >
         <View style={styles.centered}>
-          <View style={[styles.bigAvatar, { backgroundColor: colors.primary + "33" }]}>
-            <Users size={40} color={colors.primary} />
+          <View
+            style={[
+              styles.betaBadge,
+              {
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.primary,
+              },
+            ]}
+          >
+            <AppText
+              type="bold"
+              style={[styles.betaBadgeText, { color: colors.text }]}
+            >
+              BETA CALL
+            </AppText>
           </View>
-          <AppText type="bold" style={[typeStyle.h2, { color: colors.text, marginTop: 20 }]}>
+          <View
+            style={[
+              styles.bigAvatar,
+              { backgroundColor: colors.primary + "33", overflow: "hidden" },
+            ]}
+          >
+            <Avatar
+              size={96}
+              profilePicture={
+                profileById[incomingCall?.callerId || ""]?.profilePicture ??
+                null
+              }
+              avatarConfig={
+                profileById[incomingCall?.callerId || ""]?.avatarConfig ?? null
+              }
+            />
+          </View>
+          <AppText
+            type="bold"
+            style={[typeStyle.h2, { color: colors.text, marginTop: 20 }]}
+          >
             {callerName}
           </AppText>
-          <AppText style={[typeStyle.body, { color: colors.textMuted, marginTop: 6 }]}>
+          <AppText
+            style={[typeStyle.body, { color: colors.textMuted, marginTop: 6 }]}
+          >
             is starting a family call...
           </AppText>
+          {renderBetaNotice()}
         </View>
 
         <View style={styles.incomingActions}>
           <TouchableOpacity
             style={[styles.roundBtn, { backgroundColor: colors.danger }]}
-            onPress={declineIncomingCall}
+            onPress={decline.run}
+            disabled={ringBusy}
             activeOpacity={0.85}
           >
             <X size={26} color="#FFFFFF" />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.roundBtn, { backgroundColor: colors.success }]}
-            onPress={acceptIncomingCall}
+            onPress={accept.run}
+            disabled={ringBusy}
             activeOpacity={0.85}
           >
             <Check size={26} color="#FFFFFF" />
@@ -91,14 +188,35 @@ export default function GroupCallScreen() {
 
   // "outgoing" or "active"
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       <View style={styles.header}>
-        <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
-          {status === "outgoing" ? "Calling..." : "Family Call"}
-        </AppText>
+        <View style={styles.headerTitleRow}>
+          <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
+            {status === "outgoing" ? "Calling..." : "Family Call"}
+          </AppText>
+          <View
+            style={[
+              styles.betaBadge,
+              {
+                backgroundColor: colors.primarySoft,
+                borderColor: colors.primary,
+              },
+            ]}
+          >
+            <AppText
+              type="bold"
+              style={[styles.betaBadgeText, { color: colors.text }]}
+            >
+              BETA
+            </AppText>
+          </View>
+        </View>
         <AppText style={[typeStyle.caption, { color: colors.textMuted }]}>
           {participants.length} on the call
         </AppText>
+        {renderBetaNotice()}
       </View>
 
       <FlatList
@@ -112,19 +230,43 @@ export default function GroupCallScreen() {
             <View
               style={[
                 styles.participantAvatar,
-                { backgroundColor: colors.card, borderColor: item.audioMuted ? colors.danger : colors.border },
+                {
+                  backgroundColor: colors.card,
+                  borderColor: item.audioMuted ? colors.danger : colors.border,
+                  overflow: "hidden",
+                },
               ]}
             >
-              <Users size={22} color={colors.textMuted} />
+              <Avatar
+                size={56}
+                profilePicture={
+                  item.profilePicture ??
+                  profileById[item.userId]?.profilePicture ??
+                  null
+                }
+                avatarConfig={
+                  item.avatarConfig ??
+                  profileById[item.userId]?.avatarConfig ??
+                  null
+                }
+              />
             </View>
-            <AppText style={[typeStyle.caption, { color: colors.text }]} numberOfLines={1}>
-              {nameById[item.userId] || "Member"}
+            <AppText
+              style={[typeStyle.caption, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              {item.name || nameById[item.userId] || "Member"}
             </AppText>
             {item.audioMuted && <MicOff size={12} color={colors.danger} />}
           </View>
         )}
         ListEmptyComponent={
-          <AppText style={[typeStyle.body, { color: colors.textMuted, textAlign: "center", marginTop: 40 }]}>
+          <AppText
+            style={[
+              typeStyle.body,
+              { color: colors.textMuted, textAlign: "center", marginTop: 40 },
+            ]}
+          >
             Waiting for others to join...
           </AppText>
         }
@@ -132,27 +274,38 @@ export default function GroupCallScreen() {
 
       <View style={styles.controls}>
         <TouchableOpacity
-          style={[styles.controlBtn, { backgroundColor: isMuted ? colors.danger : colors.card }]}
-          onPress={toggleMute}
+          style={[
+            styles.controlBtn,
+            { backgroundColor: isMuted ? colors.danger : colors.card },
+          ]}
+          onPress={guardedToggleMute}
           activeOpacity={0.85}
         >
-          {isMuted ? <MicOff size={22} color="#FFFFFF" /> : <Mic size={22} color={colors.text} />}
+          {isMuted ? (
+            <MicOff size={22} color="#FFFFFF" />
+          ) : (
+            <Mic size={22} color={colors.text} />
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.controlBtn, { backgroundColor: isSpeakerOn ? colors.primary : colors.card }]}
-          onPress={toggleSpeaker}
+          style={[
+            styles.controlBtn,
+            { backgroundColor: isSpeakerOn ? colors.primary : colors.card },
+          ]}
+          onPress={guardedToggleSpeaker}
           activeOpacity={0.85}
         >
-          <Volume2 size={22} color={isSpeakerOn ? colors.primaryText : colors.text} />
+          <Volume2
+            size={22}
+            color={isSpeakerOn ? colors.primaryText : colors.text}
+          />
         </TouchableOpacity>
 
         <TouchableOpacity
           style={[styles.controlBtn, { backgroundColor: colors.danger }]}
-          onPress={() => {
-            leaveCall();
-            if (router.canGoBack()) router.back();
-          }}
+          onPress={leave.run}
+          disabled={leave.busy}
           activeOpacity={0.85}
         >
           <PhoneOff size={22} color="#FFFFFF" />
@@ -164,7 +317,41 @@ export default function GroupCallScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center" },
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  betaBadge: {
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  betaBadgeText: {
+    fontSize: 10,
+    letterSpacing: 0.4,
+  },
+  betaNoticeBox: {
+    marginTop: 14,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    maxWidth: 320,
+    gap: 2,
+  },
+  betaNoticeTitle: {
+    fontSize: 12,
+    textAlign: "center",
+  },
+  betaNoticeBody: {
+    fontSize: 11.5,
+    textAlign: "center",
+    lineHeight: 16,
+  },
   bigAvatar: {
     width: 96,
     height: 96,
@@ -188,6 +375,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     alignItems: "center",
+  },
+  headerTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   participantTile: {
     flex: 1,

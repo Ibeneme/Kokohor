@@ -16,6 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Phone, PhoneOff, Video as VideoIcon } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useCall } from "@/src/contexts/CallProvider";
+import { useCallAvailability } from "@/src/contexts/CallAvailabilityProvider";
+import { useSingleFlight } from "@/src/utils/useSingleFlight";
 
 /**
  * Full-screen incoming call UI (WhatsApp / FaceTime style).
@@ -32,14 +34,22 @@ import { useCall } from "@/src/contexts/CallProvider";
  * takes over, so two ringtones never play at once.
  */
 
-const BG_DEEP = "#0B0F19";
+const BG_DEEP = "#09090B";
 const SUCCESS_GREEN = "#10B981";
 const DANGER_RED = "#EF4444";
 const ACCENT = "#FBBF24";
 
 export default function IncomingCallScreen() {
   const { callStatus, callInfo, acceptAndOpenCall, endCall } = useCall();
+  const { callsEnabled } = useCallAvailability();
   const insets = useSafeAreaInsets();
+
+  // A ringing phone gets jabbed at. Without a guard, a double-tap on Accept
+  // fires two accepts (two joins / duplicate signalling) and a tap on both
+  // buttons can accept and end the same call.
+  const accept = useSingleFlight(acceptAndOpenCall);
+  const decline = useSingleFlight(endCall);
+  const actionBusy = accept.busy || decline.busy;
 
   const isIncomingRinging =
     callStatus === "ringing" && !!callInfo && !callInfo.isCaller;
@@ -50,6 +60,8 @@ export default function IncomingCallScreen() {
   const bob = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    // Calls switched off app-wide: never present the ring UI.
+    if (!callsEnabled) return null;
     if (!isIncomingRinging) {
       pulse.setValue(0);
       bob.setValue(0);
@@ -170,7 +182,8 @@ export default function IncomingCallScreen() {
           <View style={styles.actionCol}>
             <TouchableOpacity
               style={[styles.actionBtn, styles.declineBtn]}
-              onPress={endCall}
+              onPress={decline.run}
+              disabled={actionBusy}
               activeOpacity={0.85}
               accessibilityLabel="Decline call"
             >
@@ -183,7 +196,8 @@ export default function IncomingCallScreen() {
             <Animated.View style={{ transform: [{ translateY: bobY }] }}>
               <TouchableOpacity
                 style={[styles.actionBtn, styles.acceptBtn]}
-                onPress={acceptAndOpenCall}
+                onPress={accept.run}
+                disabled={actionBusy}
                 activeOpacity={0.85}
                 accessibilityLabel="Accept call"
               >
@@ -266,7 +280,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: "rgba(251, 191, 36, 0.6)",
     overflow: "hidden",
-    backgroundColor: "#1E293B",
+    backgroundColor: "#141416",
   },
   avatar: { width: "100%", height: "100%" },
   avatarFallback: { alignItems: "center", justifyContent: "center" },
@@ -298,11 +312,7 @@ const styles = StyleSheet.create({
     borderRadius: 38,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 10,
+
   },
   declineBtn: { backgroundColor: DANGER_RED },
   acceptBtn: { backgroundColor: SUCCESS_GREEN },

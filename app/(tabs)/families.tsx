@@ -1,3 +1,4 @@
+import { fullName } from "@/src/utils/personName";
 import React, {
   useState,
   useEffect,
@@ -27,6 +28,8 @@ import {
   ArrowRight,
   BellOff,
   X,
+  StickyNote,
+  ChevronRight,
 } from "lucide-react-native";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import {
@@ -108,17 +111,23 @@ const HomeSkeletonLoader = () => {
         </View>
       </View>
 
-      <View
+      <View style={{ gap: 10, marginTop: 16, marginBottom: 14 }}>
+        <ShimmerPlaceholder
+          style={{ width: "100%", height: 68, borderRadius: 16 }}
+        />
+        <ShimmerPlaceholder
+          style={{ width: "100%", height: 68, borderRadius: 16 }}
+        />
+      </View>
+
+      <ShimmerPlaceholder
         style={{
-          flexDirection: "row",
-          gap: 10,
-          marginTop: 16,
+          width: "100%",
+          height: 74,
+          borderRadius: 16,
           marginBottom: 20,
         }}
-      >
-        <ShimmerPlaceholder style={{ flex: 1, height: 64, borderRadius: 16 }} />
-        <ShimmerPlaceholder style={{ flex: 1, height: 64, borderRadius: 16 }} />
-      </View>
+      />
 
       <View style={{ gap: 10 }}>
         <ShimmerPlaceholder
@@ -168,13 +177,13 @@ function previewLabelFor(content?: FeedContent) {
   if (content.type === "activity") {
     const who =
       typeof content.author === "object"
-        ? content.author?.firstName
+        ? fullName(content.author, "")
         : undefined;
     const what = content.title ? `: ${content.title}` : "";
     return `${who || "Someone"} posted an update${what}`;
   }
   const author =
-    typeof content.author === "object" ? content.author?.firstName : undefined;
+    typeof content.author === "object" ? fullName(content.author, "") : undefined;
   const action = TYPE_ACTION_LABEL[content.type] || "posted an update";
   return author ? `${author} ${action}` : `Someone ${action}`;
 }
@@ -399,72 +408,120 @@ const HomePage = () => {
               />
             }
           >
-            {/* 2-Column Quick Actions */}
-            <View style={styles.actionGrid}>
+            {/* Stacked Circle Actions Layout */}
+            <View style={styles.circleActionsStack}>
               <TouchableOpacity
-                style={[styles.actionCard, styles.actionCardPrimary]}
+                style={styles.createCircleRow}
                 onPress={() => router.push("/(routers)/family/CreateFamily")}
-                activeOpacity={0.82}
+                activeOpacity={0.84}
               >
-                <View style={styles.actionIconDark}>
+                <View style={styles.createIconBox}>
                   <Plus size={18} color={colors.primaryText} />
                 </View>
-                <AppText type="bold" style={styles.actionTitlePrimary}>
-                  New Circle
-                </AppText>
-                <AppText style={styles.actionSubPrimary}>
-                  Start a family
-                </AppText>
+                <View style={styles.rowTextBlock}>
+                  <AppText type="bold" style={styles.createTitleText}>
+                    Create Circle
+                  </AppText>
+                  <AppText style={styles.createSubText}>
+                    Start a private space for your family
+                  </AppText>
+                </View>
+                <ChevronRight size={18} color={colors.primaryText} />
               </TouchableOpacity>
 
-              <TouchableOpacity
+              <View
                 style={[
-                  styles.actionCard,
+                  styles.joinCodeContainer,
                   inviteOpen && { borderColor: colors.primary },
                 ]}
-                onPress={() => setInviteOpen((v) => !v)}
-                activeOpacity={0.82}
               >
-                <View style={styles.actionIconNeutral}>
-                  <Hash size={17} color={colors.text} />
-                </View>
-                <AppText type="bold" style={styles.actionTitle}>
-                  Join by Code
-                </AppText>
-                <AppText style={styles.actionSub}>Enter invite code</AppText>
-              </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.joinCodeHeaderRow}
+                  onPress={() => setInviteOpen((v) => !v)}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.joinIconBox}>
+                    <Hash size={17} color={colors.text} />
+                  </View>
+                  <View style={styles.rowTextBlock}>
+                    <AppText type="bold" style={styles.joinTitleText}>
+                      Join Circle by Code
+                    </AppText>
+                    <AppText style={styles.joinSubText}>
+                      Enter an invite code to connect immediately
+                    </AppText>
+                  </View>
+                  <ChevronRight
+                    size={18}
+                    color={colors.textMuted}
+                    style={
+                      inviteOpen
+                        ? { transform: [{ rotate: "90deg" }] }
+                        : undefined
+                    }
+                  />
+                </TouchableOpacity>
+
+                {inviteOpen && (
+                  <View style={styles.inviteInlineBar}>
+                    <TextInput
+                      placeholder="Paste or type invite code"
+                      style={styles.inviteInput}
+                      value={inviteCode}
+                      onChangeText={setInviteCode}
+                      placeholderTextColor={colors.placeholder}
+                      autoCapitalize="characters"
+                      autoFocus
+                    />
+                    <TouchableOpacity
+                      style={styles.inviteGoBtn}
+                      onPress={handleJoinByCode}
+                      activeOpacity={0.85}
+                    >
+                      {isSearchingCode ? (
+                        <ShimmerPlaceholder
+                          style={{ width: 18, height: 18, borderRadius: 9 }}
+                        />
+                      ) : (
+                        <>
+                          <AppText type="bold" style={styles.inviteGoLabel}>
+                            Join
+                          </AppText>
+                          <ArrowRight size={16} color={colors.primaryText} />
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
             </View>
 
-            {/* Collapsible Invite Code Input */}
-            {inviteOpen && (
-              <View style={styles.inviteCard}>
-                <View style={styles.inviteInputWrap}>
-                  <Hash size={16} color={colors.textMuted} />
-                  <TextInput
-                    placeholder="Enter invite code"
-                    style={styles.inviteInput}
-                    value={inviteCode}
-                    onChangeText={setInviteCode}
-                    placeholderTextColor={colors.placeholder}
-                    autoCapitalize="characters"
-                    autoFocus
-                  />
-                </View>
-                <TouchableOpacity
-                  style={styles.inviteGoBtn}
-                  onPress={handleJoinByCode}
-                  activeOpacity={0.85}
-                >
-                  {isSearchingCode ? (
-                    <ShimmerPlaceholder
-                      style={{ width: 18, height: 18, borderRadius: 9 }}
-                    />
-                  ) : (
-                    <ArrowRight size={18} color={colors.primaryText} />
-                  )}
-                </TouchableOpacity>
+            {/* Personal Notes Navigation Card */}
+            <TouchableOpacity
+              style={styles.notesBanner}
+              onPress={() => router.push("/(routers)/family/notes")}
+              activeOpacity={0.8}
+            >
+              <View style={styles.notesIconWrap}>
+                <StickyNote size={20} color={colors.primary} />
               </View>
-            )}
+
+              <View style={styles.notesCopy}>
+                <AppText type="bold" style={styles.notesTitle}>
+                  Personal Notes
+                </AppText>
+                <AppText style={styles.notesDesc} numberOfLines={2}>
+                  Private drafts & thoughts auto-saved to your server
+                </AppText>
+              </View>
+
+              <View style={styles.notesCtaPill}>
+                <AppText type="bold" style={styles.notesCtaText}>
+                  Write Note
+                </AppText>
+                <ChevronRight size={15} color={colors.primaryText} />
+              </View>
+            </TouchableOpacity>
 
             {/* Section Header */}
             <View style={styles.listHeader}>
@@ -675,95 +732,152 @@ const useStyles = makeThemedStyles((c) => ({
     paddingBottom: 120,
   },
 
-  // 2-Column Action Grid
-  actionGrid: {
-    flexDirection: "row",
+  // Stacked Create Circle & Join by Code Layout
+  circleActionsStack: {
     gap: 10,
     marginBottom: 14,
   },
-  actionCard: {
-    flex: 1,
-    backgroundColor: c.card,
+  createCircleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: c.primary,
     borderRadius: 16,
     padding: 14,
-    borderWidth: 1,
-    borderColor: c.border,
+    gap: 12,
   },
-  actionCardPrimary: {
-    backgroundColor: c.primary,
-    borderColor: c.primary,
-  },
-  actionIconDark: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: "rgba(0,0,0,0.1)",
+  createIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: "rgba(0,0,0,0.14)",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
   },
-  actionIconNeutral: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+  rowTextBlock: {
+    flex: 1,
+  },
+  createTitleText: {
+    fontSize: 15,
+    color: c.primaryText,
+  },
+  createSubText: {
+    fontSize: 12,
+    color: c.primaryText,
+    opacity: 0.8,
+    marginTop: 1,
+  },
+  joinCodeContainer: {
+    backgroundColor: c.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    overflow: "hidden",
+  },
+  joinCodeHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    gap: 12,
+  },
+  joinIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     backgroundColor: c.background,
     borderWidth: 1,
     borderColor: c.border,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 10,
   },
-  actionTitlePrimary: {
-    fontSize: 14.5,
-    color: c.primaryText,
-  },
-  actionSubPrimary: {
-    fontSize: 12,
-    color: c.primaryText,
-    opacity: 0.75,
-    marginTop: 1,
-  },
-  actionTitle: {
-    fontSize: 14.5,
+  joinTitleText: {
+    fontSize: 15,
     color: c.text,
   },
-  actionSub: {
+  joinSubText: {
     fontSize: 12,
     color: c.textMuted,
     marginTop: 1,
   },
-
-  // Collapsible Invite Row
-  inviteCard: {
+  inviteInlineBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginBottom: 18,
-  },
-  inviteInputWrap: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 44,
-    borderWidth: 1,
-    borderColor: c.border,
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    paddingTop: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: c.border,
   },
   inviteInput: {
     flex: 1,
-    marginLeft: 8,
+    backgroundColor: c.background,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 42,
     fontSize: 14,
     color: c.text,
+    borderWidth: 1,
+    borderColor: c.border,
   },
   inviteGoBtn: {
-    width: 44,
-    height: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    height: 42,
+    paddingHorizontal: 14,
     borderRadius: 12,
     backgroundColor: c.primary,
+  },
+  inviteGoLabel: {
+    fontSize: 13,
+    color: c.primaryText,
+  },
+
+  // Personal Notes Banner Card
+  notesBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: c.card,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    gap: 12,
+  },
+  notesIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: c.primarySoft,
     alignItems: "center",
     justifyContent: "center",
+  },
+  notesCopy: {
+    flex: 1,
+  },
+  notesTitle: {
+    fontSize: 14.5,
+    color: c.text,
+  },
+  notesDesc: {
+    fontSize: 12,
+    color: c.textMuted,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  notesCtaPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: c.primary,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+    gap: 2,
+  },
+  notesCtaText: {
+    fontSize: 12,
+    color: c.primaryText,
   },
 
   // List Header
@@ -772,7 +886,7 @@ const useStyles = makeThemedStyles((c) => ({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 4,
-    marginTop: 6,
+    marginTop: 4,
     marginBottom: 8,
   },
   listTitle: {

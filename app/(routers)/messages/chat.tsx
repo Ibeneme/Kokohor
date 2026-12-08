@@ -26,6 +26,7 @@ import { Audio } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
 import * as FileSystemLegacy from "expo-file-system/legacy";
 import { AppText } from "@/src/ui/AppText";
+import { useCallAvailability } from "@/src/contexts/CallAvailabilityProvider";
 import {
   Send,
   ChevronLeft,
@@ -43,7 +44,6 @@ import {
   Clock,
   Phone,
   Video,
-  AlertTriangle,
   MoreVertical,
   BellOff,
   Search,
@@ -330,11 +330,6 @@ const ChatScreen = () => {
     });
     setReactionTarget(null);
   };
-
-  const [showBetaModal, setShowBetaModal] = useState(false);
-  const [pendingCallType, setPendingCallType] = useState<"audio" | "video">(
-    "audio",
-  );
 
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isTypingRef = useRef(false);
@@ -693,7 +688,15 @@ const ChatScreen = () => {
     isPeerOnline,
   ]);
 
+  const { callsEnabled, disabledMessage } = useCallAvailability();
+
   const handleInitiateCall = (type: "audio" | "video") => {
+    // Second line of defence: the button is hidden, but a stale render or
+    // a deep link could still reach here.
+    if (!callsEnabled) {
+      appAlert("Calls unavailable", disabledMessage);
+      return;
+    }
     if (iBlockedThem) {
       appAlert(
         "Blocked",
@@ -701,12 +704,6 @@ const ChatScreen = () => {
       );
       return;
     }
-    setPendingCallType(type);
-    setShowBetaModal(true);
-  };
-
-  const executeCall = () => {
-    setShowBetaModal(false);
     requestAwareCall(
       router,
       {
@@ -716,7 +713,7 @@ const ChatScreen = () => {
         receiverName,
         receiverProfilePicture: receiverProfilePicture || "",
       },
-      pendingCallType,
+      type,
     );
   };
 
@@ -1405,22 +1402,29 @@ const ChatScreen = () => {
         </TouchableOpacity>
 
         <View style={styles.headerRight}>
-          <TouchableOpacity
-            style={styles.headerIconBtn}
-            onPress={() => handleInitiateCall("audio")}
-            activeOpacity={0.75}
-            accessibilityLabel="Voice call"
-          >
-            <Phone size={16} color={tc.text} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.headerIconBtn}
-            onPress={() => handleInitiateCall("video")}
-            activeOpacity={0.75}
-            accessibilityLabel="Video call"
-          >
-            <Video size={16} color={tc.text} />
-          </TouchableOpacity>
+          {/* Hidden while calling is switched off app-wide. The server
+              refuses the call either way; this just avoids offering a
+              button that cannot work. */}
+          {callsEnabled && (
+            <>
+              <TouchableOpacity
+                style={styles.headerIconBtn}
+                onPress={() => handleInitiateCall("audio")}
+                activeOpacity={0.75}
+                accessibilityLabel="Voice call"
+              >
+                <Phone size={16} color={tc.text} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.headerIconBtn}
+                onPress={() => handleInitiateCall("video")}
+                activeOpacity={0.75}
+                accessibilityLabel="Video call"
+              >
+                <Video size={16} color={tc.text} />
+              </TouchableOpacity>
+            </>
+          )}
           <TouchableOpacity
             style={[
               styles.headerIconBtn,
@@ -1469,7 +1473,6 @@ const ChatScreen = () => {
         targetType="user"
         targetId={receiverId}
         targetName={receiverName}
-        roomUuid={uuid}
       />
 
       <KeyboardAvoidingView
@@ -1511,7 +1514,6 @@ const ChatScreen = () => {
 
         {/* DOCKED COMPOSER */}
         <View style={[styles.bottomWrapper, { paddingBottom: bottomInset }]}>
-          {/* Inline Attachment Tray */}
           {showOptions && (
             <View style={styles.attachmentTray}>
               <TouchableOpacity
@@ -1562,7 +1564,6 @@ const ChatScreen = () => {
             </View>
           )}
 
-          {/* Reply Banner */}
           {replyingTo && (
             <View style={styles.contextBanner}>
               <View style={styles.contextBar} />
@@ -1596,7 +1597,6 @@ const ChatScreen = () => {
             </View>
           )}
 
-          {/* Edit Banner */}
           {editingMessageId && (
             <View style={styles.contextBanner}>
               <View style={styles.contextBar} />
@@ -1948,69 +1948,6 @@ const ChatScreen = () => {
                 </View>
               )}
             </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Beta Call Warning Bottom Modal */}
-      <Modal
-        visible={showBetaModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowBetaModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.bottomModalContainer}>
-            <View style={styles.modalIndicator} />
-            <View style={styles.warningIconCircle}>
-              <AlertTriangle size={28} color={tc.warning} />
-            </View>
-            <AppText type="bold" style={styles.modalTitle}>
-              Calls are in Beta
-            </AppText>
-            <AppText style={styles.modalDescription}>
-              Voice and video calling features are currently in beta testing.
-              You may experience occasional issues while calling{" "}
-              <AppText type="bold" style={{ color: tc.text }}>
-                {receiverName || "this user"}
-              </AppText>
-              .
-            </AppText>
-
-            <TouchableOpacity
-              style={styles.continueButton}
-              onPress={executeCall}
-              activeOpacity={0.82}
-            >
-              {pendingCallType === "video" ? (
-                <Video
-                  size={17}
-                  color={PRIMARY_TEXT}
-                  style={{ marginRight: 8 }}
-                />
-              ) : (
-                <Phone
-                  size={17}
-                  color={PRIMARY_TEXT}
-                  style={{ marginRight: 8 }}
-                />
-              )}
-              <AppText type="bold" style={styles.continueButtonText}>
-                {pendingCallType === "video"
-                  ? "Start Video Call"
-                  : "Proceed to Call"}
-              </AppText>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.cancelButton}
-              onPress={() => setShowBetaModal(false)}
-              activeOpacity={0.8}
-            >
-              <AppText type="bold" style={styles.cancelButtonText}>
-                Cancel
-              </AppText>
-            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -2462,76 +2399,6 @@ const useStyles = makeThemedStyles((c) => {
       height: 6,
       borderRadius: 3,
       backgroundColor: c.textMuted,
-    },
-
-    // Beta Call Modal (Flat)
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0, 0, 0, 0.55)",
-      justifyContent: "flex-end",
-    },
-    bottomModalContainer: {
-      backgroundColor: c.modalBackground,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      borderTopWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 24,
-      paddingTop: 12,
-      paddingBottom: 34,
-      alignItems: "center",
-    },
-    modalIndicator: {
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: c.surfaceAlt,
-      marginBottom: 18,
-    },
-    warningIconCircle: {
-      width: 54,
-      height: 54,
-      borderRadius: 16,
-      backgroundColor: c.primarySoft,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 12,
-    },
-    modalTitle: {
-      fontSize: 19,
-      color: c.text,
-      marginBottom: 8,
-    },
-    modalDescription: {
-      fontSize: 14,
-      color: c.textMuted,
-      textAlign: "center",
-      lineHeight: 20,
-      marginBottom: 22,
-    },
-    continueButton: {
-      width: "100%",
-      backgroundColor: PRIMARY_YELLOW,
-      paddingVertical: 15,
-      borderRadius: 14,
-      flexDirection: "row",
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 8,
-    },
-    continueButtonText: {
-      fontSize: 15,
-      color: PRIMARY_TEXT,
-    },
-    cancelButton: {
-      width: "100%",
-      paddingVertical: 12,
-      alignItems: "center",
-      marginBottom: 16,
-    },
-    cancelButtonText: {
-      fontSize: 14.5,
-      color: c.textMuted,
     },
   };
 });

@@ -141,7 +141,6 @@ export default function AudioCallScreen({
   incomingOffer = null,
   onCallEnd,
 }: AudioCallScreenProps) {
-  // Extract socket from context hook (fallback to propSocket if provided)
   const { socket: contextSocket } = useSocket();
   const socket = propSocket || contextSocket;
 
@@ -156,12 +155,7 @@ export default function AudioCallScreen({
   const localStreamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // --- 1. CLEANUP UTILITY ---
   const terminateCall = useCallback(() => {
-    console.log(
-      "[AudioCallScreen] Terminating call setup & cleaning resources"
-    );
-
     InCallManager.stop();
 
     if (timerRef.current) {
@@ -183,11 +177,7 @@ export default function AudioCallScreen({
     onCallEnd();
   }, [onCallEnd]);
 
-  // --- 2. HANG UP ACTION ---
   const handleHangUp = useCallback(() => {
-    console.log(
-      `[AudioCallScreen] User explicitly ended call in room: ${roomId}`
-    );
     if (socket) {
       socket.emit("kookohor-end-call", {
         roomId,
@@ -198,11 +188,7 @@ export default function AudioCallScreen({
     terminateCall();
   }, [socket, roomId, callerId, receiverId, terminateCall]);
 
-  // --- 3. INIT AUDIO MEDIA & PEER CONNECTION ---
   const initAudioMedia = useCallback(async () => {
-    console.log("[AudioCallScreen] Initializing audio-only WebRTC session...");
-
-    // Stop any leftover ringtone and start ringback (for outgoing caller)
     InCallManager.stopRingtone();
     if (!isIncomingCall) {
       InCallManager.start({ media: "audio", ringback: "_BUNDLE_" });
@@ -213,7 +199,6 @@ export default function AudioCallScreen({
     InCallManager.setKeepScreenOn(true);
     InCallManager.setSpeakerphoneOn(false);
 
-    // Get Audio Stream Only
     const stream = (await mediaDevices.getUserMedia({
       audio: true,
       video: false,
@@ -224,14 +209,11 @@ export default function AudioCallScreen({
     const pc = new RTCPeerConnection(ICE_SERVERS);
     peerConnection.current = pc;
 
-    // Add local audio track
     stream.getTracks().forEach((track) => {
       pc.addTrack(track, stream);
     });
 
-    pc.ontrack = (event) => {
-      console.log("[AudioCallScreen] Remote stream track received");
-      // Stop the caller's outgoing ringback sound
+    pc.ontrack = () => {
       InCallManager.stopRingback();
       setCallStatus("connected");
 
@@ -251,22 +233,12 @@ export default function AudioCallScreen({
     return pc;
   }, [socket, roomId, isIncomingCall]);
 
-  // --- 4. LIFECYCLE & SOCKET SIGNALLING ---
   useEffect(() => {
-    if (!socket || !roomId) {
-      console.error("[AudioCallScreen] Missing socket or roomId setup!");
-      return;
-    }
+    if (!socket || !roomId) return;
 
     let isMounted = true;
 
     const startCallPipeline = async () => {
-      console.log(`[AudioCallScreen] Joining call room payload:`, {
-        roomId,
-        callerId,
-        receiverId,
-      });
-
       socket.emit("kookohor-join-room", {
         roomId,
         callerId,
@@ -275,8 +247,7 @@ export default function AudioCallScreen({
 
       const pc = await initAudioMedia();
 
-      if (isIncomingCall && incomingOffer) {
-        console.log("[AudioCallScreen] Handling incoming offer call flow");
+      if (isIncomingCall && incomingOffer && isMounted) {
         await pc.setRemoteDescription(new RTCSessionDescription(incomingOffer));
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
@@ -286,12 +257,9 @@ export default function AudioCallScreen({
 
     startCallPipeline();
 
-    // SOCKET LISTENERS
     const handleUserConnected = async (data: any) => {
-      console.log("[AudioCallScreen] Socket user-connected received:", data);
       const pc = peerConnection.current;
       if (pc) {
-        console.log("[AudioCallScreen] Creating outgoing call offer...");
         const offer = await pc.createOffer({});
         await pc.setLocalDescription(offer);
         const targetId = typeof data === "string" ? data : roomId;
@@ -300,7 +268,6 @@ export default function AudioCallScreen({
     };
 
     const handleOffer = async (offer: any) => {
-      console.log("[AudioCallScreen] Received offer event");
       const pc = peerConnection.current;
       if (pc) {
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
@@ -311,7 +278,6 @@ export default function AudioCallScreen({
     };
 
     const handleAnswer = async (answer: any) => {
-      console.log("[AudioCallScreen] Received answer event");
       const pc = peerConnection.current;
       if (pc) {
         await pc.setRemoteDescription(new RTCSessionDescription(answer));
@@ -319,7 +285,6 @@ export default function AudioCallScreen({
     };
 
     const handleIceCandidate = async (candidate: any) => {
-      console.log("[AudioCallScreen] Received remote ICE candidate");
       const pc = peerConnection.current;
       if (pc && candidate) {
         await pc.addIceCandidate(new RTCIceCandidate(candidate));
@@ -327,7 +292,6 @@ export default function AudioCallScreen({
     };
 
     const handleCallEnded = () => {
-      console.log("[AudioCallScreen] Remote user ended the call");
       terminateCall();
     };
 
@@ -358,16 +322,12 @@ export default function AudioCallScreen({
     terminateCall,
   ]);
 
-  // --- CONTROLS ---
   const toggleMute = () => {
     if (localStreamRef.current) {
       const audioTrack = localStreamRef.current.getAudioTracks()[0];
       if (audioTrack) {
         audioTrack.enabled = !audioTrack.enabled;
         setIsMuted(!audioTrack.enabled);
-        console.log(
-          `[AudioCallScreen] Audio track state: muted=${!audioTrack.enabled}`
-        );
       }
     }
   };
@@ -376,7 +336,6 @@ export default function AudioCallScreen({
     const nextState = !isSpeakerOn;
     setIsSpeakerOn(nextState);
     InCallManager.setSpeakerphoneOn(nextState);
-    console.log(`[AudioCallScreen] Speakerphone set to: ${nextState}`);
   };
 
   const formatDuration = (seconds: number) => {
@@ -389,6 +348,12 @@ export default function AudioCallScreen({
     <SafeAreaView style={styles.container}>
       {/* CALL HEADER & METADATA */}
       <View style={styles.header}>
+        <View style={styles.betaBadge}>
+          <AppText type="bold" style={styles.betaBadgeText}>
+            BETA CALLS
+          </AppText>
+        </View>
+
         <View style={styles.avatarContainer}>
           {receiverProfilePicture ? (
             <Image
@@ -410,7 +375,7 @@ export default function AudioCallScreen({
           {callStatus === "connecting" ? (
             <View style={styles.connectingBox}>
               <ActivityIndicator
-                color="#D97706"
+                color="#FFC107"
                 size="small"
                 style={{ marginRight: 8 }}
               />
@@ -422,11 +387,17 @@ export default function AudioCallScreen({
             </AppText>
           )}
         </View>
+
+        <View style={styles.betaNoteCard}>
+          <AppText style={styles.betaNoteText}>
+            Calls are in beta — you may experience occasional call bugs or
+            connection drops.
+          </AppText>
+        </View>
       </View>
 
       {/* CONTROLS */}
       <View style={styles.controlsContainer}>
-        {/* Mute Button */}
         <TouchableOpacity
           style={[styles.controlBtn, isMuted && styles.controlBtnActive]}
           onPress={toggleMute}
@@ -438,12 +409,10 @@ export default function AudioCallScreen({
           )}
         </TouchableOpacity>
 
-        {/* End Call Button */}
         <TouchableOpacity style={styles.endCallBtn} onPress={handleHangUp}>
           <PhoneOffIcon size={28} color="#FFF" />
         </TouchableOpacity>
 
-        {/* Speaker Button */}
         <TouchableOpacity
           style={[styles.controlBtn, isSpeakerOn && styles.controlBtnActive]}
           onPress={toggleSpeaker}
@@ -460,42 +429,57 @@ const { width } = Dimensions.get("window");
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0F172A",
+    backgroundColor: "#09090B",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 40,
+    paddingVertical: 36,
   },
   header: {
     alignItems: "center",
-    marginTop: 60,
+    marginTop: 28,
+    paddingHorizontal: 24,
+  },
+  betaBadge: {
+    backgroundColor: "rgba(255, 193, 7, 0.16)",
+    borderWidth: 1,
+    borderColor: "#FFC107",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    marginBottom: 18,
+  },
+  betaBadgeText: {
+    fontSize: 11,
+    color: "#FFC107",
+    letterSpacing: 0.6,
   },
   avatarContainer: {
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    borderWidth: 3,
-    borderColor: "#D97706",
+    width: 124,
+    height: 124,
+    borderRadius: 62,
+    borderWidth: 2,
+    borderColor: "#FFC107",
     overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 18,
   },
   avatar: {
     width: "100%",
     height: "100%",
   },
   avatarFallback: {
-    backgroundColor: "#1E293B",
+    backgroundColor: "#141416",
     justifyContent: "center",
     alignItems: "center",
   },
   name: {
     fontSize: 24,
-    color: "#FFFFFF",
-    marginBottom: 8,
+    color: "#FAFAFA",
+    marginBottom: 6,
   },
   statusRow: {
-    height: 30,
+    height: 28,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -504,43 +488,56 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   statusText: {
-    fontSize: 16,
-    color: "#94A3B8",
+    fontSize: 15,
+    color: "#A1A1AA",
   },
   timerText: {
-    fontSize: 18,
-    color: "#10B981",
+    fontSize: 17,
+    color: "#22C55E",
     fontWeight: "600",
+  },
+  betaNoteCard: {
+    marginTop: 14,
+    backgroundColor: "#141416",
+    borderWidth: 1,
+    borderColor: "#26262A",
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  betaNoteText: {
+    fontSize: 12,
+    color: "#A1A1AA",
+    textAlign: "center",
+    lineHeight: 17,
   },
   controlsContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-evenly",
     width: width * 0.8,
-    marginBottom: 30,
+    marginBottom: 24,
   },
   controlBtn: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    backgroundColor: "#141416",
+    borderWidth: 1,
+    borderColor: "#26262A",
     justifyContent: "center",
     alignItems: "center",
   },
   controlBtnActive: {
     backgroundColor: "#EF4444",
+    borderColor: "#EF4444",
   },
   endCallBtn: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 66,
+    height: 66,
+    borderRadius: 33,
     backgroundColor: "#EF4444",
     justifyContent: "center",
     alignItems: "center",
-    elevation: 4,
-    shadowColor: "#EF4444",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
   },
 });

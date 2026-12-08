@@ -12,21 +12,20 @@ import { THEMES, ThemeColors, ThemeMode, ThemeName } from "@/src/theme/tokens";
 import { fontFamily, typeStyle } from "@/src/theme/typography";
 
 const STORAGE_KEY = "kokohor_theme_preference";
-const VALID_MODES: ThemeMode[] = ["light", "dim", "dark", "system"];
+const VALID_MODES: ThemeMode[] = ["light", "dark", "system"];
 
 type ThemeContextValue = {
-  /** The user's stored preference: "light" | "dim" | "dark" | "system". */
+  /** The user's stored preference: "light" | "dark" | "system". */
   mode: ThemeMode;
   /** The concrete theme being applied once "system" is resolved. */
   themeName: ThemeName;
-  /** Light vs dark family — "dim" resolves to "dark". */
   resolvedScheme: "light" | "dark";
   isDark: boolean;
   colors: ThemeColors;
   fontFamily: typeof fontFamily;
   typeStyle: typeof typeStyle;
   setMode: (mode: ThemeMode) => void;
-  /** Cycles light -> dim -> dark -> system -> light. */
+  /** Cycles light -> dark -> system -> light. */
   toggleMode: () => void;
   isLoaded: boolean;
 };
@@ -43,10 +42,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const stored = await AsyncStorage.getItem(STORAGE_KEY);
-        // "darkBlue" was removed — anyone who picked it lands on Dark.
-        const migrated = stored === "darkBlue" ? "dark" : stored;
+        // Migrate removed themes ("dim", "darkBlue") cleanly to "dark".
+        const migrated =
+          stored === "dim" || stored === "darkBlue" ? "dark" : stored;
         if (!cancelled && migrated && VALID_MODES.includes(migrated as ThemeMode)) {
           setModeState(migrated as ThemeMode);
+          if (migrated !== stored) {
+            AsyncStorage.setItem(STORAGE_KEY, migrated).catch(() => {});
+          }
         }
       } catch (err) {
         console.warn("ThemeProvider: failed to read stored preference", err);
@@ -73,7 +76,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const themeName: ThemeName =
     mode === "system" ? (systemScheme === "dark" ? "dark" : "light") : mode;
-  const resolvedScheme: "light" | "dark" = themeName === "light" ? "light" : "dark";
+  const resolvedScheme: "light" | "dark" = themeName;
   const colors = THEMES[themeName];
 
   const value = useMemo<ThemeContextValue>(

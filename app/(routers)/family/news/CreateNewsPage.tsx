@@ -55,9 +55,9 @@ const CreateNewsPage = () => {
   const [loading, setLoading] = useState(false);
 
   const pickImage = async () => {
-    const remaining = 5 - images.length; // server limit: 5 photos
+    const remaining = 30 - images.length;
     if (remaining <= 0) {
-      appAlert("Photo limit", "You can attach up to 5 photos.");
+      appAlert("Photo limit", "You can attach up to 30 photos to one update.");
       return;
     }
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -68,7 +68,7 @@ const CreateNewsPage = () => {
     });
 
     if (!result.canceled) {
-      setImages((prev) => [...prev, ...result.assets].slice(0, 5));
+      setImages((prev) => [...prev, ...result.assets].slice(0, 30));
     }
   };
 

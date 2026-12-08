@@ -360,7 +360,7 @@ export default function CallBanner() {
                       }}
                       activeOpacity={0.85}
                     >
-                      <Phone size={18} color="#0B0F19" />
+                      <Phone size={18} color="#09090B" />
                     </TouchableOpacity>
                   </>
                 ) : (
@@ -397,7 +397,7 @@ export default function CallBanner() {
                     </TouchableOpacity>
 
                     <View style={styles.returnPill}>
-                      <Phone size={13} color="#0B0F19" />
+                      <Phone size={13} color="#09090B" />
                       <AppText type="bold" style={styles.returnText}>
                         Return
                       </AppText>
@@ -430,11 +430,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderWidth: 1.5,
     borderColor: BORDER_SUBTLE,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.5,
-    shadowRadius: 22,
-    elevation: 18,
   },
   minimizedBanner: {
     maxWidth: 150,
@@ -481,7 +476,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: SUCCESS_GREEN,
     borderWidth: 2.5,
-    borderColor: "#0B0F19",
+    borderColor: "#09090B",
   },
   liveDotRinging: {
     backgroundColor: PRIMARY_ACCENT,
@@ -548,10 +543,6 @@ const styles = StyleSheet.create({
     backgroundColor: SUCCESS_GREEN,
     justifyContent: "center",
     alignItems: "center",
-    shadowColor: SUCCESS_GREEN,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
-    shadowRadius: 6,
   },
   declineBtn: {
     width: 46,
@@ -602,7 +593,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   returnText: {
-    color: "#0B0F19",
+    color: "#09090B",
     fontSize: 12,
     letterSpacing: -0.1,
   },

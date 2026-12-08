@@ -206,11 +206,6 @@ const useStyles = makeThemedStyles((c) => {
     backgroundColor: PRIMARY_YELLOW,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: DARK,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
   },
 
   scrollBody: { padding: 24 },
@@ -252,11 +247,6 @@ const useStyles = makeThemedStyles((c) => {
     borderWidth: 1,
     borderColor: BORDER,
     color: DARK,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 8,
-    elevation: 1,
   },
   textArea: {
     height: 250,
@@ -272,8 +262,7 @@ const useStyles = makeThemedStyles((c) => {
     fontSize: 12,
     color: GRAY,
     lineHeight: 18,
-    fontStyle: "italic",
-  },
+    },
 };
 });
 

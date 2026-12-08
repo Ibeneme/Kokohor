@@ -1,3 +1,4 @@
+import { contentTypeNoun } from "@/src/utils/familyModules";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import {
   View,
@@ -345,7 +346,6 @@ const createStyles = (palette: ContentListPalette) =>
       borderRadius: 30,
       justifyContent: "center",
       alignItems: "center",
-      elevation: 5,
     },
     centered: {
       flex: 1,
@@ -483,14 +483,32 @@ export default function ContentListScreen() {
   const {
     familyId,
     contentType: rawType,
+    contentTypes: rawTypes,
+    addTypes: rawAddTypes,
+    title: rawTitle,
     isOwner,
   } = useLocalSearchParams<{
     familyId: string;
     contentType: string;
+    contentTypes?: string;
+    addTypes?: string;
+    title?: string;
     isOwner: string;
   }>();
 
   const contentType = (rawType as string) || "History";
+  // A module can hold several entry types ("Our Village & Traditions").
+  const listTypes = useMemo(() => {
+    const parsed = String(rawTypes || "").split(",").map((t) => t.trim()).filter(Boolean);
+    return parsed.length ? parsed : [contentType];
+  }, [rawTypes, contentType]);
+  const addTypes = useMemo(() => {
+    const parsed = String(rawAddTypes || "").split(",").map((t) => t.trim()).filter(Boolean);
+    return parsed.length ? parsed : listTypes;
+  }, [rawAddTypes, listTypes]);
+  const fetchType = listTypes.join(",");
+  const screenTitle = (rawTitle as string) || contentType;
+  const [typeFilter, setTypeFilter] = useState<string | null>(null);
   // Family owner: can moderate (delete) any entry. Editing is creator-only
   // (the server enforces both — see routes/kokohor/familyContent.js).
   const isFamilyOwner = isOwner === "true";
@@ -526,10 +544,10 @@ export default function ContentListScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (familyId && contentType) {
-        dispatch(fetchFamilyContent({ familyId, type: contentType }));
+      if (familyId && fetchType) {
+        dispatch(fetchFamilyContent({ familyId, type: fetchType }));
       }
-    }, [familyId, contentType, dispatch]),
+    }, [familyId, fetchType, dispatch]),
   );
 
   useEffect(() => {
@@ -539,7 +557,10 @@ export default function ContentListScreen() {
   const filteredContents = useMemo(() => {
     // The slice is shared by every content module — only show this type.
     let result = (contents || []).filter(
-      (item: any) => !item?.contentType || item.contentType === contentType,
+      (item: any) =>
+        !item?.contentType ||
+        (listTypes.includes(item.contentType) &&
+          (!typeFilter || item.contentType === typeFilter)),
     );
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -550,7 +571,7 @@ export default function ContentListScreen() {
       );
     }
     return result;
-  }, [contents, searchQuery, contentType]);
+  }, [contents, searchQuery, listTypes, typeFilter]);
 
   const handleLike = (id: string) => {
     if (!user?._id) return;
@@ -582,8 +603,31 @@ export default function ContentListScreen() {
   const openItem = (item: any, mode: "view" | "edit") =>
     router.push({
       pathname: "/family/contents/content-form",
-      params: { familyId, contentType, mode, itemId: item._id },
+      params: {
+        familyId,
+        contentType: item?.contentType || contentType,
+        mode,
+        itemId: item._id,
+      },
     });
+
+  const addEntry = (type: string) =>
+    router.push({
+      pathname: "/family/contents/content-form",
+      params: { familyId, contentType: type, mode: "add" },
+    });
+
+  const handleAdd = () => {
+    if (typeFilter) return addEntry(typeFilter);
+    if (addTypes.length <= 1) return addEntry(addTypes[0] || contentType);
+    appAlert("Add to " + screenTitle, "What would you like to add?", [
+      ...addTypes.map((t) => ({
+        text: contentTypeNoun(t),
+        onPress: () => addEntry(t),
+      })),
+      { text: "Cancel", style: "cancel" as const },
+    ]);
+  };
 
   const renderVideoSection = (rawUrl: string) => {
     const validUrl = validateVideoUrl(rawUrl);
@@ -701,11 +745,13 @@ export default function ContentListScreen() {
         >
           <View style={{ flex: 1 }}>
             <AppText style={styles.labelSmall}>
-              {isPatriarch
-                ? "PATRIARCH NAME"
-                : isResolution
-                  ? "RESOLUTION"
-                  : "ENTRY TITLE"}
+              {listTypes.length > 1
+                ? contentTypeNoun(item?.contentType).toUpperCase()
+                : isPatriarch
+                  ? "PATRIARCH NAME"
+                  : isResolution
+                    ? "RESOLUTION"
+                    : "ENTRY TITLE"}
             </AppText>
             <View style={styles.titleWithStatus}>
               <AppText type="bold" style={styles.cardTitle}>
@@ -946,8 +992,8 @@ export default function ContentListScreen() {
         </TouchableOpacity>
         {!isSearchActive ? (
           <>
-            <AppText type="bold" style={styles.headerTitle}>
-              {contentType}
+            <AppText type="bold" style={styles.headerTitle} numberOfLines={1}>
+              {screenTitle}
             </AppText>
             <TouchableOpacity onPress={() => setIsSearchActive(true)}>
               <Search size={24} color={palette.text} />
@@ -987,11 +1033,41 @@ export default function ContentListScreen() {
           renderItem={renderItem}
           keyExtractor={(item) => item._id}
           contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          ListHeaderComponent={
+            listTypes.length > 1 ? (
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                {[null, ...listTypes].map((t) => {
+                  const active = typeFilter === t;
+                  return (
+                    <TouchableOpacity
+                      key={t || "all"}
+                      onPress={() => setTypeFilter(t)}
+                      style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 7,
+                        borderRadius: 16,
+                        borderWidth: 1,
+                        borderColor: active ? palette.primary : palette.border,
+                        backgroundColor: active ? palette.primary : "transparent",
+                      }}
+                    >
+                      <AppText
+                        type="bold"
+                        style={{ fontSize: 12, color: active ? palette.primaryText : palette.textMuted }}
+                      >
+                        {t ? contentTypeNoun(t) : "All"}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : null
+          }
           refreshControl={
             <RefreshControl
               refreshing={loading}
               onRefresh={() =>
-                dispatch(fetchFamilyContent({ familyId, type: contentType }))
+                dispatch(fetchFamilyContent({ familyId, type: fetchType }))
               }
               tintColor={palette.primary}
             />
@@ -1007,12 +1083,7 @@ export default function ContentListScreen() {
       )}
       <TouchableOpacity
         style={styles.fab}
-        onPress={() =>
-          router.push({
-            pathname: "/family/contents/content-form",
-            params: { familyId, contentType, mode: "add" },
-          })
-        }
+        onPress={handleAdd}
       >
         <Plus size={32} color={palette.primaryText} />
       </TouchableOpacity>

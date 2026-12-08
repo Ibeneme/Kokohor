@@ -38,6 +38,7 @@ export const FAMILY_POST_CONTENT_TYPES = [
   "Language Lesson",
   "King",
   "Patriarch",
+  "Hero",
   "Resolution",
   "Suggestion Box",
   "My Village",
@@ -57,6 +58,8 @@ export interface FeedAuthor {
   firstName?: string;
   lastName?: string;
   profilePicture?: string;
+  /** Character-avatar config, shown whenever profilePicture is empty. */
+  avatarConfig?: Record<string, any> | null;
   verificationStatus?: "unverified" | "pending" | "verified" | "rejected";
   verificationBadgeVisible?: boolean;
 }
@@ -245,6 +248,12 @@ export const createContent = createAsyncThunk(
       videoUrl?: string;
       voiceNote?: { url: string; duration?: number };
       meta?: Record<string, any>;
+      /**
+       * Idempotency key for a send that was queued offline. The server
+       * returns the already-stored message instead of creating a second
+       * one, so a retry after a lost acknowledgement is harmless.
+       */
+      clientTempId?: string;
     },
     { rejectWithValue }
   ) => {
@@ -252,7 +261,15 @@ export const createContent = createAsyncThunk(
       const res = await axiosInstance.post("/feed", payload);
       return res.data.content as FeedContent;
     } catch (error: any) {
-      return rejectWithValue(error?.data?.message || error.response?.data?.message || "Failed to post content");
+      // Stays a plain string: callers pass this straight into appAlert
+      // (see tasks/CreateTaskPage.tsx), and an object here would render as
+      // "[object Object]". The outbox classifies retryable-vs-permanent
+      // from NetInfo instead, which is the authority on connectivity.
+      return rejectWithValue(
+        error?.data?.message ||
+          error.response?.data?.message ||
+          "Failed to post content"
+      );
     }
   }
 );

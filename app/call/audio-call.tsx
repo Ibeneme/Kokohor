@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import {
   View,
   StyleSheet,
   TouchableOpacity,
   Animated,
   BackHandler,
-  } from "react-native";
+} from "react-native";
 import { Image } from "expo-image";
 import {
   SafeAreaView,
@@ -29,16 +29,18 @@ import { renderableStreamURL } from "@/src/utils/mediaStream";
 import { AppText } from "@/src/ui/AppText";
 import { useCall } from "@/src/contexts/CallProvider";
 import { appAlert } from "@/src/ui/Dialog";
+import { useSingleFlight } from "@/src/utils/useSingleFlight";
 
 const COLORS = {
-  background: "#F5E6CC",
-  surface: "rgba(255, 255, 255, 0.85)",
-  primary: "#EAB308",
+  background: "#09090B",
+  surface: "#141416",
+  border: "#26262A",
+  primary: "#FFC107",
   primaryDark: "#854D0E",
-  black: "#1E1B18",
+  black: "#111113",
   textDark: "#292524",
-  textMuted: "#78716C",
-  white: "#FFFFFF",
+  textMuted: "#A1A1AA",
+  white: "#FAFAFA",
   danger: "#EF4444",
 };
 
@@ -98,20 +100,25 @@ export default function CallScreen() {
   const isCaller =
     isCallerParam !== undefined
       ? isCallerParam === "true"
-      : callInfo?.isCaller ?? false;
+      : (callInfo?.isCaller ?? false);
 
   const isVideoMode = isVideoCall;
-  // Only render <RTCView> for a stream with a live video track; the front
-  // camera preview is mirrored (selfie view), the remote video never is.
   const remoteVideoURL = renderableStreamURL(remoteVideoStream);
   const localVideoURL = renderableStreamURL(localVideoStream);
   const requestedCallType: "audio" | "video" =
     callTypeParam === "video" || initialMode === "video"
       ? "video"
-      : callInfo?.callType ?? "audio";
+      : (callInfo?.callType ?? "audio");
   const pulseAnim = useRef(new Animated.Value(1)).current;
+  const connectedRoomRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-  // 🔍 Console log state changes
   useEffect(() => {
     console.log("📊 [CallScreen State Update]", {
       callStatus,
@@ -136,19 +143,34 @@ export default function CallScreen() {
     remoteVideoStream,
   ]);
 
+  useEffect(() => {
+    if (callStatus !== "ended" && callStatus !== "idle") return;
+    const t = setTimeout(() => {
+      if (!mountedRef.current) return;
+      console.log("🚪 [CallScreen] Terminal status — closing call screen.");
+      try {
+        if (router.canGoBack()) router.back();
+        else router.replace("/(tabs)/home");
+      } catch (err) {
+        console.warn("⚠️ [CallScreen] close failed:", err);
+      }
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [callStatus, router]);
+
   useFocusEffect(
     useCallback(() => {
       console.log(
-        "👁️ [CallScreen] Screen focused -> Setting onCallScreen to true"
+        "👁️ [CallScreen] Screen focused -> Setting onCallScreen to true",
       );
       setOnCallScreen(true);
       return () => {
         console.log(
-          "👁️ [CallScreen] Screen unfocused -> Setting onCallScreen to false"
+          "👁️ [CallScreen] Screen unfocused -> Setting onCallScreen to false",
         );
         setOnCallScreen(false);
       };
-    }, [setOnCallScreen])
+    }, [setOnCallScreen]),
   );
 
   useEffect(() => {
@@ -162,10 +184,16 @@ export default function CallScreen() {
 
     if (!activeRoomId || !activeCallerId || !activeReceiverId) {
       console.log(
-        "⚠️ [CallScreen] Missing required call IDs, skipping connectCall."
+        "⚠️ [CallScreen] Missing required call IDs, skipping connectCall.",
       );
       return;
     }
+
+    if (connectedRoomRef.current === activeRoomId) {
+      console.log("↩️ [CallScreen] Already connected this room, skipping.");
+      return;
+    }
+    connectedRoomRef.current = activeRoomId;
 
     connectCall({
       roomId: activeRoomId,
@@ -180,7 +208,7 @@ export default function CallScreen() {
       isCaller,
       callType: isCaller
         ? requestedCallType
-        : callInfo?.callType ?? requestedCallType,
+        : (callInfo?.callType ?? requestedCallType),
     });
   }, [activeRoomId, activeCallerId, activeReceiverId]);
 
@@ -191,7 +219,7 @@ export default function CallScreen() {
     if (!ok) {
       appAlert(
         "Camera unavailable",
-        "Allow camera access for Kokohor in your phone settings to start video."
+        "Allow camera access for Kokohor in your phone settings to start video.",
       );
     }
   }, [upgradeToVideo]);
@@ -203,30 +231,35 @@ export default function CallScreen() {
     if (!ok) {
       appAlert(
         "Camera unavailable",
-        "Allow camera access for Kokohor in your phone settings to use video."
+        "Allow camera access for Kokohor in your phone settings to use video.",
       );
     }
   }, [toggleCamera]);
 
   useEffect(() => {
-    if (callStatus === "ringing" || callStatus === "connecting") {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulseAnim, {
-            toValue: 1.12,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulseAnim, {
-            toValue: 1,
-            duration: 1000,
-            useNativeDriver: true,
-          }),
-        ])
-      ).start();
-    } else {
+    if (callStatus !== "ringing" && callStatus !== "connecting") {
       pulseAnim.setValue(1);
+      return;
     }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.12,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      pulseAnim.setValue(1);
+    };
   }, [callStatus, pulseAnim]);
 
   const handleMinimize = useCallback(() => {
@@ -234,10 +267,13 @@ export default function CallScreen() {
     router.back();
   }, [router]);
 
-  const handleEndCall = useCallback(() => {
-    console.log("📞❌ [CallScreen] User pressed endCall");
-    endCall();
-  }, [endCall]);
+  const endFlight = useSingleFlight(
+    useCallback(() => {
+      console.log("📞❌ [CallScreen] User pressed endCall");
+      endCall();
+    }, [endCall]),
+  );
+  const handleEndCall = endFlight.run;
 
   useFocusEffect(
     useCallback(() => {
@@ -247,7 +283,7 @@ export default function CallScreen() {
         return true;
       });
       return () => sub.remove();
-    }, [handleMinimize])
+    }, [handleMinimize]),
   );
 
   const formatDuration = (seconds: number) => {
@@ -267,10 +303,6 @@ export default function CallScreen() {
   const localName = isCaller
     ? callerName || callInfo?.callerName || "You"
     : receiverName || callInfo?.receiverName || "You";
-
-  const localPicture = isCaller
-    ? callerProfilePicture || callInfo?.callerProfilePicture
-    : receiverProfilePicture || callInfo?.receiverProfilePicture;
 
   return (
     <View style={styles.container}>
@@ -334,21 +366,33 @@ export default function CallScreen() {
                 <ChevronDown size={22} color={COLORS.white} />
               </TouchableOpacity>
               <View style={styles.headerTitleContainer}>
-                <AppText type="bold" style={styles.remoteNameText}>
-                  {remoteName}
-                </AppText>
+                <View style={styles.nameWithBetaRow}>
+                  <AppText type="bold" style={styles.remoteNameText}>
+                    {remoteName}
+                  </AppText>
+                  <View style={styles.betaPill}>
+                    <AppText type="bold" style={styles.betaPillText}>
+                      BETA
+                    </AppText>
+                  </View>
+                </View>
                 <View style={styles.topTimerPill}>
-                  {callStatus === "connected" && <View style={styles.liveDot} />}
+                  {callStatus === "connected" && (
+                    <View style={styles.liveDot} />
+                  )}
                   <AppText type="medium" style={styles.topTimer}>
                     {callStatus === "connected"
                       ? formatDuration(callDuration)
                       : callStatus === "ringing"
-                      ? "Ringing..."
-                      : callStatus === "ended"
-                      ? "Call Ended"
-                      : "Connecting..."}
+                        ? "Ringing..."
+                        : callStatus === "ended"
+                          ? "Call Ended"
+                          : "Connecting..."}
                   </AppText>
                 </View>
+                <AppText style={styles.videoBetaNote}>
+                  Beta calling — occasional call bugs may occur
+                </AppText>
               </View>
               <View style={{ width: 36 }} />
             </View>
@@ -365,7 +409,7 @@ export default function CallScreen() {
                   onPress={() => {
                     console.log(
                       "🔊 [CallScreen] Toggled Speaker, current:",
-                      isSpeakerOn
+                      isSpeakerOn,
                     );
                     toggleSpeaker();
                   }}
@@ -391,7 +435,7 @@ export default function CallScreen() {
                   onPress={() => {
                     console.log(
                       "🎤 [CallScreen] Toggled Mute, current:",
-                      isMuted
+                      isMuted,
                     );
                     toggleMute();
                   }}
@@ -496,6 +540,11 @@ export default function CallScreen() {
               >
                 <ChevronDown size={22} color={COLORS.white} />
               </TouchableOpacity>
+              <View style={styles.betaPill}>
+                <AppText type="bold" style={styles.betaPillText}>
+                  BETA CALL
+                </AppText>
+              </View>
               <View style={{ width: 36 }} />
             </View>
 
@@ -520,6 +569,15 @@ export default function CallScreen() {
                     : "00:00"}
                 </AppText>
               </View>
+              <View style={styles.betaNoticeCard}>
+                <AppText type="bold" style={styles.betaNoticeTitle}>
+                  Calling is in Beta
+                </AppText>
+                <AppText style={styles.betaNoticeBody}>
+                  You may experience occasional call bugs or connection drops
+                  while we improve call quality.
+                </AppText>
+              </View>
             </View>
 
             <View
@@ -534,7 +592,7 @@ export default function CallScreen() {
                   onPress={() => {
                     console.log(
                       "🔊 [CallScreen] Toggled Speaker (Audio mode), current:",
-                      isSpeakerOn
+                      isSpeakerOn,
                     );
                     toggleSpeaker();
                   }}
@@ -561,7 +619,7 @@ export default function CallScreen() {
                   onPress={() => {
                     console.log(
                       "🎤 [CallScreen] Toggled Mute (Audio mode), current:",
-                      isMuted
+                      isMuted,
                     );
                     toggleMute();
                   }}
@@ -624,15 +682,15 @@ export default function CallScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.black,
+    backgroundColor: COLORS.background,
   },
   audioContainer: {
     flex: 1,
-    backgroundColor: COLORS.black,
+    backgroundColor: COLORS.background,
   },
   videoContainer: {
     flex: 1,
-    backgroundColor: COLORS.black,
+    backgroundColor: COLORS.background,
   },
   absoluteBackground: {
     ...StyleSheet.absoluteFillObject,
@@ -640,16 +698,16 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   fallbackBg: {
-    backgroundColor: "#332922",
+    backgroundColor: "#141416",
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: "rgba(9, 9, 11, 0.55)",
     zIndex: 0,
   },
   overlayLight: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0, 0, 0, 0.15)",
+    backgroundColor: "rgba(9, 9, 11, 0.2)",
     zIndex: 0,
   },
   safeArea: {
@@ -666,11 +724,31 @@ const styles = StyleSheet.create({
   headerTitleContainer: {
     alignItems: "center",
   },
+  nameWithBetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  betaPill: {
+    backgroundColor: "rgba(255, 193, 7, 0.16)",
+    borderWidth: 1,
+    borderColor: "#FFC107",
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 9,
+  },
+  betaPillText: {
+    fontSize: 10.5,
+    color: "#FFC107",
+    letterSpacing: 0.5,
+  },
   headerIconBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "rgba(255, 255, 255, 0.2)",
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.2)",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -694,7 +772,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
   },
   liveDot: {
     width: 7,
@@ -707,28 +785,35 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontVariant: ["tabular-nums"],
   },
+  videoBetaNote: {
+    color: "#E4E4E7",
+    fontSize: 11,
+    marginTop: 4,
+    textAlign: "center",
+  },
   statusSection: {
     alignItems: "center",
     gap: 8,
+    paddingHorizontal: 24,
   },
   statusText: {
     fontSize: 15,
-    color: "rgba(255, 255, 255, 0.85)",
+    color: "rgba(250, 250, 250, 0.85)",
     fontWeight: "500",
   },
   debugText: {
-    color: "rgba(255,255,255,0.7)",
+    color: "rgba(250, 250, 250, 0.7)",
     fontSize: 11,
   },
   durationCard: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(60, 50, 40, 0.65)",
+    backgroundColor: COLORS.surface,
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
+    borderColor: COLORS.border,
     gap: 8,
   },
   durationTimerText: {
@@ -736,6 +821,28 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     letterSpacing: 0.5,
+  },
+  betaNoticeCard: {
+    marginTop: 6,
+    backgroundColor: "rgba(255, 193, 7, 0.14)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 193, 7, 0.45)",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    maxWidth: 320,
+    gap: 2,
+  },
+  betaNoticeTitle: {
+    fontSize: 12,
+    color: "#FFC107",
+    textAlign: "center",
+  },
+  betaNoticeBody: {
+    fontSize: 11.5,
+    color: "#E4E4E7",
+    textAlign: "center",
+    lineHeight: 16,
   },
   controlsContainer: {
     paddingHorizontal: 20,
@@ -754,17 +861,19 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "rgba(255, 255, 255, 0.22)",
+    backgroundColor: COLORS.surface,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.25)",
+    borderColor: COLORS.border,
   },
   controlCircleActive: {
-    backgroundColor: "rgba(234, 179, 8, 0.85)",
+    backgroundColor: "#FFC107",
+    borderColor: "#FFC107",
   },
   controlCircleActiveRed: {
-    backgroundColor: "rgba(239, 68, 68, 0.85)",
+    backgroundColor: "#EF4444",
+    borderColor: "#EF4444",
   },
   endCallCircle: {
     width: 56,
@@ -785,10 +894,10 @@ const styles = StyleSheet.create({
     right: 20,
     width: 100,
     height: 140,
-    backgroundColor: "rgba(30, 27, 24, 0.9)",
+    backgroundColor: COLORS.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.25)",
+    borderColor: COLORS.border,
     zIndex: 2,
     overflow: "hidden",
     justifyContent: "flex-end",
@@ -802,7 +911,7 @@ const styles = StyleSheet.create({
   },
   previewFallback: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#332922",
+    backgroundColor: COLORS.surface,
   },
   previewText: {
     color: COLORS.white,

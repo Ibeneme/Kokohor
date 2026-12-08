@@ -1,3 +1,4 @@
+import { fullName } from "@/src/utils/personName";
 import React, { useEffect, useState, useRef, memo } from "react";
 import {
   View,
@@ -245,7 +246,7 @@ const NewsItem = memo(
               {visibleComments.slice(-2).map((comment: any, idx: number) => (
                 <View key={idx} style={styles.commentItem}>
                   <AppText type="bold" style={[styles.commentAuthor, { color: colors.text }]}>
-                    {comment?.author?.firstName ?? "User"}
+                    {fullName(comment?.author, "User")}
                   </AppText>
                   <AppText style={[styles.commentText, { color: colors.textMuted }]} numberOfLines={1}>
                     {comment?.text ?? ""}
@@ -494,7 +495,7 @@ export default function NewsFeedPage() {
               <View key={i} style={styles.fullCommentItem}>
                 <View style={[styles.detailCommentBubble, { backgroundColor: colors.card, borderColor: colors.border }]}>
                   <AppText type="bold" style={[styles.detailCommentAuthor, { color: colors.text }]}>
-                    {c?.author?.firstName ?? "User"}
+                    {fullName(c?.author, "User")}
                   </AppText>
                   <AppText style={[styles.detailCommentText, { color: colors.text }]}>
                     {c?.text ?? ""}
@@ -625,11 +626,6 @@ const useStyles = makeThemedStyles((c) => {
     borderRadius: 24,
     marginBottom: 20,
     borderWidth: 1,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
   },
   cardHeader: {
     flexDirection: "row",
@@ -723,10 +719,6 @@ const useStyles = makeThemedStyles((c) => {
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 6,
   },
   commentSectionHeader: { paddingHorizontal: 20, paddingVertical: 20 },
   fullCommentItem: { paddingHorizontal: 20, marginBottom: 12 },

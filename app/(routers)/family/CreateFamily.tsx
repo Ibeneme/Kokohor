@@ -164,11 +164,6 @@ const CreateFamilyPage = () => {
                       borderColor: isSelected ? theme.color : "#E5E7EB",
                     },
                     isSelected && {
-                      shadowColor: theme.color,
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowOpacity: 0.25,
-                      shadowRadius: 6,
-                      elevation: 4,
                     },
                   ]}
                   onPress={() => setSelectedType(type.title)}
@@ -240,11 +235,6 @@ const CreateFamilyPage = () => {
               styles.createBtn,
               { backgroundColor: familyName ? currentTheme.color : "#E5E7EB" },
               familyName && {
-                shadowColor: currentTheme.color,
-                shadowOffset: { width: 0, height: 6 },
-                shadowOpacity: 0.4,
-                shadowRadius: 10,
-                elevation: 6,
               },
             ]}
             onPress={handleCreateFamily}

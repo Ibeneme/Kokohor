@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
   ScrollView,
@@ -15,7 +15,7 @@ import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import {
   ArrowLeft,
   Check,
@@ -39,9 +39,10 @@ import {
   FAMILY_POST_CONTENT_TYPES,
 } from "@/src/redux/slices/feedSlice";
 import { appAlert } from "@/src/ui/Dialog";
+import { getFamilies } from "@/src/redux/slices/familySlice";
 
 /** Same limit as the server (routes/kokohor/unifiedContent.routes.js). */
-const MAX_POST_IMAGES = 5;
+const MAX_POST_IMAGES = 30;
 
 const TYPE_OPTIONS: { value: ContentType; label: string }[] = [
   { value: "news", label: "News" },
@@ -88,7 +89,7 @@ const CreatePostPage = () => {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [images, setImages] = useState<
-    { uri: string; name: string; type: string }[]
+    { uri: string; name: string; type: string; base64?: string | null }[]
   >([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -119,6 +120,24 @@ const CreatePostPage = () => {
     FAMILY_POST_CONTENT_TYPES[0],
   );
 
+  // The family list may not be loaded yet (opened from a link, or right
+  // after sign-in). Without it there was nothing to post to: "POST TO" was
+  // empty and the Post button stayed disabled.
+  useEffect(() => {
+    dispatch(getFamilies());
+  }, [dispatch]);
+  useEffect(() => {
+    if (!families.length) return;
+    // Nothing chosen yet, or the chosen family isn't one of mine any more.
+    if (!familyId || !families.some((f) => f._id === familyId)) {
+      const wanted = families.find((f) => f._id === initialFamilyId);
+      setFamilyId((wanted || families[0])._id);
+    }
+    // Never keep a group selection the user is no longer a member of.
+    setGroupFamilyIds((prev) => prev.filter((id) => families.some((f) => f._id === id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [families]);
+
   const selectedFamily = useMemo(
     () => families.find((f) => f._id === familyId) || null,
     [families, familyId],
@@ -142,6 +161,7 @@ const CreatePostPage = () => {
       allowsMultipleSelection: true,
       selectionLimit: remaining,
       quality: 0.7,
+      base64: true,
     });
     if (!result.canceled && result.assets?.length) {
       const normalized = result.assets
@@ -157,6 +177,7 @@ const CreatePostPage = () => {
             uri: a.uri,
             name: a.fileName || fallbackName,
             type: mime,
+            base64: a.base64 || null,
           };
         });
 
@@ -215,6 +236,16 @@ const CreatePostPage = () => {
       );
     }
 
+    const groupTargets = groupFamilyIds.filter((id) => id !== familyId);
+    if (visibility === "family_group" && groupTargets.length === 0) {
+      return appAlert(
+        "Choose families",
+        otherFamilies.length === 0
+          ? "Family Group shares a post with more than one of your families, and you're only in one. Choose \"Family\" instead."
+          : "Pick at least one other family to share this post with, or choose \"Family\" to post to one family only.",
+      );
+    }
+
     setShowConfirmSheet(false);
 
     let meta: Record<string, any> = {};
@@ -255,8 +286,7 @@ const CreatePostPage = () => {
 
     setIsSubmitting(true);
     try {
-      const allowsImages =
-        type === "news" || type === "suggestion" || type === "family_post";
+      const allowsImages = type !== "poll";
       const payloadImages =
         allowsImages && images.length > 0 ? images : undefined;
       const result = await dispatch(
@@ -265,7 +295,7 @@ const CreatePostPage = () => {
           family: familyId,
           visibility,
           familyGroupIds:
-            visibility === "family_group" ? groupFamilyIds : undefined,
+            visibility === "family_group" ? groupTargets : undefined,
           title: title.trim(),
           body: body.trim(),
           meta,
@@ -275,7 +305,11 @@ const CreatePostPage = () => {
       if (createContentWithMedia.fulfilled.match(result)) {
         router.back();
       } else {
-        appAlert("Error", String(result.payload || "Failed to post."));
+        // The server's own reason (not a member, permission turned off,
+        // suspended ...) is shown as-is, and the form is kept so nothing
+        // typed is lost.
+        appAlert("Couldn't post", String(result.payload || "Failed to post."));
+        setShowConfirmSheet(true);
       }
     } catch (err: any) {
       // Surface anything unexpected (e.g. a network drop mid-upload) instead
@@ -505,7 +539,7 @@ const CreatePostPage = () => {
                 </AppText>
               </TouchableOpacity>
               {showDeadlinePicker && (
-                <DateTimePicker
+                <ThemedDateTimePicker
                   value={deadline}
                   mode={Platform.OS === "ios" ? "datetime" : "date"}
                   onChange={(_, selected) => {
@@ -602,7 +636,7 @@ const CreatePostPage = () => {
                 </AppText>
               </TouchableOpacity>
               {showEndDatePicker && (
-                <DateTimePicker
+                <ThemedDateTimePicker
                   value={endDate}
                   mode={Platform.OS === "ios" ? "datetime" : "date"}
                   minimumDate={new Date()}
@@ -727,9 +761,7 @@ const CreatePostPage = () => {
             </>
           )}
 
-          {(type === "news" ||
-            type === "suggestion" ||
-            type === "family_post") && (
+          {type !== "poll" && (
             <>
               <AppText
                 style={[

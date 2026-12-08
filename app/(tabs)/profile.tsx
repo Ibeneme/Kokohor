@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useReconnectSync } from "@/src/contexts/NetworkProvider";
 import {
   View,
   ScrollView,
@@ -15,7 +16,7 @@ import { TextInput } from "@/src/ui/TextInput";
 import { CharacterAvatar } from "@/src/components/Avatar";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import * as ImagePicker from "expo-image-picker";
 import {
   User as UserIcon,
@@ -29,23 +30,30 @@ import {
   ShieldCheck,
   Wallet,
   LifeBuoy,
-  ChevronRight,
+  ArrowRight,
   Camera,
   Database,
   Trash2,
   CheckSquare,
   Square,
   AlertTriangle,
-  Lock,
   Moon,
+  Sun,
   BellOff,
+  Megaphone,
+  Bot,
+  Flag,
+  Play,
+  ListFilter,
+  Users,
+  Sparkles,
+  Gift,
 } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { THEME_OPTIONS, ThemeColors } from "@/src/theme/tokens";
-import { ThemePickerModal } from "@/src/components/ThemePickerModal";
+import { ThemeColors } from "@/src/theme/tokens";
 import { ModerationManagerModal } from "@/src/components/ModerationManagerModal";
 import { VerifiedBadge } from "@/src/components/VerifiedBadge";
 import {
@@ -56,6 +64,10 @@ import {
   setUser,
 } from "@/src/redux/slices/userSlice";
 import axiosInstance from "@/src/redux/services/axiosInstance";
+import { isAnnouncementSender } from "@/src/utils/announcementSenders";
+import { removeAccount } from "@/src/services/accountStore";
+import { ParentalControlsComingSoon } from "@/src/components/ComingSoonSheet";
+import { useTapGuard } from "@/src/utils/useSingleFlight";
 import { removeAuthToken } from "@/src/redux/services/secureStore";
 import { router } from "expo-router";
 
@@ -119,10 +131,24 @@ const ProfilePage = () => {
 
   const dispatch = useDispatch<AppDispatch>();
   const { user, loading } = useSelector((state: RootState) => state.user);
-  const { mode: themeMode } = useTheme();
-  const [themeModalVisible, setThemeModalVisible] = useState(false);
-  const [moderationVisible, setModerationVisible] = useState(false);
 
+  // Supports dark/light toggle directly from top-right icon
+  const themeCtx = useTheme() as any;
+  const isDark =
+    themeCtx?.mode === "dark" ||
+    themeCtx?.resolvedMode === "dark" ||
+    themeCtx?.isDark === true;
+
+  const handleQuickThemeToggle = () => {
+    const nextMode = isDark ? "light" : "dark";
+    if (typeof themeCtx?.setMode === "function") {
+      themeCtx.setMode(nextMode);
+    } else if (typeof themeCtx?.toggleTheme === "function") {
+      themeCtx.toggleTheme();
+    }
+  };
+
+  const [moderationVisible, setModerationVisible] = useState(false);
   const [isEditModalVisible, setIsEditModalVisible] = useState(false);
   const [isStorageModalVisible, setIsStorageModalVisible] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -132,11 +158,16 @@ const ProfilePage = () => {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const [parentalSoonVisible, setParentalSoonVisible] = useState(false);
   const [confirmModal, setConfirmModal] = useState<ConfirmState>({
     visible: false,
     title: "",
     message: "",
     onConfirm: () => {},
+  });
+
+  useReconnectSync("profile", () => {
+    dispatch(fetchUserProfile());
   });
 
   useEffect(() => {
@@ -255,6 +286,7 @@ const ProfilePage = () => {
       isDestructive: true,
       onConfirm: async () => {
         setConfirmModal((prev) => ({ ...prev, visible: false }));
+        if (user?._id) await removeAccount(String(user._id)).catch(() => {});
         await removeAuthToken();
         router.replace("/(auth)/sign-in");
       },
@@ -385,11 +417,6 @@ const ProfilePage = () => {
             dispatch(
               setUser({
                 ...(user as any),
-                chatLock: {
-                  hasPasscode: false,
-                  mode: "all",
-                  lockedChatIds: [],
-                },
                 pinnedChats: [],
                 favoriteUserIds: [],
               }),
@@ -414,8 +441,6 @@ const ProfilePage = () => {
     (acc, curr) => acc + curr.size,
     0,
   );
-  const activeThemeLabel =
-    THEME_OPTIONS.find((o) => o.mode === themeMode)?.label || "System";
 
   const deleteSelected = async () => {
     setConfirmModal({
@@ -438,19 +463,40 @@ const ProfilePage = () => {
     });
   };
 
+  const handleOpenSwitchAccounts = useTapGuard(() =>
+    router.push("/(routers)/profile/accounts" as any),
+  );
+
+  const handleOpenStorage = useTapGuard(() => {
+    calculateStorage();
+    setIsStorageModalVisible(true);
+  });
+
+  const handleOpenAvatarCustomizer = useTapGuard(() =>
+    router.push("/(routers)/profile/avatar-customizer" as any),
+  );
+
   return (
     <SafeAreaView style={styles.container}>
-      {/* Top Header */}
+      {/* Top Bar: Centered Title + Top-Right Dark/Light Icon */}
       <View style={styles.topHeader}>
+        <View style={styles.headerSpacer} />
         <AppText type="bold" style={styles.pageTitle}>
-          Profile
+          Settings
         </AppText>
         <TouchableOpacity
-          onPress={() => setIsEditModalVisible(true)}
-          style={styles.topEditBtn}
-          activeOpacity={0.8}
+          onPress={handleQuickThemeToggle}
+          style={styles.themeIconBtn}
+          activeOpacity={0.75}
+          accessibilityLabel={
+            isDark ? "Switch to light mode" : "Switch to dark mode"
+          }
         >
-          <Edit3 size={17} color={COLORS.black} />
+          {isDark ? (
+            <Sun size={18} color={COLORS.black} />
+          ) : (
+            <Moon size={18} color={COLORS.black} />
+          )}
         </TouchableOpacity>
       </View>
 
@@ -459,277 +505,256 @@ const ProfilePage = () => {
         contentContainerStyle={styles.scrollContent}
         style={{ opacity: fadeAnim }}
       >
-        {/* Profile Hero Card */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
-            <TouchableOpacity
-              onPress={handlePickImage}
-              disabled={uploadingPhoto}
-              style={styles.avatarWrapper}
-              activeOpacity={0.85}
-            >
-              <View style={styles.avatarMain}>
-                {user?.profilePicture ? (
-                  <Image
-                    source={{ uri: user.profilePicture }}
-                    style={styles.profileImg}
-                  />
-                ) : (
-                  <CharacterAvatar
-                    config={(user as any)?.avatarConfig}
-                    size={72}
-                  />
-                )}
-              </View>
-              <View style={styles.cameraBtn}>
-                {uploadingPhoto ? (
-                  <ActivityIndicator size="small" color={COLORS.black} />
-                ) : (
-                  <Camera size={11} color={COLORS.black} />
-                )}
-              </View>
-            </TouchableOpacity>
-
-            <View style={styles.heroInfo}>
-              <View style={styles.rowCenter}>
-                <AppText type="bold" style={styles.nameLabel} numberOfLines={1}>
-                  {user?.firstName || "User"} {user?.lastName || ""}
-                </AppText>
-                <VerifiedBadge
-                  user={user as any}
-                  size={16}
-                  style={{ marginLeft: 6 }}
+        {/* Centered Profile Identity Hero (Inspired by reference) */}
+        <View style={styles.centeredHero}>
+          <TouchableOpacity
+            onPress={handlePickImage}
+            disabled={uploadingPhoto}
+            style={styles.avatarWrapper}
+            activeOpacity={0.85}
+          >
+            <View style={styles.avatarMain}>
+              {user?.profilePicture ? (
+                <Image
+                  source={{ uri: user.profilePicture }}
+                  style={styles.profileImg}
                 />
-              </View>
-              <AppText style={styles.contactLabel} numberOfLines={1}>
-                {user?.email || "email@example.com"}
+              ) : (
+                <CharacterAvatar
+                  config={(user as any)?.avatarConfig}
+                  size={86}
+                />
+              )}
+            </View>
+            <View style={styles.cameraBtn}>
+              {uploadingPhoto ? (
+                <ActivityIndicator size="small" color="#1A1A1A" />
+              ) : (
+                <Camera size={12} color="#1A1A1A" />
+              )}
+            </View>
+          </TouchableOpacity>
+
+          <View style={styles.nameRow}>
+            <AppText type="bold" style={styles.nameLabel} numberOfLines={1}>
+              {user?.firstName || "User"} {user?.lastName || ""}
+            </AppText>
+            <VerifiedBadge
+              user={user as any}
+              size={17}
+              style={{ marginLeft: 6 }}
+            />
+          </View>
+
+          <AppText style={styles.contactLabel} numberOfLines={1}>
+            {user?.email || "email@example.com"}
+          </AppText>
+          {user?.phone ? (
+            <AppText style={styles.contactSubLabel} numberOfLines={1}>
+              {user.phone}
+            </AppText>
+          ) : null}
+        </View>
+
+        {/* Featured Banner Card: Switch Account (Below hero like "Invite friends" banner) */}
+        <TouchableOpacity
+          style={styles.featuredBannerCard}
+          activeOpacity={0.8}
+          onPress={handleOpenSwitchAccounts}
+        >
+          <View style={styles.featuredBannerLeft}>
+            <Users size={19} color={COLORS.black} />
+            <View style={{ marginLeft: 12, flex: 1 }}>
+              <AppText type="bold" style={styles.featuredBannerTitle}>
+                Switch account
               </AppText>
-              <AppText style={styles.contactSubLabel} numberOfLines={1}>
-                {user?.phone || "08103142216"}
+              <AppText style={styles.featuredBannerSub} numberOfLines={1}>
+                Manage or jump between your accounts
               </AppText>
             </View>
           </View>
+          <View style={styles.featuredBannerBadge}>
+            <ArrowRight size={15} color={COLORS.black} />
+          </View>
+        </TouchableOpacity>
 
-          <View style={styles.heroActionRow}>
-            <TouchableOpacity
-              style={styles.heroActionBtn}
-              activeOpacity={0.8}
-              onPress={() => setIsEditModalVisible(true)}
-            >
-              <Edit3 size={14} color={COLORS.black} />
-              <AppText type="bold" style={styles.heroActionText}>
-                Edit Profile
-              </AppText>
-            </TouchableOpacity>
+        {/* Group 1: Profile & Customization */}
+        <View style={styles.groupedCard}>
+          <NavRow
+            icon={<Edit3 size={18} color={COLORS.black} />}
+            title="Manage profile"
+            desc="Edit name, birthday & bio"
+            onPress={() => setIsEditModalVisible(true)}
+          />
+          <NavRow
+            icon={<Sparkles size={18} color={COLORS.black} />}
+            title="Customize avatar"
+            desc="Style your character look"
+            onPress={handleOpenAvatarCustomizer}
+            isLast
+          />
+        </View>
 
-            <TouchableOpacity
-              style={[styles.heroActionBtn, styles.heroActionBtnPrimary]}
-              activeOpacity={0.8}
+        {/* Group 2: Identity & Verification */}
+        <View style={styles.groupedCard}>
+          <ToggleItem
+            icon={<UserIcon size={18} color={COLORS.black} />}
+            title="Use avatar"
+            desc={
+              user?.profilePicture
+                ? "Remove photo and show your avatar"
+                : "Avatar active — turn off to upload photo"
+            }
+            value={!user?.profilePicture}
+            onToggle={toggleUseAvatar}
+          />
+          <ToggleItem
+            icon={<CheckCircle2 size={18} color={COLORS.black} />}
+            title="Verified badge"
+            desc={
+              user?.verificationStatus === "verified"
+                ? "Show checkmark next to your name"
+                : "Request verification to unlock"
+            }
+            value={
+              !!user &&
+              user.verificationStatus === "verified" &&
+              user.verificationBadgeVisible !== false
+            }
+            onToggle={
+              user?.verificationStatus === "verified"
+                ? toggleVerifiedBadge
+                : requestVerification
+            }
+            isLast
+          />
+        </View>
+
+        {/* Group 3: Privacy & Chat */}
+        <View style={styles.groupedCard}>
+          <ToggleItem
+            icon={<Eye size={18} color={COLORS.black} />}
+            title="Public name"
+            desc="Show name on public activities"
+            value={!!user?.privacySettings?.showNameInDonations}
+            onToggle={() =>
+              handleToggle("privacySettings", "showNameInDonations")
+            }
+          />
+          <ToggleItem
+            icon={<ShieldCheck size={18} color={COLORS.black} />}
+            title="Contact privacy"
+            desc="Show phone to family members"
+            value={!!user?.privacySettings?.showContactDetailsToFamily}
+            onToggle={() =>
+              handleToggle("privacySettings", "showContactDetailsToFamily")
+            }
+          />
+          <NavRow
+            icon={<Gift size={18} color={COLORS.black} />}
+            title="Invite & referrals"
+            desc="Your invite link, who joined, and their status"
+            onPress={() => router.push("/referrals" as any)}
+          />
+          <NavRow
+            icon={<ShieldCheck size={18} color={COLORS.black} />}
+            title="Parental controls"
+            desc="Manage a child's safety limits"
+            onPress={() => setParentalSoonVisible(true)}
+          />
+          <NavRow
+            icon={<BellOff size={18} color={COLORS.black} />}
+            title="Blocked & snoozed"
+            desc="People and families you've muted"
+            onPress={() => setModerationVisible(true)}
+          />
+          <NavRow
+            icon={<Trash2 size={18} color={COLORS.black} />}
+            title="Chat reset"
+            desc="Clear lock, pinned chats and favorites"
+            onPress={chatReset}
+            isLast
+          />
+        </View>
+
+        {/* Admin / Authorized Sender Tools (if eligible) */}
+        {isAnnouncementSender(user?.email) && (
+          <View style={styles.groupedCard}>
+            <NavRow
+              icon={<Megaphone size={18} color={COLORS.black} />}
+              title="Announcements"
+              desc="Post an app-wide banner"
               onPress={() =>
-                router.push("/(routers)/profile/avatar-customizer" as any)
+                router.push("/(routers)/profile/announcements" as any)
               }
-            >
-              <UserIcon size={14} color="#1A1A1A" />
-              <AppText type="bold" style={styles.heroActionTextPrimary}>
-                Customize Avatar
-              </AppText>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Quick 2-Column Bento Row */}
-        <View style={styles.bentoRow}>
-          <TouchableOpacity
-            style={styles.bentoCard}
-            activeOpacity={0.75}
-            onPress={() => setThemeModalVisible(true)}
-          >
-            <View
-              style={[
-                styles.toggleIconBox,
-                { backgroundColor: COLORS.purpleBg },
-              ]}
-            >
-              <Moon size={18} color={COLORS.purpleIcon} />
-            </View>
-            <AppText type="bold" style={styles.bentoTitle}>
-              Appearance
-            </AppText>
-            <AppText style={styles.bentoSub}>{activeThemeLabel}</AppText>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.bentoCard}
-            activeOpacity={0.75}
-            onPress={() => {
-              calculateStorage();
-              setIsStorageModalVisible(true);
-            }}
-          >
-            <View
-              style={[
-                styles.toggleIconBox,
-                { backgroundColor: COLORS.orangeBg },
-              ]}
-            >
-              <Database size={18} color={COLORS.orangeIcon} />
-            </View>
-            <AppText type="bold" style={styles.bentoTitle}>
-              Storage
-            </AppText>
-            <AppText style={styles.bentoSub}>
-              {formatSize(totalStorageBytes)} used
-            </AppText>
-          </TouchableOpacity>
-        </View>
-
-        {/* Identity & Verification */}
-        <View style={styles.section}>
-          <AppText type="bold" style={styles.sectionTitle}>
-            Identity & Verification
-          </AppText>
-          <View style={styles.mainCard}>
-            <ToggleItem
-              icon={<UserIcon size={18} color={COLORS.greenIcon} />}
-              iconBg={COLORS.greenBg}
-              title="Use Avatar"
-              desc={
-                user?.profilePicture
-                  ? "Remove photo and show your avatar"
-                  : "Avatar active — turn off to upload photo"
-              }
-              value={!user?.profilePicture}
-              onToggle={toggleUseAvatar}
             />
-            <ToggleItem
-              icon={<CheckCircle2 size={18} color={COLORS.greenIcon} />}
-              iconBg={COLORS.greenBg}
-              title="Verified Badge"
-              desc={
-                user?.verificationStatus === "verified"
-                  ? "Show checkmark next to your name"
-                  : "Request verification to unlock"
+            <NavRow
+              icon={<ListFilter size={18} color={COLORS.black} />}
+              title="Features"
+              desc="Turn app features on or off"
+              onPress={() => router.push("/(routers)/profile/features" as any)}
+            />
+            <NavRow
+              icon={<Flag size={18} color={COLORS.danger} />}
+              title="Moderation"
+              desc="Flagged posts and account suspensions"
+              onPress={() =>
+                router.push("/(routers)/profile/moderation" as any)
               }
-              value={
-                !!user &&
-                user.verificationStatus === "verified" &&
-                user.verificationBadgeVisible !== false
+            />
+            <NavRow
+              icon={<Bot size={18} color={COLORS.black} />}
+              title="Bot engine"
+              desc="Generated posts, trends and schedule"
+              onPress={() =>
+                router.push("/(routers)/profile/bot-engine" as any)
               }
-              onToggle={
-                user?.verificationStatus === "verified"
-                  ? toggleVerifiedBadge
-                  : requestVerification
+            />
+            <NavRow
+              icon={<Play size={18} color={COLORS.black} />}
+              title="Test runner"
+              desc="Run batched bot activity with live progress"
+              onPress={() =>
+                router.push("/(routers)/profile/bot-test-run" as any)
               }
               isLast
             />
           </View>
-        </View>
+        )}
 
-        {/* Privacy & Chat */}
-        <View style={styles.section}>
-          <AppText type="bold" style={styles.sectionTitle}>
-            Privacy & Chat
-          </AppText>
-          <View style={styles.mainCard}>
-            <ToggleItem
-              icon={<Eye size={18} color={COLORS.blueIcon} />}
-              iconBg={COLORS.blueBg}
-              title="Public Name"
-              desc="Show name on public activities"
-              value={!!user?.privacySettings?.showNameInDonations}
-              onToggle={() =>
-                handleToggle("privacySettings", "showNameInDonations")
-              }
-            />
-            <ToggleItem
-              icon={<ShieldCheck size={18} color={COLORS.purpleIcon} />}
-              iconBg={COLORS.purpleBg}
-              title="Contact Privacy"
-              desc="Show phone to family members"
-              value={!!user?.privacySettings?.showContactDetailsToFamily}
-              onToggle={() =>
-                handleToggle("privacySettings", "showContactDetailsToFamily")
-              }
-            />
-            <NavRow
-              icon={<Lock size={18} color={COLORS.greenIcon} />}
-              iconBg={COLORS.greenBg}
-              title="Chat Lock"
-              desc={
-                user?.chatLock?.hasPasscode
-                  ? user.chatLock.mode === "all"
-                    ? "All chats locked"
-                    : `${user.chatLock.lockedChatIds?.length || 0} chat(s) locked`
-                  : "Off"
-              }
-              onPress={() => router.push("/(routers)/profile/chat-lock" as any)}
-            />
-            <NavRow
-              icon={<BellOff size={18} color={COLORS.danger} />}
-              iconBg={COLORS.dangerBg}
-              title="Blocked & Snoozed"
-              desc="People and families you've muted"
-              onPress={() => setModerationVisible(true)}
-            />
-            <NavRow
-              icon={<Database size={18} color={COLORS.orangeIcon} />}
-              iconBg={COLORS.orangeBg}
-              title="Chat Reset"
-              desc="Clear lock, pinned chats and favorites"
-              onPress={chatReset}
-              isLast
-            />
-          </View>
-        </View>
-
-        {/* Notifications */}
-        <View style={styles.section}>
-          <AppText type="bold" style={styles.sectionTitle}>
-            Notifications
-          </AppText>
-          <View style={styles.mainCard}>
-            <ToggleItem
-              icon={<Bell size={18} color={COLORS.yellowIcon} />}
-              iconBg={COLORS.yellowBg}
-              title="Donations"
-              desc="Alerts for contributions"
-              value={!!user?.notificationPreferences?.donationNotifications}
-              onToggle={() =>
-                handleToggle("notificationPreferences", "donationNotifications")
-              }
-            />
-            <ToggleItem
-              icon={<Wallet size={18} color={COLORS.greenIcon} />}
-              iconBg={COLORS.greenBg}
-              title="Withdrawals"
-              desc="Alerts for fund usage"
-              value={!!user?.notificationPreferences?.withdrawalNotifications}
-              onToggle={() =>
-                handleToggle(
-                  "notificationPreferences",
-                  "withdrawalNotifications",
-                )
-              }
-              isLast
-            />
-          </View>
-        </View>
-
-        {/* Support */}
-        <View style={styles.section}>
-          <AppText type="bold" style={styles.sectionTitle}>
-            Support
-          </AppText>
-          <View style={styles.mainCard}>
-            <NavRow
-              icon={<LifeBuoy size={18} color={COLORS.blueIcon} />}
-              iconBg={COLORS.blueBg}
-              title="Support & Help Center"
-              desc="Get help or contact our team"
-              onPress={() => router.push("/(routers)/profile/support")}
-              isLast
-            />
-          </View>
+        {/* Group 4: Notifications, Storage & Support (Storage sits just like every other item) */}
+        <View style={styles.groupedCard}>
+          <ToggleItem
+            icon={<Bell size={18} color={COLORS.black} />}
+            title="Donation notifications"
+            desc="Alerts for contributions"
+            value={!!user?.notificationPreferences?.donationNotifications}
+            onToggle={() =>
+              handleToggle("notificationPreferences", "donationNotifications")
+            }
+          />
+          <ToggleItem
+            icon={<Wallet size={18} color={COLORS.black} />}
+            title="Withdrawal notifications"
+            desc="Alerts for fund usage"
+            value={!!user?.notificationPreferences?.withdrawalNotifications}
+            onToggle={() =>
+              handleToggle("notificationPreferences", "withdrawalNotifications")
+            }
+          />
+          <NavRow
+            icon={<Database size={18} color={COLORS.black} />}
+            title="Storage"
+            desc={`${formatSize(totalStorageBytes)} used locally`}
+            onPress={handleOpenStorage}
+          />
+          <NavRow
+            icon={<LifeBuoy size={18} color={COLORS.black} />}
+            title="Support & help center"
+            desc="Get help or contact our team"
+            onPress={() => router.push("/(routers)/profile/support")}
+            isLast
+          />
         </View>
 
         {/* Logout */}
@@ -738,9 +763,9 @@ const ProfilePage = () => {
           activeOpacity={0.8}
           onPress={handleSignOut}
         >
-          <LogOut size={18} color={COLORS.danger} />
+          <LogOut size={17} color={COLORS.danger} />
           <AppText type="bold" style={styles.logoutText}>
-            Logout of Account
+            Log out
           </AppText>
         </TouchableOpacity>
       </Animated.ScrollView>
@@ -863,10 +888,11 @@ const ProfilePage = () => {
         onConfirm={confirmModal.onConfirm}
       />
 
-      <ThemePickerModal
-        visible={themeModalVisible}
-        onClose={() => setThemeModalVisible(false)}
+      <ParentalControlsComingSoon
+        visible={parentalSoonVisible}
+        onClose={() => setParentalSoonVisible(false)}
       />
+
       <ModerationManagerModal
         visible={moderationVisible}
         onClose={() => setModerationVisible(false)}
@@ -1063,7 +1089,7 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
               </TouchableOpacity>
             </View>
             {showDatePicker && (
-              <DateTimePicker
+              <ThemedDateTimePicker
                 value={
                   form.dateOfBirth ? new Date(form.dateOfBirth) : new Date()
                 }
@@ -1096,24 +1122,28 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
   );
 };
 
-// --- UNIFIED LIST ROWS ---
+// --- UNIFIED MINIMALIST LIST ROWS (Matching reference card aesthetic) ---
 const ToggleItem = ({
   icon,
-  iconBg,
   title,
   desc,
   value,
   onToggle,
   isLast,
-}: any) => {
+}: {
+  icon: React.ReactNode;
+  title: string;
+  desc?: string;
+  value: boolean;
+  onToggle: () => void;
+  isLast?: boolean;
+}) => {
   const { COLORS } = usePalette();
   const styles = useStyles();
   return (
     <View style={[styles.rowItem, isLast && { borderBottomWidth: 0 }]}>
       <View style={styles.rowLeft}>
-        <View style={[styles.toggleIconBox, { backgroundColor: iconBg }]}>
-          {icon}
-        </View>
+        <View style={styles.rowIconWrap}>{icon}</View>
         <View style={{ flex: 1 }}>
           <AppText type="bold" style={styles.rowTitle}>
             {title}
@@ -1131,19 +1161,30 @@ const ToggleItem = ({
   );
 };
 
-const NavRow = ({ icon, iconBg, title, desc, onPress, isLast }: any) => {
+const NavRow = ({
+  icon,
+  title,
+  desc,
+  onPress,
+  isLast,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  desc?: string;
+  onPress: () => void;
+  isLast?: boolean;
+}) => {
   const { COLORS } = usePalette();
   const styles = useStyles();
+  const handlePress = useTapGuard(onPress || (() => {}));
   return (
     <TouchableOpacity
       style={[styles.rowItem, isLast && { borderBottomWidth: 0 }]}
       activeOpacity={0.7}
-      onPress={onPress}
+      onPress={handlePress}
     >
       <View style={styles.rowLeft}>
-        <View style={[styles.toggleIconBox, { backgroundColor: iconBg }]}>
-          {icon}
-        </View>
+        <View style={styles.rowIconWrap}>{icon}</View>
         <View style={{ flex: 1 }}>
           <AppText type="bold" style={styles.rowTitle}>
             {title}
@@ -1151,7 +1192,7 @@ const NavRow = ({ icon, iconBg, title, desc, onPress, isLast }: any) => {
           {desc ? <AppText style={styles.rowDesc}>{desc}</AppText> : null}
         </View>
       </View>
-      <ChevronRight size={18} color={COLORS.muted} />
+      <ArrowRight size={17} color={COLORS.textGrey} />
     </TouchableOpacity>
   );
 };
@@ -1168,17 +1209,22 @@ const useStyles = makeThemedStyles((c) => {
       justifyContent: "space-between",
       alignItems: "center",
       paddingHorizontal: 20,
-      paddingVertical: 14,
+      paddingTop: 8,
+      paddingBottom: 10,
       backgroundColor: COLORS.background,
     },
-    pageTitle: {
-      fontSize: 22,
-      color: COLORS.black,
-    },
-    topEditBtn: {
+    headerSpacer: {
       width: 38,
       height: 38,
-      borderRadius: 12,
+    },
+    pageTitle: {
+      fontSize: 17,
+      color: COLORS.black,
+    },
+    themeIconBtn: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
       backgroundColor: COLORS.surface,
       borderWidth: 1,
       borderColor: COLORS.border,
@@ -1186,33 +1232,26 @@ const useStyles = makeThemedStyles((c) => {
       alignItems: "center",
     },
     scrollContent: {
-      paddingHorizontal: 16,
-      paddingTop: 6,
+      paddingHorizontal: 18,
+      paddingTop: 10,
       paddingBottom: 110,
     },
 
-    // Hero Card
-    heroCard: {
-      backgroundColor: COLORS.surface,
-      borderRadius: 20,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      marginBottom: 12,
-    },
-    heroTopRow: {
-      flexDirection: "row",
+    // Centered Hero (Reference layout)
+    centeredHero: {
       alignItems: "center",
+      paddingTop: 6,
+      paddingBottom: 22,
     },
     avatarWrapper: {
       position: "relative",
-      marginRight: 14,
+      marginBottom: 14,
     },
     avatarMain: {
-      width: 74,
-      height: 74,
-      borderRadius: 37,
-      backgroundColor: COLORS.background,
+      width: 88,
+      height: 88,
+      borderRadius: 44,
+      backgroundColor: COLORS.surface,
       justifyContent: "center",
       alignItems: "center",
       overflow: "hidden",
@@ -1231,140 +1270,113 @@ const useStyles = makeThemedStyles((c) => {
       padding: 6,
       borderRadius: 14,
       borderWidth: 2,
-      borderColor: COLORS.surface,
+      borderColor: COLORS.background,
     },
-    heroInfo: {
-      flex: 1,
+    nameRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      maxWidth: "85%",
     },
     nameLabel: {
-      fontSize: 18,
+      fontSize: 22,
       color: COLORS.black,
-      flexShrink: 1,
+      textAlign: "center",
     },
     contactLabel: {
-      fontSize: 13,
+      fontSize: 13.5,
       color: COLORS.textGrey,
-      marginTop: 3,
+      marginTop: 4,
+      textAlign: "center",
     },
     contactSubLabel: {
       fontSize: 12.5,
       color: COLORS.muted,
-      marginTop: 1,
-    },
-    heroActionRow: {
-      flexDirection: "row",
-      gap: 10,
-      marginTop: 16,
-      paddingTop: 14,
-      borderTopWidth: 1,
-      borderTopColor: COLORS.border,
-    },
-    heroActionBtn: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      height: 40,
-      borderRadius: 12,
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    heroActionBtnPrimary: {
-      backgroundColor: COLORS.primary,
-      borderColor: COLORS.primary,
-    },
-    heroActionText: {
-      fontSize: 13,
-      color: COLORS.black,
-    },
-    heroActionTextPrimary: {
-      fontSize: 13,
-      color: "#1A1A1A",
+      marginTop: 2,
+      textAlign: "center",
     },
 
-    // Quick 2-Column Bento Row
-    bentoRow: {
+    // Switch Account Featured Card (Positioned right below hero)
+    featuredBannerCard: {
       flexDirection: "row",
-      gap: 12,
-      marginBottom: 22,
-    },
-    bentoCard: {
-      flex: 1,
+      alignItems: "center",
+      justifyContent: "space-between",
       backgroundColor: COLORS.surface,
-      borderRadius: 18,
-      padding: 14,
+      borderRadius: 20,
+      paddingVertical: 16,
+      paddingHorizontal: 18,
       borderWidth: 1,
       borderColor: COLORS.border,
+      marginBottom: 14,
     },
-    bentoTitle: {
-      fontSize: 14.5,
+    featuredBannerLeft: {
+      flexDirection: "row",
+      alignItems: "center",
+      flex: 1,
+      paddingRight: 10,
+    },
+    featuredBannerTitle: {
+      fontSize: 15,
       color: COLORS.black,
-      marginTop: 10,
     },
-    bentoSub: {
+    featuredBannerSub: {
       fontSize: 12.5,
       color: COLORS.textGrey,
       marginTop: 2,
     },
+    featuredBannerBadge: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: COLORS.primaryMuted,
+      justifyContent: "center",
+      alignItems: "center",
+    },
 
-    // Grouped Sections
-    section: {
-      marginBottom: 20,
-    },
-    sectionTitle: {
-      fontSize: 11.5,
-      color: COLORS.muted,
-      textTransform: "uppercase",
-      letterSpacing: 0.7,
-      marginBottom: 8,
-      paddingLeft: 4,
-    },
-    mainCard: {
+    // Grouped Clean Cards (Reference style)
+    groupedCard: {
       backgroundColor: COLORS.surface,
-      borderRadius: 18,
-      paddingHorizontal: 14,
+      borderRadius: 20,
+      paddingHorizontal: 18,
       borderWidth: 1,
       borderColor: COLORS.border,
+      marginBottom: 14,
     },
     rowItem: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingVertical: 14,
+      paddingVertical: 16,
       borderBottomWidth: 1,
       borderBottomColor: COLORS.border,
-      gap: 10,
+      gap: 12,
     },
     rowLeft: {
       flexDirection: "row",
       flex: 1,
       alignItems: "center",
-      gap: 12,
+      gap: 14,
     },
-    toggleIconBox: {
-      width: 36,
-      height: 36,
-      borderRadius: 11,
-      justifyContent: "center",
+    rowIconWrap: {
+      width: 24,
       alignItems: "center",
+      justifyContent: "center",
     },
     rowTitle: {
-      fontSize: 14.5,
+      fontSize: 15,
       color: COLORS.black,
     },
     rowDesc: {
       fontSize: 12.5,
       color: COLORS.textGrey,
-      marginTop: 1,
+      marginTop: 2,
     },
 
     logoutBtn: {
       flexDirection: "row",
       backgroundColor: COLORS.dangerBg,
-      paddingVertical: 15,
-      borderRadius: 16,
+      paddingVertical: 16,
+      borderRadius: 20,
       justifyContent: "center",
       alignItems: "center",
       gap: 8,
@@ -1374,7 +1386,7 @@ const useStyles = makeThemedStyles((c) => {
     },
     logoutText: {
       color: COLORS.danger,
-      fontSize: 14.5,
+      fontSize: 15,
     },
     rowCenter: {
       flexDirection: "row",

@@ -12,6 +12,9 @@ import {
   ShieldCheck,
   BookOpen,
   Heart,
+  StickyNote,
+  Crown,
+  Landmark,
 } from "lucide-react-native";
 import type { Href } from "expo-router";
 
@@ -36,6 +39,9 @@ export type FamilyModuleKey =
   | "history"
   | "village"
   | "traditions"
+  | "villageTraditions"
+  | "notes"
+  | "heroes"
   | "safety"
   | "language"
   | "donations";
@@ -59,12 +65,22 @@ export interface FamilyModule {
   Icon: React.ComponentType<{ size?: number; color?: string }>;
   /** FamilyContent.contentType this module lists, when it is a content module. */
   contentType?: string;
+  /**
+   * Every FamilyContent.contentType this module lists, when it covers more
+   * than one ("Our Village & Traditions" = My Village + Village Tradition).
+   * `contentType` stays the default type for new entries.
+   */
+  contentTypes?: string[];
+  /** Types offered when adding an entry (defaults to `contentTypes`). */
+  addTypes?: string[];
   /** Unread count source. */
   badge: (family: FamilyLike) => number;
 }
 
-const contentBadge = (type: string) => (family: FamilyLike) =>
-  (family.contentStatus || []).find((c) => c.type === type)?.unreadCount || 0;
+const contentBadge = (...types: string[]) => (family: FamilyLike) =>
+  (family.contentStatus || [])
+    .filter((c) => types.includes(c.type))
+    .reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 const summaryBadge = (key: string) => (family: FamilyLike) =>
   Number(family.unreadSummary?.[key] || 0);
 
@@ -98,7 +114,7 @@ export const FAMILY_MODULES: Record<FamilyModuleKey, FamilyModule> = {
   polls: { key: "polls", label: "Polls", iconColor: "#8B5CF6", Icon: BarChart3, badge: summaryBadge("polls") },
   tree: {
     key: "tree",
-    label: "Tree",
+    label: "Family Tree",
     iconColor: "#059669",
     Icon: GitGraph,
     contentType: "Family Tree",
@@ -106,7 +122,7 @@ export const FAMILY_MODULES: Record<FamilyModuleKey, FamilyModule> = {
   },
   history: {
     key: "history",
-    label: "History",
+    label: "Our History",
     iconColor: "#7C3AED",
     Icon: History,
     contentType: "History",
@@ -122,16 +138,37 @@ export const FAMILY_MODULES: Record<FamilyModuleKey, FamilyModule> = {
   },
   traditions: {
     key: "traditions",
-    label: "Traditions",
+    label: "Our Tradition",
     iconColor: "#DC2626",
     Icon: ShieldCheck,
     contentType: "Village Tradition",
     badge: contentBadge("Village Tradition"),
   },
+  villageTraditions: {
+    key: "villageTraditions",
+    label: "Our Village & Traditions",
+    iconColor: "#D97706",
+    Icon: Landmark,
+    contentType: "My Village",
+    contentTypes: ["My Village", "Village Tradition"],
+    badge: contentBadge("My Village", "Village Tradition"),
+  },
+  notes: { key: "notes", label: "Personal Notes", iconColor: "#0EA5E9", Icon: StickyNote, badge: () => 0 },
+  heroes: {
+    key: "heroes",
+    label: "Family Heroes",
+    iconColor: "#B45309",
+    Icon: Crown,
+    contentType: "Hero",
+    // "Patriarch" is the legacy type for the same thing — still listed.
+    contentTypes: ["Hero", "Patriarch"],
+    addTypes: ["Hero"],
+    badge: contentBadge("Hero", "Patriarch"),
+  },
   safety: { key: "safety", label: "Safety Net", iconColor: "#F43F5E", Icon: ShieldCheck, badge: contentBadge("Safety Net") },
   language: {
     key: "language",
-    label: "Language",
+    label: "Our Language",
     iconColor: "#2563EB",
     Icon: BookOpen,
     contentType: "Language Lesson",
@@ -140,26 +177,71 @@ export const FAMILY_MODULES: Record<FamilyModuleKey, FamilyModule> = {
   donations: { key: "donations", label: "Donations", iconColor: "#EF4444", Icon: Heart, badge: summaryBadge("donations") },
 };
 
+// Nuclear and Extended families share one module set (feature parity).
+const FAMILY_MODULE_KEYS: FamilyModuleKey[] = [
+  "news", "suggestions", "history", "villageTraditions", "notes", "language",
+  "heroes", "tree", "polls", "donations", "tasks", "keydates", "safety", "invite",
+];
+
 const MODULES_BY_FAMILY_TYPE: Record<string, FamilyModuleKey[]> = {
-  "Nuclear Family": [
-    "news", "suggestions", "tasks", "keydates", "tree", "history", "village",
-    "traditions", "language", "polls", "donations", "safety", "invite",
-  ],
-  "Extended Family": [
-    "news", "suggestions", "history", "village", "traditions", "language",
-    "polls", "donations", "tasks", "keydates", "safety", "invite",
-  ],
+  "Nuclear Family": FAMILY_MODULE_KEYS,
+  "Extended Family": FAMILY_MODULE_KEYS,
   "Workplace Team": ["news", "suggestions", "tasks", "reports", "polls", "donations", "invite"],
   "Religious Group": ["news", "suggestions", "keydates", "polls", "donations", "invite"],
-  Community: ["news", "suggestions", "history", "village", "traditions", "language", "polls", "donations", "invite"],
+  Community: [
+    "news", "suggestions", "history", "village", "traditions", "heroes",
+    "language", "notes", "polls", "donations", "invite",
+  ],
   Others: ["news", "suggestions", "tasks", "reports", "polls", "donations", "keydates", "safety", "invite"],
 };
 const DEFAULT_MODULES: FamilyModuleKey[] = ["news", "suggestions", "tasks", "polls", "invite"];
 
+// Per-family-type naming (and, for heroes, which entry types the module holds).
+const FAMILY_OVERRIDES: Partial<Record<FamilyModuleKey, Partial<FamilyModule>>> = {
+  history: { label: "Our Family History" },
+};
+const MODULE_OVERRIDES: Record<string, Partial<Record<FamilyModuleKey, Partial<FamilyModule>>>> = {
+  "Nuclear Family": FAMILY_OVERRIDES,
+  "Extended Family": FAMILY_OVERRIDES,
+  Community: {
+    heroes: {
+      label: "Kings & Heroes Past",
+      contentType: "King",
+      contentTypes: ["King", "Hero", "Patriarch"],
+      addTypes: ["King", "Hero"],
+      badge: contentBadge("King", "Hero", "Patriarch"),
+    },
+  },
+};
+
+/** A module as it appears in a given kind of circle (label + content types). */
+export function moduleFor(key: FamilyModuleKey, familyType?: string): FamilyModule {
+  const override = (familyType && MODULE_OVERRIDES[familyType]?.[key]) || null;
+  return override ? { ...FAMILY_MODULES[key], ...override } : FAMILY_MODULES[key];
+}
+
 export function modulesForFamily(familyType?: string): FamilyModule[] {
   const keys = (familyType && MODULES_BY_FAMILY_TYPE[familyType]) || DEFAULT_MODULES;
-  return keys.map((k) => FAMILY_MODULES[k]);
+  return keys.map((k) => moduleFor(k, familyType));
 }
+
+/** What one entry of a content type is called ("New Tradition"). */
+export const CONTENT_TYPE_NOUN: Record<string, string> = {
+  History: "History Entry",
+  "Family History": "History Entry",
+  "My Village": "Village Entry",
+  "Village Story": "Village Story",
+  "Village Tradition": "Tradition",
+  "Language Lesson": "Language Lesson",
+  "Family Tree": "Family Member",
+  King: "King",
+  Hero: "Hero",
+  Patriarch: "Patriarch",
+  Resolution: "Resolution",
+  "Key Date": "Key Date",
+};
+export const contentTypeNoun = (contentType?: string) =>
+  (contentType && CONTENT_TYPE_NOUN[contentType]) || contentType || "Entry";
 
 const idOf = (v: any) => (v && typeof v === "object" ? String(v._id || "") : String(v || ""));
 
@@ -188,8 +270,7 @@ export function routeForModule(
   userId?: string
 ): Href {
   const params = moduleParams(family, isOwner);
-  const content = (contentType: string) =>
-    ({ pathname: "/family/contents/content-management", params: { ...params, contentType } }) as Href;
+  const mod = moduleFor(key, family.familyType);
 
   switch (key) {
     case "invite":
@@ -211,17 +292,38 @@ export function routeForModule(
       return { pathname: "/(routers)/family/SafetyNetPage", params } as Href;
     case "donations":
       return { pathname: "/family/donations", params } as Href;
+    case "notes":
+      // Personal Notes are private to the user; the family is passed so a
+      // note written from here is filed under this circle.
+      return {
+        pathname: "/(routers)/family/notes",
+        params: { familyId: family._id, familyName: family.familyName || "" },
+      } as Href;
     default: {
-      const contentType = FAMILY_MODULES[key].contentType;
-      return content(contentType || "History");
+      const types = mod.contentTypes || [mod.contentType || "History"];
+      return {
+        pathname: "/family/contents/content-management",
+        params: {
+          ...params,
+          contentType: mod.contentType || types[0],
+          contentTypes: types.join(","),
+          addTypes: (mod.addTypes || types).join(","),
+          title: mod.label,
+        },
+      } as Href;
     }
   }
 }
 
 /** Module that lists a given FamilyContent.contentType. */
-export function moduleForContentType(contentType?: string): FamilyModuleKey | null {
+export function moduleForContentType(contentType?: string, familyType?: string): FamilyModuleKey | null {
   if (!contentType) return null;
-  const hit = (Object.values(FAMILY_MODULES) as FamilyModule[]).find((m) => m.contentType === contentType);
+  const lists = (m: FamilyModule) => (m.contentTypes || (m.contentType ? [m.contentType] : [])).includes(contentType);
+  // Prefer a module this kind of circle actually shows (a village entry lives
+  // in "Our Village & Traditions" for families, "Village" for communities).
+  const shown = modulesForFamily(familyType).find(lists);
+  if (shown) return shown.key;
+  const hit = (Object.values(FAMILY_MODULES) as FamilyModule[]).find(lists);
   return hit ? hit.key : null;
 }
 
@@ -239,8 +341,10 @@ export function routeForActivity(
       return routeForModule("donations", family, isOwner, userId);
     case "safety_net":
       return routeForModule("safety", family, isOwner, userId);
+    case "private_note":
+      return routeForModule("notes", family, isOwner, userId);
     case "family_content": {
-      const key = moduleForContentType(meta.contentType);
+      const key = moduleForContentType(meta.contentType, family.familyType);
       if (key) return routeForModule(key, family, isOwner, userId);
       return {
         pathname: "/family/contents/content-management",
@@ -271,7 +375,7 @@ export function activityPresentation(meta: Record<string, any> | undefined): {
     case "family_content": {
       const key = moduleForContentType(meta.contentType);
       const module = key ? FAMILY_MODULES[key] : FAMILY_MODULES.history;
-      const label = meta.contentType === "Resolution" ? "New resolution" : `New ${String(meta.contentType || "post").toLowerCase()}`;
+      const label = `New ${contentTypeNoun(meta.contentType || "post").toLowerCase()}`;
       return { module, label };
     }
     default:
