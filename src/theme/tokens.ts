@@ -48,44 +48,46 @@ export type ThemeColors = {
   statusBarStyle: "light" | "dark";
 };
 
-// Light: clean white canvas, soft #F6F6F6 flat cards, crisp #EBEBEB borders.
+// Light: soft warm-grey canvas with white, borderless, rounded cards
+// floating on it; charcoal text and slate-grey secondary text. Yellow stays
+// the brand colour; dark charcoal is used for strong neutral actions.
 export const lightColors: ThemeColors = {
-  background: "#FFFFFF",
-  surface: "#F6F6F6",
-  surfaceAlt: "#F2F2F4",
-  card: "#F8F8F9",
-  border: "#EBEBEB",
-  divider: "#F0F0F2",
-  text: "#111113",
-  textSecondary: "#3F3F46",
-  textMuted: "#71717A",
+  background: "#F3F3F1",
+  surface: "#FFFFFF",
+  surfaceAlt: "#F3F4F6",
+  card: "#FFFFFF",
+  border: "#E9E9E6",
+  divider: "#EFEFEC",
+  text: "#222222",
+  textSecondary: "#4B5160",
+  textMuted: "#7B8294",
   textInverse: "#FFFFFF",
-  placeholder: "#A1A1AA",
+  placeholder: "#A4A9B6",
   primary: "#FFC107",
   primaryDark: "#854D0E",
-  primarySoft: "#FEF7D6",
-  primaryText: "#111113",
+  primarySoft: "#FFF4CC",
+  primaryText: "#222222",
   accent: "#2563EB",
-  accentSoft: "#EEF4FF",
+  accentSoft: "#E3EDFD",
   success: "#16A34A",
-  successSoft: "#EFFAF2",
+  successSoft: "#E8F7EC",
   danger: "#DC2626",
-  dangerSoft: "#FDEEEE",
+  dangerSoft: "#FDECEC",
   warning: "#D97706",
-  warningSoft: "#FFF7E8",
+  warningSoft: "#FFF4E2",
   onColor: "#FFFFFF",
-  overlay: "rgba(0, 0, 0, 0.45)",
-  inputBackground: "#F4F4F6",
+  overlay: "rgba(20, 20, 20, 0.40)",
+  inputBackground: "#FFFFFF",
   tabBarBackground: "#FFFFFF",
-  tabBarIconActive: "#111113",
-  tabBarIconInactive: "#9CA3AF",
+  tabBarIconActive: "#222222",
+  tabBarIconInactive: "#A4A9B6",
   chatBubbleMine: "#FFC107",
-  chatBubbleTheirs: "#F4F4F6",
-  chatBubbleMineText: "#111113",
-  chatBubbleTheirsText: "#111113",
+  chatBubbleTheirs: "#FFFFFF",
+  chatBubbleMineText: "#222222",
+  chatBubbleTheirsText: "#222222",
   modalBackground: "#FFFFFF",
-  skeleton: "#EFEFF1",
-  shadow: "#000000",
+  skeleton: "#E8E8E5",
+  shadow: "#1A1A1A",
   statusBarStyle: "dark",
 };
 
@@ -142,7 +144,7 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
 };
 
 export const THEME_OPTIONS: { mode: ThemeMode; label: string; hint: string }[] = [
-  { mode: "light", label: "Light", hint: "Clean white & soft grey" },
+  { mode: "light", label: "Light", hint: "Soft grey with white cards" },
   { mode: "dark", label: "Dark", hint: "Obsidian black & charcoal" },
   { mode: "system", label: "System", hint: "Match your device" },
 ];

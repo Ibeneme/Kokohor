@@ -24,6 +24,13 @@ export default function Index() {
           if (!isMounted) return;
 
           requestAnimationFrame(() => {
+            // Something was opened on top of this loading screen while the
+            // token was being read — in practice a call answered from the
+            // notification on a cold start. `replace` acts on the TOP
+            // screen, so going ahead here swapped the live call screen for
+            // Home: the call carried on with no name, timer or controls in
+            // sight. This effect runs again when the screen regains focus.
+            if (!isMounted) return;
             if (token) {
               router.replace("/(tabs)/home");
             } else {

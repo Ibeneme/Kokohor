@@ -20,7 +20,9 @@ import {
   MoreVertical,
   BellOff,
   Ban,
+  MessageCircle,
 } from "lucide-react-native";
+import { directChatRoomId } from "@/src/utils/directCall";
 import { MuteBlockSheet } from "@/src/components/MuteBlockSheet";
 import { isUserBlocked, activeSnooze } from "@/src/redux/slices/moderationSlice";
 import { AppText } from "@/src/ui/AppText";
@@ -285,11 +287,13 @@ const FamilyMembersPage = () => {
         String(c.senderId) === String(receiverId)
     );
 
-    // Prefer roomUuid from conversations; fall back to member.uuid or generate deterministic room
+    // Same room id as every other way into a 1-1 chat (Inbox, New message,
+    // profile), so a member opened from here continues the existing thread.
+    // This used to join the ids with "-" instead of "_", which opened a
+    // second, empty conversation with the same person.
     const roomUuid =
       existingConv?._id ||
-      member.uuid ||
-      [user?._id, receiverId].filter(Boolean).sort().join("-");
+      (user?._id ? directChatRoomId(String(user._id), String(receiverId)) : member.uuid);
 
     // Prefer isOnline from conversations list, then from member object
     const isOnline =
@@ -548,6 +552,17 @@ const FamilyMembersPage = () => {
                   </View>
 
                   {/* Chevron / actions */}
+                  {!editMode && !isMe && !member.suspended && (
+                    <TouchableOpacity
+                      hitSlop={10}
+                      style={{ paddingHorizontal: 6 }}
+                      onPress={() => handleMemberPress(member)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Message ${member.firstName || "member"}`}
+                    >
+                      <MessageCircle size={19} color={tc.primary} />
+                    </TouchableOpacity>
+                  )}
                   {!editMode && !isMe && (
                     <TouchableOpacity
                       hitSlop={10}

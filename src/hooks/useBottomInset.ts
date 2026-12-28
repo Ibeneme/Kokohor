@@ -69,3 +69,29 @@ export function sheetBottomPadding(style: any, inset: number) {
     0;
   return { paddingBottom: base + inset };
 }
+
+/**
+ * Android only: the height of the on-screen keyboard (0 when closed).
+ *
+ * The app runs edge-to-edge, so Android does not resize the window for the
+ * keyboard, and KeyboardAvoidingView's "height" mode did not lift chat
+ * composers either (it measures its own frame, which a banner or header
+ * above it throws off). Padding a bottom-pinned composer by this height
+ * puts it right on top of the keyboard. Always 0 on iOS, where
+ * KeyboardAvoidingView "padding" works.
+ */
+export function useAndroidKeyboardHeight(): number {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const s1 = Keyboard.addListener("keyboardDidShow", (e) =>
+      setHeight(Math.max(0, Math.round(e?.endCoordinates?.height || 0)))
+    );
+    const s2 = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
+    return () => {
+      s1.remove();
+      s2.remove();
+    };
+  }, []);
+  return height;
+}

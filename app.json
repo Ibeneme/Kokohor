@@ -2,7 +2,7 @@
   "expo": {
     "name": "kokohor",
     "slug": "kindred",
-    "version": "44.0.0",
+    "version": "46.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "kokohor",
@@ -40,7 +40,7 @@
         "backgroundImage": "./assets/images/icon.png",
         "monochromeImage": "./assets/images/icon.png"
       },
-      "versionCode": 44,
+      "versionCode": 46,
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.kokohor.app",
@@ -199,7 +199,10 @@
               "pickFirst": [
                 "**/libjingle_peerconnection_so.so"
               ]
-            }
+            },
+            "extraMavenRepos": [
+              "../../node_modules/@notifee/react-native/android/libs"
+            ]
           }
         }
       ],
@@ -257,7 +260,8 @@
       "eas": {
         "projectId": "2fd816d8-3a52-468a-8214-feaafe2ed91c"
       },
-      "shareBaseUrl": "https://www.kokohorcircle.com"
+      "shareBaseUrl": "https://www.kokohorcircle.com",
+      "apiBaseUrl": "https://kindred-server.onrender.com/api/v1"
     },
     "owner": "benson-eas-team",
     "runtimeVersion": {

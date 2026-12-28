@@ -6,6 +6,7 @@ import React, {
   useRef,
 } from "react";
 import { withVaultLock } from "@/src/components/VaultLockGate";
+import PasscodeSettingsSheet from "@/src/components/PasscodeSettingsSheet";
 import {
   View,
   FlatList,
@@ -22,6 +23,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   Plus,
   ChevronLeft,
+  LockKeyhole,
   BookLock,
   Clock,
   Trash2,
@@ -78,6 +80,7 @@ const snapshotKey = (s: Snapshot) =>
   JSON.stringify([s.title, s.body, s.attachments, s.publish]);
 
 const NotesPage = () => {
+  const [passcodeSheet, setPasscodeSheet] = useState(false);
   const styles = useStyles();
   const tc = useTheme().colors;
   const sheetInset = useModalBottomInset();
@@ -681,8 +684,19 @@ const NotesPage = () => {
         <AppText type="bold" style={styles.headerTitle}>
           Personal Notes
         </AppText>
-        <View style={{ width: 38 }} />
+        <TouchableOpacity
+          onPress={() => setPasscodeSheet(true)}
+          style={styles.backBtn}
+          accessibilityLabel="Passcode settings"
+        >
+          <LockKeyhole size={20} color={tc.text} />
+        </TouchableOpacity>
       </View>
+      <PasscodeSettingsSheet
+        visible={passcodeSheet}
+        onClose={() => setPasscodeSheet(false)}
+        showNotesToggle
+      />
 
       {/* ACTIVE / TRASH TABS */}
       <View style={styles.tabContainer}>
@@ -1248,4 +1262,4 @@ const useStyles = makeThemedStyles((c) => ({
 }));
 
 // Same passcode lock as Safety Net (src/services/vaultLock.ts).
-export default withVaultLock(NotesPage);
+export default withVaultLock(NotesPage, { area: "notes" });

@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ViewToken } from "react-native";
+import { loadSeen, isSeen, markSeen, subscribeSeen } from "@/src/services/seenFeed";
 import { useReconnectSync } from "@/src/contexts/NetworkProvider";
 import {
   View,
@@ -58,7 +60,7 @@ export default function Home() {
 
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
 
   const user = useSelector((state: RootState) => state.user.user);
   const userId = user?._id;
@@ -142,10 +144,47 @@ export default function Home() {
     );
   }, [publicIds, familyFeedIds, familyIds, feedById, moderation]);
 
+  // Family items seen on screen stop counting (src/services/seenFeed.ts).
+  const [seenTick, setSeenTick] = useState(0);
+  useEffect(() => {
+    if (!userId) return;
+    loadSeen(userId);
+    return subscribeSeen(() => setSeenTick((t) => t + 1));
+  }, [userId]);
+
   const familyOnlyCount = useMemo(
-    () => items.filter((item) => item.visibility !== "public").length,
-    [items],
+    () =>
+      items.filter((item) => {
+        if (item.visibility === "public") return false;
+        const authorId =
+          typeof item.author === "object" ? item.author?._id : item.author;
+        if (authorId && String(authorId) === String(userId)) return false; // your own
+        return !isSeen(item._id);
+      }).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, userId, seenTick],
   );
+
+  // An item counts as seen once at least half of it has been on screen for
+  // a moment, on any tab.
+  const viewabilityConfig = useRef({
+    itemVisiblePercentThreshold: 50,
+    minimumViewTime: 600,
+  }).current;
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+      markSeen(
+        uid,
+        viewableItems
+          .filter((v) => v.isViewable && v.item?.visibility !== "public")
+          .map((v) => String(v.item?._id || "")),
+      );
+    },
+  ).current;
 
   const tabbedItems = useMemo(() => {
     if (feedFilter === "families") {
@@ -377,7 +416,7 @@ export default function Home() {
                 <TouchableOpacity
                   key={tab.key}
                   onPress={() => setFeedFilter(tab.key)}
-                  style={styles.tab}
+                  style={[styles.tab, active && styles.tabActive]}
                   activeOpacity={0.7}
                 >
                   <View style={styles.tabLabelRow}>
@@ -396,7 +435,9 @@ export default function Home() {
                       </View>
                     )}
                   </View>
-                  {active && <View style={styles.tabUnderline} />}
+                  {active && styles.tabUnderline.width ? (
+                    <View style={styles.tabUnderline} />
+                  ) : null}
                 </TouchableOpacity>
               );
             })}
@@ -424,6 +465,8 @@ export default function Home() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             data={visibleItems}
+            viewabilityConfig={viewabilityConfig}
+            onViewableItemsChanged={onViewableItemsChanged}
             ListEmptyComponent={
               <View style={styles.emptyCard}>
                 <View style={styles.emptyIconWrap}>
@@ -454,7 +497,9 @@ export default function Home() {
                   />
                 </View>
               ) : (
-                <View style={{ padding: 14 }}>
+                // Light: the card brings its own margins (white rounded card
+                // on the grey canvas).
+                <View style={isDark ? { padding: 14 } : null}>
                   <FeedCard
                     content={item}
                     currentUserId={userId}
@@ -499,7 +544,7 @@ export default function Home() {
   );
 }
 
-const useStyles = makeThemedStyles((c) => ({
+const useStyles = makeThemedStyles((c, isDark) => ({
   container: {
     flex: 1,
   },
@@ -539,17 +584,37 @@ const useStyles = makeThemedStyles((c) => ({
   },
 
   // ---- Underlined tabs ----
-  tabRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "flex-end",
-    paddingTop: 4,
-    paddingBottom: 13,
-  },
+  // Light: white pill chips, the active one outlined in charcoal.
+  // Dark: full-width labels with a yellow underline.
+  tabRow: isDark
+    ? { flexDirection: "row", alignItems: "stretch" }
+    : {
+        flexDirection: "row",
+        alignItems: "stretch",
+        gap: 8,
+        paddingHorizontal: 12,
+        paddingTop: 2,
+        paddingBottom: 10,
+      },
+  tab: isDark
+    ? {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "flex-end",
+        paddingTop: 4,
+        paddingBottom: 13,
+      }
+    : {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingVertical: 9,
+        borderRadius: 999,
+        borderWidth: 1.5,
+        borderColor: "transparent",
+        backgroundColor: c.card,
+      },
+  tabActive: isDark ? {} : { borderColor: c.text },
   tabLabelRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -580,7 +645,7 @@ const useStyles = makeThemedStyles((c) => ({
     position: "absolute",
     bottom: 0,
     height: 3.5,
-    width: 52,
+    width: isDark ? 52 : 0,
     borderRadius: 2,
     backgroundColor: c.primary,
   },

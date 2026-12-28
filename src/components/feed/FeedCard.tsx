@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { LinkifiedText } from "@/src/components/feed/LinkifiedText";
 import {
   View,
   TouchableOpacity,
@@ -37,6 +38,7 @@ import { useTheme } from "@/src/contexts/ThemeProvider";
 import { makeThemedStyles } from "@/src/theme/themed";
 import { RootState, AppDispatch } from "@/src/redux/store";
 import { postShareUrl } from "@/src/redux/services/config";
+import { getMyReferralCode, withRef } from "@/src/services/referral";
 import {
   FeedContent,
   FeedAuthor,
@@ -360,7 +362,12 @@ export function FeedCard({
   };
 
   const share = async () => {
-    const url = postShareUrl(content._id);
+    // With the sharer's referral code, so a friend who installs from the
+    // link counts as their referral.
+    const url = withRef(
+      postShareUrl(content._id),
+      await getMyReferralCode(currentUserId)
+    );
     const snippet = (content.title || content.body || "").trim().slice(0, 120);
     try {
       await Share.share({
@@ -453,10 +460,8 @@ export function FeedCard({
             {content.type !== "message" && (
               <AppText style={styles.typeTag} numberOfLines={1}>
                 {(content as any).meta?.educative
-                  ? `Learning · ${(content as any).meta?.categoryLabel || "Guide"} · Automated`
-                  : (content as any).meta?.generatedByBot
-                    ? `${TYPE_LABEL[content.type] || content.type} · Automated`
-                    : TYPE_LABEL[content.type] || content.type}
+                  ? `Learning · ${(content as any).meta?.categoryLabel || "Guide"}`
+                  : TYPE_LABEL[content.type] || content.type}
                 {" · "}
               </AppText>
             )}
@@ -500,14 +505,14 @@ export function FeedCard({
           )}
           {!!content.body && (
             <View>
-              <AppText
+              <LinkifiedText
                 style={styles.body}
                 numberOfLines={
                   shouldClampBody ? COLLAPSED_MAX_LINES : undefined
                 }
               >
                 {content.body}
-              </AppText>
+              </LinkifiedText>
               {!expanded && isLongBody && (
                 <TouchableOpacity
                   onPress={(e: any) => {
@@ -695,7 +700,7 @@ export function FeedCard({
                       </AppText>
                       {c.createdAt ? ` · ${timeAgo(c.createdAt)}` : ""}
                     </AppText>
-                    <AppText style={styles.replyText}>{c.text}</AppText>
+                    <LinkifiedText style={styles.replyText}>{c.text || ""}</LinkifiedText>
                     <TouchableOpacity
                       onPress={() => startReply(c._id, authorName(c.author))}
                       hitSlop={6}
@@ -1010,7 +1015,7 @@ export function FeedCard({
   );
 }
 
-const useStyles = makeThemedStyles((c) => ({
+const useStyles = makeThemedStyles((c, isDark) => ({
   menuBackdrop: {
     flex: 1,
     backgroundColor: c.overlay,
@@ -1056,16 +1061,28 @@ const useStyles = makeThemedStyles((c) => ({
     paddingVertical: 12,
     alignItems: "center",
   },
-  row: {
-    margin: 14,
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
-    backgroundColor: c.background,
-  },
-  rowPressed: { backgroundColor: c.surface },
+  // Light: each post is a white, borderless, rounded card floating on the
+  // grey canvas. Dark keeps the flat list with hairline dividers.
+  row: isDark
+    ? {
+        margin: 14,
+        paddingHorizontal: 14,
+        paddingTop: 12,
+        paddingBottom: 8,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: c.border,
+        backgroundColor: c.background,
+      }
+    : {
+        marginHorizontal: 12,
+        marginVertical: 6,
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        paddingBottom: 10,
+        borderRadius: 28,
+        backgroundColor: c.card,
+      },
+  rowPressed: { backgroundColor: isDark ? c.surface : c.surfaceAlt },
   repostStrip: {
     flexDirection: "row",
     alignItems: "center",

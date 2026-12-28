@@ -225,3 +225,36 @@ export async function fetchReferralSummary(): Promise<ReferralSummary> {
   });
   return res.data as ReferralSummary;
 }
+
+/**
+ * The signed-in user's own referral code, for adding `?ref=` to the links
+ * they share (posts, family invites) so a friend who joins from one counts
+ * as their referral. Cached per account; null when it can't be loaded — the
+ * link is still shared, just without the code.
+ */
+const myCodeCache = new Map<string, string>();
+export async function getMyReferralCode(userId?: string | null): Promise<string | null> {
+  if (!userId) return null;
+  const hit = myCodeCache.get(String(userId));
+  if (hit) return hit;
+  try {
+    const summary = await Promise.race([
+      fetchReferralSummary(),
+      new Promise<null>((r) => setTimeout(() => r(null), 4000)),
+    ]);
+    const code = (summary as any)?.code;
+    if (code) {
+      myCodeCache.set(String(userId), code);
+      return code;
+    }
+  } catch {}
+  return null;
+}
+
+/** Appends `ref=<code>` to a share URL when there is a code. */
+export const withRef = (url: string, code: string | null) =>
+  code ? `${url}${url.includes("?") ? "&" : "?"}ref=${encodeURIComponent(code)}` : url;
+
+/** Link that opens a family's join screen, e.g. /family/join/AB12CD?ref=XYZ. */
+export const familyInviteLink = (inviteCode: string, ref: string | null) =>
+  withRef(`${SHARE_BASE_URL}/family/join/${encodeURIComponent(inviteCode)}`, ref);

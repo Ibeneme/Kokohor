@@ -75,7 +75,7 @@ import {
   ReactionType,
 } from "@/src/redux/slices/feedSlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
-import { useBottomInset } from "@/src/hooks/useBottomInset";
+import { useBottomInset, useAndroidKeyboardHeight } from "@/src/hooks/useBottomInset";
 
 const EXCLUDED_TRAY_KEYS = new Set([
   "news",
@@ -142,6 +142,13 @@ export default function FamilyChatScreen() {
 
   const listRef = useRef<FlatList>(null);
   const bottomInset = useBottomInset(8);
+  // Android: lift the composer by the keyboard's height (see the hook).
+  const androidKeyboard = useAndroidKeyboardHeight();
+  useEffect(() => {
+    if (androidKeyboard > 0) {
+      requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+    }
+  }, [androidKeyboard]);
 
   const isOwner = useMemo(
     () => isFamilyOwner(family, userId),
@@ -703,7 +710,7 @@ export default function FamilyChatScreen() {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
         <FlatList
@@ -897,8 +904,8 @@ export default function FamilyChatScreen() {
             {
               backgroundColor: colors.surface,
               borderTopColor: colors.divider,
-              // Keep the composer above the Android navigation bar.
-              paddingBottom: bottomInset,
+              // Above the Android navigation bar, or above the keyboard.
+              paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset,
             },
           ]}
         >

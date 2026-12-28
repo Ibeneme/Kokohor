@@ -31,6 +31,8 @@ export interface User {
     id?: any;
     isOnline?: boolean;
     passcode?: string | null;
+    /** Personal Notes ask for the passcode unless this is false. */
+    notesLockEnabled?: boolean;
     securityQuestion?: string | null;
     verificationBadgeVisible?: any
 }

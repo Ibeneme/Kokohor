@@ -15,7 +15,10 @@ import { isVaultUnlocked, markVaultUnlocked } from "@/src/services/vaultLock";
  * without a passcode yet is taken through setting one, exactly as Safety
  * Net already did.
  */
-export function withVaultLock<P extends object>(Screen: React.ComponentType<P>) {
+export function withVaultLock<P extends object>(
+  Screen: React.ComponentType<P>,
+  options: { area?: "notes" | "safety" } = {}
+) {
   function Locked(props: P) {
     const router = useRouter();
     const dispatch = useDispatch<AppDispatch>();
@@ -38,6 +41,11 @@ export function withVaultLock<P extends object>(Screen: React.ComponentType<P>) 
     }, [dispatch, profileReady]);
 
     if (unlocked) return <Screen {...props} />;
+    // Notes can be left unlocked (Passcode settings → "Lock Notes"). Safety
+    // Net never uses this gate option, so it always asks.
+    if (options.area === "notes" && user?.notesLockEnabled === false) {
+      return <Screen {...props} />;
+    }
 
     if (!profileReady) {
       return (

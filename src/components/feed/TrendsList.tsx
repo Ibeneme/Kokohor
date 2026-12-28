@@ -51,6 +51,10 @@ export function TrendsList({
   }, [load]);
 
   const openAll = useTapGuard(() => router.push("/(routers)/trends" as any));
+  // Tapping a trend shows the posts that carry it.
+  const openTrend = useTapGuard((tag: string) =>
+    router.push({ pathname: "/(routers)/trend-posts" as any, params: { tag } })
+  );
 
   if (loading) {
     return (
@@ -72,7 +76,14 @@ export function TrendsList({
       )}
 
       {trends.map((t) => (
-        <View key={t._id} style={styles.row}>
+        <TouchableOpacity
+          key={t._id}
+          style={styles.row}
+          activeOpacity={0.6}
+          onPress={() => openTrend(t.label || t.tag)}
+          accessibilityRole="button"
+          accessibilityLabel={`Show posts for ${t.hashtag}`}
+        >
           <View style={{ flex: 1 }}>
             <AppText style={styles.meta}>
               {t.rank} · {t.category === "general" ? "Trending" : t.category}
@@ -89,7 +100,7 @@ export function TrendsList({
               {formatVolume(t.volume)} {t.volume === 1 ? "post" : "posts"}
             </AppText>
           </View>
-        </View>
+        </TouchableOpacity>
       ))}
 
       {compact && (

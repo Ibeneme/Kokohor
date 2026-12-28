@@ -41,7 +41,7 @@ export function FeedTypeBody({
   onVotePoll,
   compact = true,
 }: FeedTypeBodyProps) {
-  const { colors, typeStyle } = useTheme();
+  const { colors, typeStyle, isDark } = useTheme();
   const meta = content.meta || {};
 
   if (content.type === "poll") {
@@ -76,7 +76,10 @@ export function FeedTypeBody({
               onPress={() => onVotePoll && onVotePoll(content._id, idx)}
               style={[
                 styles.pollOption,
-                { backgroundColor: colors.inputBackground, borderColor: colors.border },
+                // Light: soft grey pills inside the white post card, no outline.
+                isDark
+                  ? { backgroundColor: colors.inputBackground, borderColor: colors.border }
+                  : { backgroundColor: colors.surfaceAlt, borderColor: "transparent", borderRadius: 16 },
                 isSelected && { borderColor: colors.primary, backgroundColor: colors.primary + "1A" },
               ]}
             >

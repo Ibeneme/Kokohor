@@ -935,15 +935,15 @@ const FamilyDetailPage = () => {
 
               {isGridView ? (
                 <View style={styles.featureGrid}>
-                  {features.map((f: any, i: number) => (
-                    <FeatureItem key={f.key || i} {...f} isGrid />
+                  {features.map(({ key, ...f }: any, i: number) => (
+                    <FeatureItem key={key || i} {...f} isGrid />
                   ))}
                 </View>
               ) : (
                 <View style={styles.groupCard}>
-                  {features.map((f: any, i: number) => (
+                  {features.map(({ key, ...f }: any, i: number) => (
                     <FeatureItem
-                      key={f.key || i}
+                      key={key || i}
                       {...f}
                       isGrid={false}
                       isLast={i === features.length - 1}

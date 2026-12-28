@@ -1,3 +1,4 @@
+import { LinkifiedText } from "@/src/components/feed/LinkifiedText";
 import React, { useState } from "react";
 import {
   View,
@@ -151,9 +152,9 @@ export function ContentDetailModal({
                 <Text style={[typeStyle.captionMedium, { color: colors.text }]}>
                   {authorName(c.author)}{" "}
                 </Text>
-                <Text style={[typeStyle.caption, { color: colors.textMuted, flex: 1 }]}>
-                  {c.text}
-                </Text>
+                <LinkifiedText style={[typeStyle.caption, { color: colors.textMuted, flex: 1 }]}>
+                  {c.text || ""}
+                </LinkifiedText>
               </View>
             ))
           )}

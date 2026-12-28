@@ -25,6 +25,25 @@ const WINDOWS = [
 ];
 const POLL_MS = 2000;
 
+// Server rule (routes/kokohor/bots.js): comments on ONE post are kept at
+// least 5 minutes apart, so a window of W minutes fits floor(W / 5) + 1.
+const GAP_MINUTES = 5;
+const maxForWindow = (w: number) => Math.floor(w / GAP_MINUTES) + 1;
+const minutesFor = (n: number) => Math.max(1, (n - 1) * GAP_MINUTES);
+const fmtMinutes = (m: number) => {
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h} h ${r} min` : `${h} hour${h === 1 ? "" : "s"}`;
+};
+
+type StartError = {
+  title: string;
+  message: string;
+  maxUnderFloor?: number;
+  minutesNeeded?: number;
+};
+
 /**
  * Admin sheet: drop N bot comments onto THIS post over a chosen window.
  *
@@ -50,6 +69,10 @@ export function CommentCampaignSheet({
   const [windowMinutes, setWindowMinutes] = useState(60);
   const [run, setRun] = useState<TestRun | null>(null);
   const [estimate, setEstimate] = useState<string | null>(null);
+  const [startError, setStartError] = useState<StartError | null>(null);
+
+  // Any change to the choices clears the last error.
+  useEffect(() => setStartError(null), [count, windowMinutes, contentId]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Poll while the campaign is running; stop the moment it finishes.
@@ -92,10 +115,43 @@ export function CommentCampaignSheet({
       setRun(res.run);
       setEstimate(res.estimate || null);
     } catch (err: any) {
-      appAlert(
-        "Couldn't start",
-        err?.response?.data?.message || "Please try again."
-      );
+      // axiosInstance rejects with { status, message, data } for a server
+      // reply and { type: "NETWORK", offline } when nothing came back —
+      // not the raw axios error, so there is no `err.response` here.
+      const status: number | undefined = err?.status ?? err?.response?.status;
+      const data = err?.data ?? err?.response?.data ?? {};
+      if (data.maxUnderFloor && data.minutesNeeded) {
+        setStartError({
+          title: "Too many comments for this time window",
+          message:
+            `Bot comments on one post are kept at least ${Math.round(
+              (data.floorSeconds || 300) / 60
+            )} minutes apart, so ${fmtMinutes(windowMinutes)} fits at most ` +
+            `${data.maxUnderFloor} comments. Pick one of these to continue:`,
+          maxUnderFloor: data.maxUnderFloor,
+          minutesNeeded: data.minutesNeeded,
+        });
+        return;
+      }
+      // A campaign is already running on this post: show its progress
+      // instead of an error.
+      if (status === 409 && data.run) {
+        setRun(data.run);
+        return;
+      }
+      if (err?.type === "NETWORK" || !status) {
+        setStartError({
+          title: err?.offline ? "You're offline" : "Can't reach the server",
+          message: err?.offline
+            ? "Check your internet connection and try again."
+            : "The server didn't answer. It may be restarting — try again in a minute.",
+        });
+        return;
+      }
+      setStartError({
+        title: "Couldn't start the campaign",
+        message: data.message || err?.message || `The server refused it (error ${status}).`,
+      });
     }
   });
 
@@ -105,11 +161,13 @@ export function CommentCampaignSheet({
       const res = await cancelTestRun(run._id);
       setRun(res.run);
     } catch (err: any) {
-      appAlert("Couldn't stop", err?.response?.data?.message || "Please try again.");
+      appAlert("Couldn't stop", err?.data?.message || err?.message || "Please try again.");
     }
   });
 
   const running = run?.status === "running";
+  const fits = maxForWindow(windowMinutes);
+  const overFloor = count > fits;
   const everySeconds = Math.round((windowMinutes * 60) / Math.max(1, count));
 
   return (
@@ -158,7 +216,7 @@ export function CommentCampaignSheet({
               )}
               {!!estimate && running && (
                 <AppText style={styles.current}>
-                  Expect {estimate} — comments stay 1–5 minutes apart.
+                  Expect {estimate} — comments stay at least {GAP_MINUTES} minutes apart.
                 </AppText>
               )}
 
@@ -221,6 +279,9 @@ export function CommentCampaignSheet({
 
               <AppText type="bold" style={styles.label}>
                 Over how long
+                {WINDOWS.some((w) => w.value === windowMinutes)
+                  ? ""
+                  : ` · ${fmtMinutes(windowMinutes)}`}
               </AppText>
               <View style={styles.chipRow}>
                 {WINDOWS.map((w) => {
@@ -245,11 +306,66 @@ export function CommentCampaignSheet({
                 })}
               </View>
 
-              <AppText style={styles.rate}>
-                {everySeconds < 60
-                  ? "Comments are always kept 1–5 minutes apart, so this will take longer than the window you picked."
-                  : `About one comment every ${Math.round(everySeconds / 60)} minutes.`}
-              </AppText>
+              {overFloor && !startError ? (
+                <View style={[styles.errorBox, { borderColor: tc.warning ?? "#F59E0B" }]}>
+                  <AppText type="bold" style={styles.errorTitle}>
+                    {count} comments won't fit in {fmtMinutes(windowMinutes)}
+                  </AppText>
+                  <AppText style={styles.errorText}>
+                    Comments on one post are kept at least {GAP_MINUTES} minutes
+                    apart, so this window fits at most {fits}.
+                  </AppText>
+                  <View style={styles.fixRow}>
+                    <TouchableOpacity style={styles.fixBtn} onPress={() => setCount(fits)}>
+                      <AppText type="bold" style={styles.fixText}>Use {fits} comments</AppText>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.fixBtn}
+                      onPress={() => setWindowMinutes(minutesFor(count))}
+                    >
+                      <AppText type="bold" style={styles.fixText}>
+                        Stretch to {fmtMinutes(minutesFor(count))}
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
+                <AppText style={styles.rate}>
+                  {`About one comment every ${Math.max(
+                    GAP_MINUTES,
+                    Math.round(everySeconds / 60)
+                  )} minutes.`}
+                </AppText>
+              )}
+
+              {startError && (
+                <View style={[styles.errorBox, { borderColor: tc.danger }]}>
+                  <AppText type="bold" style={[styles.errorTitle, { color: tc.danger }]}>
+                    {startError.title}
+                  </AppText>
+                  <AppText style={styles.errorText}>{startError.message}</AppText>
+                  {!!startError.maxUnderFloor && !!startError.minutesNeeded && (
+                    <View style={styles.fixRow}>
+                      <TouchableOpacity
+                        style={styles.fixBtn}
+                        onPress={() => setCount(startError.maxUnderFloor!)}
+                      >
+                        <AppText type="bold" style={styles.fixText}>
+                          Use {startError.maxUnderFloor} comments
+                        </AppText>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.fixBtn}
+                        onPress={() => setWindowMinutes(startError.minutesNeeded!)}
+                      >
+                        <AppText type="bold" style={styles.fixText}>
+                          Stretch to {fmtMinutes(startError.minutesNeeded)}
+                        </AppText>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              )}
 
               <TouchableOpacity
                 style={[styles.primary, start.busy && { opacity: 0.6 }]}
@@ -308,6 +424,23 @@ const useStyles = makeThemedStyles((c) => ({
   },
   chipText: { fontSize: 13, color: c.text },
   rate: { fontSize: 12.5, color: c.textSecondary, marginTop: 14 },
+  errorBox: {
+    marginTop: 14,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+  },
+  errorTitle: { fontSize: 13.5, color: c.text },
+  errorText: { fontSize: 12.5, color: c.textSecondary, lineHeight: 18 },
+  fixRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  fixBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: c.primary,
+  },
+  fixText: { fontSize: 12.5, color: "#1A1A1A" },
   primary: {
     backgroundColor: c.primary,
     height: 50,

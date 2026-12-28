@@ -33,7 +33,19 @@ import { saveAuthToken } from "@/src/redux/services/secureStore";
 import { store, resetAllState } from "@/src/redux/store";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
-import kindredImage from "../../assets/home/new.png";
+import logoLight from "../../assets/home/logo-light.png";
+import logoDark from "../../assets/home/logo-dark.png";
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  SlideInLeft,
+  SlideInRight,
+  SlideOutLeft,
+  SlideOutRight,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import axiosInstance from "@/src/redux/services/axiosInstance";
 
 import { makeThemedStyles } from "@/src/theme/themed";
@@ -85,7 +97,7 @@ async function getExpoPushTokenAsync(): Promise<string | null> {
 
 const AuthPage = () => {
   const styles = useStyles();
-  const tc = useTheme().colors;
+  const { colors: tc, isDark } = useTheme();
 
   const [view, setView] = useState<
     "signin" | "signup" | "reset" | "otp" | "new_password"
@@ -167,7 +179,7 @@ const AuthPage = () => {
   const handleSignIn = async () => {
     if (isLoading) return;
     if (!email.trim() || !password.trim()) {
-      appAlert("Missing Fields", "Please enter both email and password.");
+      appAlert("Almost there", "Enter your email and password to sign in.");
       return;
     }
     setIsLoading(true);
@@ -198,21 +210,21 @@ const AuthPage = () => {
         err?.response?.data?.isVerified === false
       ) {
         appAlert(
-          "Verification Required",
-          "Your account is not verified. We've sent a code to your email.",
-          [{ text: "Enter Code", onPress: () => setView("otp") }]
+          "Confirm your email",
+          "We've sent a code to your email. Enter it to finish setting up your account.",
+          [{ text: "Enter code", onPress: () => setView("otp") }]
         );
         return;
       }
       if (statusCode === 400 || statusCode === 401) {
         appAlert(
-          "Invalid Credentials",
-          serverMessage || "The email or password you entered is incorrect."
+          "Couldn't sign you in",
+          serverMessage || "That email and password don't match. Try again or reset your password."
         );
       } else if (serverMessage?.toLowerCase().includes("verify")) {
         setView("otp");
       } else {
-        appAlert("Login Failed", serverMessage || "Something went wrong.");
+        appAlert("Couldn't sign you in", serverMessage || "Something went wrong. Please try again.");
       }
     }
   };
@@ -258,7 +270,7 @@ const AuthPage = () => {
         setView("otp");
       } else {
         appAlert(
-          "Registration Failed",
+          "Couldn't create your account",
           (result.payload as string) || "Please try again."
         );
       }
@@ -272,7 +284,7 @@ const AuthPage = () => {
     if (isLoading) return;
     const otpCode = getOtpString();
     if (otpCode.length !== 6) {
-      appAlert("Required", "Please enter the full 6-digit code.");
+      appAlert("Almost there", "Enter all 6 digits of the code.");
       return;
     }
     setIsLoading(true);
@@ -282,13 +294,18 @@ const AuthPage = () => {
       );
       setIsLoading(false);
       if (verifyOtp.fulfilled.match(result)) {
-        appAlert("Success", "Account verified! Please sign in.");
-        setView("signin");
         setOtp(["", "", "", "", "", ""]);
+        setView("signin");
+        // Signed up a moment ago: sign straight in with the same details.
+        if (email.trim() && password) {
+          await handleSignIn();
+        } else {
+          appAlert("You're verified", "Sign in to continue.");
+        }
       } else {
         appAlert(
-          "Verification Failed",
-          (result.payload as string) || "Invalid or expired code."
+          "That code didn't work",
+          (result.payload as string) || "It may be wrong or expired. Check it or send a new one."
         );
       }
     } catch (err: any) {
@@ -308,7 +325,7 @@ const AuthPage = () => {
       const result = await dispatch(resendOtp({ email: email.trim() }));
       setIsLoading(false);
       if (resendOtp.fulfilled.match(result)) {
-        appAlert("Sent", "A new code has been sent to your email.");
+        appAlert("Code sent", "We've emailed you a new code.");
       } else {
         appAlert(
           "Error",
@@ -324,7 +341,7 @@ const AuthPage = () => {
   const handleForgotPassword = async () => {
     if (isLoading) return;
     if (!email.trim()) {
-      return appAlert("Required", "Please enter your email");
+      return appAlert("Almost there", "Enter the email on your account.");
     }
     setIsLoading(true);
     try {
@@ -333,7 +350,7 @@ const AuthPage = () => {
       if (forgotPassword.fulfilled.match(result)) {
         setView("new_password");
       } else {
-        appAlert("Error", (result.payload as string) || "Email not found.");
+        appAlert("Couldn't send a code", (result.payload as string) || "We couldn't find an account with that email.");
       }
     } catch (err: any) {
       setIsLoading(false);
@@ -348,7 +365,7 @@ const AuthPage = () => {
     if (isLoading) return;
     const otpCode = getOtpString();
     if (!otpCode || !password) {
-      return appAlert("Required", "Fill in OTP and new password");
+      return appAlert("Almost there", "Enter the code and your new password.");
     }
     setIsLoading(true);
     try {
@@ -361,7 +378,7 @@ const AuthPage = () => {
       );
       setIsLoading(false);
       if (resetPassword.fulfilled.match(result)) {
-        appAlert("Success", "Password updated successfully");
+        appAlert("Password updated", "You can sign in with your new password.");
         setView("signin");
         setOtp(["", "", "", "", "", ""]);
       } else {
@@ -393,8 +410,149 @@ const AuthPage = () => {
 
   const switchToSignUp = () => {
     setView("signup");
+    setStep(0);
+    setStepError("");
     setOtp(["", "", "", "", "", ""]);
   };
+
+  // ---------- Sign-up steps ----------
+  const SIGNUP_STEPS = [
+    { title: "What's your name?", hint: "This is how your family will see you on Kokohor." },
+    { title: "When's your birthday?", hint: "We use it to keep Kokohor safe for younger members. It isn't shown to anyone." },
+    { title: "How can we reach you?", hint: "We'll send a code to your email to confirm it's you." },
+    { title: "Create a password", hint: "Use at least 6 characters. Mix in numbers or symbols to make it stronger." },
+  ];
+  const [step, setStep] = useState(0);
+  const [stepDir, setStepDir] = useState<1 | -1>(1);
+  const [stepError, setStepError] = useState("");
+  const progress = useSharedValue(1 / SIGNUP_STEPS.length);
+  useEffect(() => {
+    progress.value = withTiming((step + 1) / SIGNUP_STEPS.length, { duration: 320 });
+  }, [step]);
+  const progressStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+
+  const validateStep = (i: number): string => {
+    if (i === 0) {
+      if (!firstName.trim() || !lastName.trim()) return "Enter your first and last name.";
+    }
+    if (i === 1) {
+      if (!dob) return "Pick your date of birth.";
+    }
+    if (i === 2) {
+      if (!/^\S+@\S+\.\S+$/.test(email.trim())) return "Enter a valid email address.";
+      if (phone.replace(/\D/g, "").length < 7) return "Enter a valid phone number.";
+    }
+    if (i === 3) {
+      if (password.length < 6) return "Your password needs at least 6 characters.";
+      if (password !== confirmPassword) return "The two passwords don't match.";
+      if (!agreedToTerms) return "Please agree to the Terms and Privacy Policy.";
+    }
+    return "";
+  };
+
+  const nextStep = () => {
+    const problem = validateStep(step);
+    setStepError(problem);
+    if (problem) return;
+    if (step < SIGNUP_STEPS.length - 1) {
+      setStepDir(1);
+      setStep(step + 1);
+    } else {
+      handleSignUp();
+    }
+  };
+
+  const prevStep = () => {
+    setStepError("");
+    if (step === 0) return switchToSignIn();
+    setStepDir(-1);
+    setStep(step - 1);
+  };
+
+  const strength = (() => {
+    let s = 0;
+    if (password.length >= 6) s++;
+    if (password.length >= 10) s++;
+    if (/[0-9]/.test(password) && /[A-Za-z]/.test(password)) s++;
+    if (/[^A-Za-z0-9]/.test(password)) s++;
+    return s;
+  })();
+  const strengthLabel = ["Too short", "Weak", "Okay", "Good", "Strong"][strength];
+  const strengthColor = [tc.danger, tc.danger, tc.warning, tc.success, tc.success][strength];
+
+  const enter = stepDir === 1 ? SlideInRight.duration(280) : SlideInLeft.duration(280);
+  const exit = stepDir === 1 ? SlideOutLeft.duration(220) : SlideOutRight.duration(220);
+
+  const passwordField = ({
+    value,
+    onChange,
+    placeholder,
+    shown,
+    toggle,
+  }: {
+    value: string;
+    onChange: (v: string) => void;
+    placeholder: string;
+    shown: boolean;
+    toggle: () => void;
+  }) => (
+    <View style={styles.inputBox}>
+      <TextInput
+        style={styles.input}
+        placeholder={placeholder}
+        placeholderTextColor={tc.placeholder}
+        secureTextEntry={!shown}
+        value={value}
+        onChangeText={onChange}
+        autoCapitalize="none"
+      />
+      <Pressable onPress={toggle} hitSlop={12}>
+        {shown ? <EyeOff size={20} color={tc.placeholder} /> : <Eye size={20} color={tc.placeholder} />}
+      </Pressable>
+    </View>
+  );
+
+  const primaryButton = ({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) => (
+    <TouchableOpacity
+      style={[styles.primaryBtn, (disabled || isLoading) && styles.btnDisabled]}
+      onPress={onPress}
+      disabled={disabled || isLoading}
+      activeOpacity={0.85}
+    >
+      {isLoading ? (
+        <ActivityIndicator color={tc.primaryText} />
+      ) : (
+        <AppText style={styles.primaryBtnText} type="bold">
+          {label}
+        </AppText>
+      )}
+    </TouchableOpacity>
+  );
+
+  const otpBoxes = () => (
+    <View style={styles.otpContainer}>
+      {otp.map((digit, index) => (
+        <TextInput
+          key={index}
+          ref={(ref) => (otpRefs.current[index] = ref)}
+          style={[styles.otpBox, digit ? styles.otpBoxFilled : null, { color: tc.text }]}
+          value={digit}
+          onChangeText={(val) => handleOtpChange(val, index)}
+          onKeyPress={(e) => handleOtpKeyPress(e, index)}
+          keyboardType="number-pad"
+          maxLength={1}
+          selectTextOnFocus
+          textAlign="center"
+        />
+      ))}
+    </View>
+  );
+
+  const backButton = ({ onPress }: { onPress: () => void }) => (
+    <TouchableOpacity style={styles.backBtn} onPress={onPress} hitSlop={10} accessibilityLabel="Back">
+      <ChevronLeft size={22} color={tc.text} />
+    </TouchableOpacity>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -407,233 +565,158 @@ const AuthPage = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* LOGO */}
-          <View style={styles.logoContainer}>
-            <Image source={kindredImage} style={styles.logo} contentFit="contain" />
-          </View>
-
-          {/* SIGN IN / SIGN UP */}
-          {(view === "signin" || view === "signup") && (
-            <>
+          {/* SIGN IN */}
+          {view === "signin" && (
+            <Animated.View key="signin" entering={FadeInDown.duration(320)}>
+              <View style={styles.logoContainer}>
+                <Image source={isDark ? logoDark : logoLight} style={styles.logo} contentFit="contain" />
+              </View>
               <AppText style={styles.mainTitle} type="bold">
-                {view === "signin"
-                  ? "Get Started With Your Circle"
-                  : "Create An Account"}
+                Welcome back
               </AppText>
               <AppText style={styles.subtitle} type="regular">
-                {view === "signin"
-                  ? "Sign in to your Account"
-                  : "Join the family circle"}
+                Sign in to catch up with your family.
               </AppText>
 
-              {/* Segmented Control */}
-              <View style={styles.segmentContainer}>
-                <TouchableOpacity
-                  style={[
-                    styles.segmentBtn,
-                    view === "signin" && styles.segmentBtnActive,
-                  ]}
-                  onPress={switchToSignIn}
-                  activeOpacity={0.8}
-                >
-                  <AppText
-                    style={[
-                      styles.segmentText,
-                      view === "signin" && styles.segmentTextActive,
-                    ]}
-                    type="bold"
-                  >
-                    Login
+              <View style={styles.card}>
+                <View style={styles.field}>
+                  <AppText style={styles.label} type="medium">
+                    Email
                   </AppText>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.segmentBtn,
-                    view === "signup" && styles.segmentBtnActive,
-                  ]}
-                  onPress={switchToSignUp}
-                  activeOpacity={0.8}
-                >
-                  <AppText
-                    style={[
-                      styles.segmentText,
-                      view === "signup" && styles.segmentTextActive,
-                    ]}
-                    type="bold"
-                  >
-                    Sign Up
-                  </AppText>
-                </TouchableOpacity>
-              </View>
-
-              {/* SIGN IN FORM */}
-              {view === "signin" && (
-                <>
-                  <View style={styles.field}>
-                    <AppText style={styles.label} type="medium">
-                      Email
-                    </AppText>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="name@company.com"
-                        placeholderTextColor={tc.placeholder}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        value={email}
-                        onChangeText={setEmail}
-                      />
-                    </View>
+                  <View style={styles.inputBox}>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="you@example.com"
+                      placeholderTextColor={tc.placeholder}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      value={email}
+                      onChangeText={setEmail}
+                    />
                   </View>
+                </View>
 
-                  <View style={styles.field}>
+                <View style={styles.field}>
+                  <View style={styles.labelRow}>
                     <AppText style={styles.label} type="medium">
                       Password
                     </AppText>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="••••••••"
-                        placeholderTextColor={tc.placeholder}
-                        secureTextEntry={!showPassword}
-                        value={password}
-                        onChangeText={setPassword}
-                      />
-                      <Pressable
-                        onPress={() => setShowPassword((p) => !p)}
-                        hitSlop={12}
-                      >
-                        {showPassword ? (
-                          <EyeOff size={20} color={tc.placeholder} />
-                        ) : (
-                          <Eye size={20} color={tc.placeholder} />
-                        )}
-                      </Pressable>
-                    </View>
-                  </View>
-
-                  <TouchableOpacity
-                    style={styles.forgotRow}
-                    onPress={() => setView("reset")}
-                  >
-                    <AppText style={styles.forgotText} type="medium">
-                      Forgot Password?
-                    </AppText>
-                  </TouchableOpacity>
-
-                  {/* A child invited by a parent has a code, not a password
-                      yet — this is their way in. */}
-                  <TouchableOpacity
-                    style={styles.forgotRow}
-                    onPress={() => router.push("/(auth)/child-verify" as any)}
-                  >
-                    <AppText style={styles.forgotText} type="medium">
-                      Invited by a parent? Enter your code
-                    </AppText>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
-                    onPress={handleSignIn}
-                    disabled={isLoading}
-                    activeOpacity={0.85}
-                  >
-                    {isLoading ? (
-                      <ActivityIndicator color={tc.text} />
-                    ) : (
-                      <AppText style={styles.primaryBtnText} type="bold">
-                        Login
-                      </AppText>
-                    )}
-                  </TouchableOpacity>
-
-                  <View style={styles.footerRow}>
-                    <AppText style={styles.footerText} type="regular">
-                      Don't have an account?{" "}
-                    </AppText>
-                    <TouchableOpacity onPress={switchToSignUp}>
-                      <AppText style={styles.footerLink} type="bold">
-                        Sign Up
+                    <TouchableOpacity onPress={() => setView("reset")} hitSlop={8}>
+                      <AppText style={styles.forgotText} type="medium">
+                        Forgot password?
                       </AppText>
                     </TouchableOpacity>
                   </View>
-                </>
-              )}
+                  {passwordField({ value: password, onChange: setPassword, placeholder: "Your password", shown: showPassword, toggle: () => setShowPassword((p) => !p) })}
+                </View>
 
-              {/* SIGN UP FORM */}
-              {view === "signup" && (
-                <>
-                  <View style={styles.row}>
-                    <View style={[styles.field, { flex: 1 }]}>
+                {primaryButton({ label: "Sign in", onPress: handleSignIn })}
+              </View>
+
+              {/* A child invited by a parent has a code, not a password yet. */}
+              <TouchableOpacity
+                style={styles.secondaryBtn}
+                onPress={() => router.push("/(auth)/child-verify" as any)}
+                activeOpacity={0.8}
+              >
+                <AppText style={styles.secondaryBtnText} type="medium">
+                  Invited by a parent? Use your invite code
+                </AppText>
+              </TouchableOpacity>
+
+              <View style={styles.footerRow}>
+                <AppText style={styles.footerText} type="regular">
+                  New to Kokohor?{" "}
+                </AppText>
+                <TouchableOpacity onPress={switchToSignUp}>
+                  <AppText style={styles.footerLink} type="bold">
+                    Create an account
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
+          )}
+
+          {/* SIGN UP — one question per step */}
+          {view === "signup" && (
+            <Animated.View key="signup" entering={FadeIn.duration(250)}>
+              <View style={styles.stepHeader}>
+                {backButton({ onPress: prevStep })}
+                <AppText style={styles.stepCount} type="medium">
+                  Step {step + 1} of {SIGNUP_STEPS.length}
+                </AppText>
+                <View style={{ width: 40 }} />
+              </View>
+              <View style={styles.progressTrack}>
+                <Animated.View style={[styles.progressFill, progressStyle]} />
+              </View>
+
+              <Animated.View key={`step-${step}`} entering={enter} exiting={exit}>
+                <AppText style={styles.stepTitle} type="bold">
+                  {SIGNUP_STEPS[step].title}
+                </AppText>
+                <AppText style={styles.stepHint} type="regular">
+                  {SIGNUP_STEPS[step].hint}
+                </AppText>
+
+                {step === 0 && (
+                  <>
+                    <View style={styles.field}>
                       <AppText style={styles.label} type="medium">
-                        First Name
+                        First name
                       </AppText>
                       <View style={styles.inputBox}>
                         <TextInput
                           style={styles.input}
-                          placeholder="First"
+                          placeholder="e.g. Ada"
                           placeholderTextColor={tc.placeholder}
                           value={firstName}
                           onChangeText={setFirstName}
                           autoCapitalize="words"
+                          autoComplete="given-name"
                         />
                       </View>
                     </View>
-                    <View style={[styles.field, { flex: 1 }]}>
+                    <View style={styles.field}>
                       <AppText style={styles.label} type="medium">
-                        Last Name
+                        Last name
                       </AppText>
                       <View style={styles.inputBox}>
                         <TextInput
                           style={styles.input}
-                          placeholder="Last"
+                          placeholder="e.g. Okafor"
                           placeholderTextColor={tc.placeholder}
                           value={lastName}
                           onChangeText={setLastName}
                           autoCapitalize="words"
+                          autoComplete="family-name"
                         />
                       </View>
                     </View>
-                  </View>
+                  </>
+                )}
 
+                {step === 1 && (
                   <View style={styles.field}>
                     <AppText style={styles.label} type="medium">
-                      Phone Number
-                    </AppText>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="0801 234 5678"
-                        placeholderTextColor={tc.placeholder}
-                        keyboardType="phone-pad"
-                        value={phone}
-                        onChangeText={setPhone}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.field}>
-                    <AppText style={styles.label} type="medium">
-                      Date of Birth
+                      Date of birth
                     </AppText>
                     <TouchableOpacity
                       style={styles.inputBox}
                       onPress={() => setShowDatePicker(true)}
                       activeOpacity={0.7}
                     >
-                      <AppText
-                        style={[styles.dateText, !dob && { color: tc.placeholder }]}
-                        type="regular"
-                      >
-                        {dob ? dob.toLocaleDateString() : "Tap to pick date"}
+                      <AppText style={[styles.dateText, !dob && { color: tc.placeholder }]} type="regular">
+                        {dob
+                          ? dob.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
+                          : "Choose a date"}
                       </AppText>
                       <Calendar size={20} color={tc.placeholder} />
                     </TouchableOpacity>
-
                     {showDatePicker && (
                       <ThemedDateTimePicker
-                        value={dob || new Date()}
+                        value={dob || new Date(2000, 0, 1)}
                         mode="date"
                         display={Platform.OS === "ios" ? "spinner" : "default"}
                         onChange={onDateChange}
@@ -641,214 +724,112 @@ const AuthPage = () => {
                       />
                     )}
                   </View>
-
-                  <View style={styles.field}>
-                    <AppText style={styles.label} type="medium">
-                      Email
-                    </AppText>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="name@company.com"
-                        placeholderTextColor={tc.placeholder}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        value={email}
-                        onChangeText={setEmail}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.field}>
-                    <AppText style={styles.label} type="medium">
-                      Password
-                    </AppText>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="At least 6 characters"
-                        placeholderTextColor={tc.placeholder}
-                        secureTextEntry={!showPassword}
-                        value={password}
-                        onChangeText={setPassword}
-                      />
-                      <Pressable
-                        onPress={() => setShowPassword((p) => !p)}
-                        hitSlop={12}
-                      >
-                        {showPassword ? (
-                          <EyeOff size={20} color={tc.placeholder} />
-                        ) : (
-                          <Eye size={20} color={tc.placeholder} />
-                        )}
-                      </Pressable>
-                    </View>
-                  </View>
-
-                  <View style={styles.field}>
-                    <AppText style={styles.label} type="medium">
-                      Confirm Password
-                    </AppText>
-                    <View style={styles.inputBox}>
-                      <TextInput
-                        style={styles.input}
-                        placeholder="Confirm password"
-                        placeholderTextColor={tc.placeholder}
-                        secureTextEntry={!showConfirmPassword}
-                        value={confirmPassword}
-                        onChangeText={setConfirmPassword}
-                      />
-                      <Pressable
-                        onPress={() => setShowConfirmPassword((p) => !p)}
-                        hitSlop={12}
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff size={20} color={tc.placeholder} />
-                        ) : (
-                          <Eye size={20} color={tc.placeholder} />
-                        )}
-                      </Pressable>
-                    </View>
-                  </View>
-
-                  <Pressable
-                    style={styles.termsRow}
-                    onPress={() => setAgreedToTerms((p) => !p)}
-                  >
-                    <View
-                      style={[
-                        styles.checkbox,
-                        agreedToTerms && styles.checkboxChecked,
-                      ]}
-                    >
-                      {agreedToTerms && <Text style={styles.checkmark}>✓</Text>}
-                    </View>
-                    <AppText style={styles.termsText} type="regular">
-                      I agree to the{" "}
-                      <AppText
-                        style={styles.termsLink}
-                        type="medium"
-                        onPress={() => openLink("https://www.kokohorcircle.com/terms")}
-                      >
-                        Terms
-                      </AppText>{" "}
-                      &{" "}
-                      <AppText
-                        style={styles.termsLink}
-                        type="medium"
-                        onPress={() => openLink("https://www.kokohorcircle.com/privacy")}
-                      >
-                        Privacy Policy
-                      </AppText>
-                    </AppText>
-                  </Pressable>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.primaryBtn,
-                      (!agreedToTerms || isLoading) && styles.btnDisabled,
-                    ]}
-                    onPress={handleSignUp}
-                    disabled={isLoading || !agreedToTerms}
-                    activeOpacity={0.85}
-                  >
-                    {isLoading ? (
-                      <ActivityIndicator color={tc.text} />
-                    ) : (
-                      <AppText style={styles.primaryBtnText} type="bold">
-                        Sign Up
-                      </AppText>
-                    )}
-                  </TouchableOpacity>
-
-                  <View style={styles.footerRow}>
-                    <AppText style={styles.footerText} type="regular">
-                      Already have an account?{" "}
-                    </AppText>
-                    <TouchableOpacity onPress={switchToSignIn}>
-                      <AppText style={styles.footerLink} type="bold">
-                        Log in
-                      </AppText>
-                    </TouchableOpacity>
-                  </View>
-                </>
-              )}
-            </>
-          )}
-
-          {/* OTP VIEW */}
-          {view === "otp" && (
-            <>
-              <TouchableOpacity style={styles.backBtn} onPress={switchToSignIn}>
-                <ChevronLeft size={22} color={tc.textSecondary} />
-              </TouchableOpacity>
-
-              <AppText style={styles.otpTitle} type="bold">
-                Enter Code Here
-              </AppText>
-              <AppText style={styles.otpSubtitle} type="regular">
-                Please enter the code we just sent to{"\n"}
-                <AppText style={styles.emailHighlight} type="medium">
-                  {email}
-                </AppText>{" "}
-                {"\n\n"} If you don't see the email, please check your spam or junk
-                folder.
-              </AppText>
-
-              {/* OTP Boxes */}
-              <View style={styles.otpContainer}>
-                {otp.map((digit, index) => (
-                  <TextInput
-                    key={index}
-                    ref={(ref) => (otpRefs.current[index] = ref)}
-                    style={[
-                      styles.otpBox,
-                      digit ? styles.otpBoxFilled : null,
-                      digit ? { color: tc.background } : { color: tc.text },
-                    ]}
-                    value={digit}
-                    onChangeText={(val) => handleOtpChange(val, index)}
-                    onKeyPress={(e) => handleOtpKeyPress(e, index)}
-                    keyboardType="number-pad"
-                    maxLength={1}
-                    selectTextOnFocus
-                    textAlign="center"
-                  />
-                ))}
-              </View>
-
-              <TouchableOpacity
-                onPress={handleResendOtp}
-                disabled={resendTimer > 0 || isLoading}
-                style={styles.resendBtn}
-              >
-                <AppText
-                  style={[
-                    styles.resendText,
-                    resendTimer > 0 && styles.resendDisabled,
-                  ]}
-                  type="medium"
-                >
-                  {resendTimer > 0
-                    ? `Request Again in ${resendTimer}s`
-                    : "Request Again"}
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
-                onPress={handleVerifyOtp}
-                disabled={isLoading}
-                activeOpacity={0.85}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color={tc.text} />
-                ) : (
-                  <AppText style={styles.primaryBtnText} type="bold">
-                    Confirm Code
-                  </AppText>
                 )}
-              </TouchableOpacity>
+
+                {step === 2 && (
+                  <>
+                    <View style={styles.field}>
+                      <AppText style={styles.label} type="medium">
+                        Email
+                      </AppText>
+                      <View style={styles.inputBox}>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="you@example.com"
+                          placeholderTextColor={tc.placeholder}
+                          keyboardType="email-address"
+                          autoCapitalize="none"
+                          autoComplete="email"
+                          value={email}
+                          onChangeText={setEmail}
+                        />
+                      </View>
+                    </View>
+                    <View style={styles.field}>
+                      <AppText style={styles.label} type="medium">
+                        Phone number
+                      </AppText>
+                      <View style={styles.inputBox}>
+                        <TextInput
+                          style={styles.input}
+                          placeholder="0801 234 5678"
+                          placeholderTextColor={tc.placeholder}
+                          keyboardType="phone-pad"
+                          autoComplete="tel"
+                          value={phone}
+                          onChangeText={setPhone}
+                        />
+                      </View>
+                    </View>
+                  </>
+                )}
+
+                {step === 3 && (
+                  <>
+                    <View style={styles.field}>
+                      <AppText style={styles.label} type="medium">
+                        Password
+                      </AppText>
+                      {passwordField({ value: password, onChange: setPassword, placeholder: "At least 6 characters", shown: showPassword, toggle: () => setShowPassword((p) => !p) })}
+                      {!!password && (
+                        <View style={styles.strengthRow}>
+                          {[0, 1, 2, 3].map((i) => (
+                            <View
+                              key={i}
+                              style={[
+                                styles.strengthBar,
+                                { backgroundColor: i < strength ? strengthColor : tc.border },
+                              ]}
+                            />
+                          ))}
+                          <AppText style={[styles.strengthText, { color: strengthColor }]} type="medium">
+                            {strengthLabel}
+                          </AppText>
+                        </View>
+                      )}
+                    </View>
+                    <View style={styles.field}>
+                      <AppText style={styles.label} type="medium">
+                        Confirm password
+                      </AppText>
+                      {passwordField({ value: confirmPassword, onChange: setConfirmPassword, placeholder: "Type it again", shown: showConfirmPassword, toggle: () => setShowConfirmPassword((p) => !p) })}
+                    </View>
+                    <Pressable style={styles.termsRow} onPress={() => setAgreedToTerms((p) => !p)}>
+                      <View style={[styles.checkbox, agreedToTerms && styles.checkboxChecked]}>
+                        {agreedToTerms && <Text style={styles.checkmark}>✓</Text>}
+                      </View>
+                      <AppText style={styles.termsText} type="regular">
+                        I agree to Kokohor's{" "}
+                        <AppText
+                          style={styles.termsLink}
+                          type="medium"
+                          onPress={() => openLink("https://www.kokohorcircle.com/terms")}
+                        >
+                          Terms
+                        </AppText>{" "}
+                        and{" "}
+                        <AppText
+                          style={styles.termsLink}
+                          type="medium"
+                          onPress={() => openLink("https://www.kokohorcircle.com/privacy")}
+                        >
+                          Privacy Policy
+                        </AppText>
+                      </AppText>
+                    </Pressable>
+                  </>
+                )}
+
+                {!!stepError && (
+                  <Animated.View entering={FadeIn.duration(160)} style={styles.errorBox}>
+                    <AppText style={styles.errorText} type="medium">
+                      {stepError}
+                    </AppText>
+                  </Animated.View>
+                )}
+
+                {primaryButton({ label: step === SIGNUP_STEPS.length - 1 ? "Create account" : "Continue", onPress: nextStep })}
+              </Animated.View>
 
               <View style={styles.footerRow}>
                 <AppText style={styles.footerText} type="regular">
@@ -856,35 +837,62 @@ const AuthPage = () => {
                 </AppText>
                 <TouchableOpacity onPress={switchToSignIn}>
                   <AppText style={styles.footerLink} type="bold">
-                    Log in
+                    Sign in
                   </AppText>
                 </TouchableOpacity>
               </View>
-            </>
+            </Animated.View>
           )}
 
-          {/* RESET PASSWORD */}
-          {view === "reset" && (
-            <>
-              <TouchableOpacity style={styles.backBtn} onPress={switchToSignIn}>
-                <ChevronLeft size={22} color={tc.textSecondary} />
+          {/* VERIFY EMAIL */}
+          {view === "otp" && (
+            <Animated.View key="otp" entering={SlideInRight.duration(280)}>
+              {backButton({ onPress: switchToSignIn })}
+              <AppText style={styles.stepTitle} type="bold">
+                Check your email
+              </AppText>
+              <AppText style={styles.stepHint} type="regular">
+                We sent a 6-digit code to{" "}
+                <AppText style={styles.emailHighlight} type="bold">
+                  {email || "your email"}
+                </AppText>
+                . Can't find it? Look in your spam or junk folder.
+              </AppText>
+
+              {otpBoxes()}
+
+              {primaryButton({ label: "Verify and continue", onPress: handleVerifyOtp })}
+
+              <TouchableOpacity
+                onPress={handleResendOtp}
+                disabled={resendTimer > 0 || isLoading}
+                style={styles.resendBtn}
+              >
+                <AppText style={[styles.resendText, resendTimer > 0 && styles.resendDisabled]} type="medium">
+                  {resendTimer > 0 ? `Send a new code in ${resendTimer}s` : "Didn't get it? Send a new code"}
+                </AppText>
               </TouchableOpacity>
+            </Animated.View>
+          )}
 
-              <AppText style={styles.mainTitle} type="bold">
-                Reset Password
+          {/* FORGOT PASSWORD */}
+          {view === "reset" && (
+            <Animated.View key="reset" entering={SlideInRight.duration(280)}>
+              {backButton({ onPress: switchToSignIn })}
+              <AppText style={styles.stepTitle} type="bold">
+                Forgot your password?
               </AppText>
-              <AppText style={styles.subtitle} type="regular">
-                Enter your email and we'll send you a code
+              <AppText style={styles.stepHint} type="regular">
+                Enter the email on your account and we'll send you a code to set a new one.
               </AppText>
-
               <View style={styles.field}>
                 <AppText style={styles.label} type="medium">
-                  Email Address
+                  Email
                 </AppText>
                 <View style={styles.inputBox}>
                   <TextInput
                     style={styles.input}
-                    placeholder="name@company.com"
+                    placeholder="you@example.com"
                     placeholderTextColor={tc.placeholder}
                     keyboardType="email-address"
                     autoCapitalize="none"
@@ -893,110 +901,33 @@ const AuthPage = () => {
                   />
                 </View>
               </View>
-
-              <TouchableOpacity
-                style={[
-                  styles.primaryBtn,
-                  { marginTop: 12 },
-                  isLoading && styles.btnDisabled,
-                ]}
-                onPress={handleForgotPassword}
-                disabled={isLoading}
-                activeOpacity={0.85}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color={tc.text} />
-                ) : (
-                  <AppText style={styles.primaryBtnText} type="bold">
-                    Send Instructions
-                  </AppText>
-                )}
-              </TouchableOpacity>
-            </>
+              {primaryButton({ label: "Send code", onPress: handleForgotPassword })}
+            </Animated.View>
           )}
 
           {/* NEW PASSWORD */}
           {view === "new_password" && (
-            <>
-              <TouchableOpacity style={styles.backBtn} onPress={switchToSignIn}>
-                <ChevronLeft size={22} color={tc.textSecondary} />
-              </TouchableOpacity>
-
-              <AppText style={styles.mainTitle} type="bold">
-                Set New Password
+            <Animated.View key="new_password" entering={SlideInRight.duration(280)}>
+              {backButton({ onPress: switchToSignIn })}
+              <AppText style={styles.stepTitle} type="bold">
+                Set a new password
               </AppText>
-              <AppText style={styles.subtitle} type="regular">
-                Enter the code we sent to your email + your new password{" "}
-                {"\n\n"} If you don't see the email, please check your spam or junk
-                folder.
+              <AppText style={styles.stepHint} type="regular">
+                Enter the code we emailed to {email || "you"}, then choose a new password. Check spam
+                if it hasn't arrived.
               </AppText>
-
-              <AppText style={[styles.label, { marginBottom: 12 }]} type="medium">
-                Code (OTP)
+              <AppText style={styles.label} type="medium">
+                Code
               </AppText>
-
-              <View style={styles.otpContainer}>
-                {otp.map((digit, index) => (
-                  <TextInput
-                    key={index}
-                    ref={(ref) => (otpRefs.current[index] = ref)}
-                    style={[
-                      styles.otpBox,
-                      digit ? styles.otpBoxFilled : null,
-                      digit ? { color: tc.background } : { color: tc.text },
-                    ]}
-                    value={digit}
-                    onChangeText={(val) => handleOtpChange(val, index)}
-                    onKeyPress={(e) => handleOtpKeyPress(e, index)}
-                    keyboardType="number-pad"
-                    maxLength={1}
-                    selectTextOnFocus
-                    textAlign="center"
-                  />
-                ))}
-              </View>
-
-              <View style={[styles.field, { marginTop: 20 }]}>
+              {otpBoxes()}
+              <View style={[styles.field, { marginTop: 8 }]}>
                 <AppText style={styles.label} type="medium">
-                  New Password
+                  New password
                 </AppText>
-                <View style={styles.inputBox}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="New password"
-                    placeholderTextColor={tc.placeholder}
-                    secureTextEntry={!showPassword}
-                    value={password}
-                    onChangeText={setPassword}
-                  />
-                  <Pressable
-                    onPress={() => setShowPassword((p) => !p)}
-                    hitSlop={12}
-                  >
-                    {showPassword ? (
-                      <EyeOff size={20} color={tc.placeholder} />
-                    ) : (
-                      <Eye size={20} color={tc.placeholder} />
-                    )}
-                  </Pressable>
-                </View>
+                {passwordField({ value: password, onChange: setPassword, placeholder: "At least 6 characters", shown: showPassword, toggle: () => setShowPassword((p) => !p) })}
               </View>
-
-              <TouchableOpacity
-                style={[styles.primaryBtn, isLoading && styles.btnDisabled]}
-                onPress={handleCompleteReset}
-                disabled={isLoading}
-                activeOpacity={0.85}
-              >
-                {isLoading ? (
-                  <ActivityIndicator color={tc.text} />
-                ) : (
-                  <AppText style={styles.primaryBtnText} type="bold">
-                    Save & Sign In
-                  </AppText>
-                )}
-              </TouchableOpacity>
-            </>
+              {primaryButton({ label: "Save and sign in", onPress: handleCompleteReset })}
+            </Animated.View>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1004,227 +935,141 @@ const AuthPage = () => {
   );
 };
 
-const useStyles = makeThemedStyles((c) => {
-  return {
-  container: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 48,
-  },
-  logoContainer: {
-    alignItems: "center",
-    marginBottom: 28,
-    marginTop: 8,
-  },
-  logo: {
-    height: 48,
-    width: 140,
-  },
+const useStyles = makeThemedStyles((c) => ({
+  container: { flex: 1, backgroundColor: c.background },
+  keyboardView: { flex: 1 },
+  scrollContent: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 48, flexGrow: 1 },
+
+  // ---- Sign in ----
+  logoContainer: { alignItems: "center", marginTop: 24, marginBottom: 28 },
+  logo: { width: 180, height: 58 },
   mainTitle: {
-    fontSize: 26,
+    fontSize: 30,
     color: c.text,
     textAlign: "center",
     marginBottom: 6,
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
-  subtitle: {
-    fontSize: 15,
-    color: c.textMuted,
-    textAlign: "center",
-    marginBottom: 28,
-  },
-  segmentContainer: {
-    flexDirection: "row",
-    backgroundColor: c.surfaceAlt,
-    borderRadius: 14,
-    padding: 4,
-    marginBottom: 28,
-  },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 11,
+  subtitle: { fontSize: 15, color: c.textMuted, textAlign: "center", marginBottom: 24 },
+  card: { backgroundColor: c.card, borderRadius: 28, padding: 18, paddingTop: 20 },
+  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  secondaryBtn: {
+    marginTop: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.card,
+    paddingVertical: 15,
     alignItems: "center",
   },
-  segmentBtnActive: {
-    backgroundColor: c.primary,
-  },
-  segmentText: {
-    fontSize: 15,
-    color: c.textMuted,
-  },
-  segmentTextActive: {
-    color: c.text,
-  },
-  field: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 13,
-    color: c.textSecondary,
-    marginBottom: 8,
-  },
+  secondaryBtnText: { color: c.text, fontSize: 14 },
+
+  // ---- Fields ----
+  field: { marginBottom: 16 },
+  label: { fontSize: 13, color: c.textSecondary, marginBottom: 8 },
   inputBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: c.card,
+    backgroundColor: c.surfaceAlt,
     borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 14,
+    borderColor: "transparent",
+    borderRadius: 16,
     paddingHorizontal: 16,
     minHeight: 54,
   },
-  input: {
-    flex: 1,
-    fontSize: 15,
-    color: c.text,
-    paddingVertical: 14,
-  },
-  dateText: {
-    flex: 1,
-    fontSize: 15,
-    color: c.text,
-  },
-  row: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  forgotRow: {
-    alignSelf: "flex-end",
-    marginBottom: 20,
-    marginTop: -4,
-  },
-  forgotText: {
-    color: c.warning,
-    fontSize: 13,
-  },
+  input: { flex: 1, fontSize: 15, color: c.text, paddingVertical: 14 },
+  dateText: { flex: 1, fontSize: 15, color: c.text },
+  forgotText: { color: c.textMuted, fontSize: 13, marginBottom: 8 },
+
   primaryBtn: {
     backgroundColor: c.primary,
-    borderRadius: 14,
+    borderRadius: 999,
     paddingVertical: 17,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
+    marginTop: 8,
   },
-  primaryBtnText: {
-    color: c.text,
-    fontSize: 16,
-  },
-  btnDisabled: {
-    opacity: 0.5,
-  },
-  footerRow: {
+  primaryBtnText: { color: c.primaryText, fontSize: 16 },
+  btnDisabled: { opacity: 0.5 },
+
+  footerRow: { flexDirection: "row", justifyContent: "center", marginTop: 26 },
+  footerText: { fontSize: 14, color: c.textMuted },
+  footerLink: { fontSize: 14, color: c.text, textDecorationLine: "underline" },
+
+  // ---- Sign-up steps ----
+  stepHeader: {
     flexDirection: "row",
-    justify: "center",
-    marginTop: 28,
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
   },
-  footerText: {
-    fontSize: 14,
-    color: c.textMuted,
+  stepCount: { color: c.textMuted, fontSize: 13 },
+  progressTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: c.surfaceAlt,
+    overflow: "hidden",
+    marginBottom: 28,
   },
-  footerLink: {
-    fontSize: 14,
-    color: c.warning,
+  progressFill: { height: 6, borderRadius: 3, backgroundColor: c.primary },
+  stepTitle: { fontSize: 28, color: c.text, letterSpacing: -0.5, marginBottom: 8 },
+  stepHint: { fontSize: 15, color: c.textMuted, lineHeight: 22, marginBottom: 24 },
+  strengthRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 },
+  strengthBar: { flex: 1, height: 4, borderRadius: 2 },
+  strengthText: { fontSize: 12, marginLeft: 6, minWidth: 64, textAlign: "right" },
+  errorBox: {
+    backgroundColor: c.dangerSoft,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 6,
   },
-  termsRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    marginBottom: 20,
-    gap: 10,
-  },
+  errorText: { color: c.danger, fontSize: 13 },
+
+  termsRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 18, gap: 10 },
   checkbox: {
     width: 22,
     height: 22,
-    borderRadius: 6,
+    borderRadius: 7,
     borderWidth: 1.5,
     borderColor: c.border,
     backgroundColor: c.card,
     alignItems: "center",
-    justify: "center",
+    justifyContent: "center",
     marginTop: 1,
   },
-  checkboxChecked: {
-    backgroundColor: c.primary,
-    borderColor: c.primary,
-  },
-  checkmark: {
-    color: c.text,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  termsText: {
-    flex: 1,
-    fontSize: 13,
-    color: c.textMuted,
-    lineHeight: 20,
-  },
-  termsLink: {
-    color: c.warning,
-  },
+  checkboxChecked: { backgroundColor: c.primary, borderColor: c.primary },
+  checkmark: { color: c.primaryText, fontSize: 13, fontWeight: "700" },
+  termsText: { flex: 1, fontSize: 13, color: c.textMuted, lineHeight: 20 },
+  termsLink: { color: c.text, textDecorationLine: "underline" },
+
   backBtn: {
     width: 40,
     height: 40,
-    borderRadius: 12,
-    backgroundColor: c.surfaceAlt,
-    alignItems: "center",
-    justify: "center",
-    marginBottom: 20,
-  },
-  otpTitle: {
-    fontSize: 26,
-    color: c.text,
-    textAlign: "center",
-    marginBottom: 10,
-  },
-  otpSubtitle: {
-    fontSize: 15,
-    color: c.textMuted,
-    textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 36,
-  },
-  emailHighlight: {
-    color: c.warning,
-  },
-  otpContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 10,
-    marginBottom: 24,
-  },
-  otpBox: {
-    width: 48,
-    height: 56,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: c.border,
+    borderRadius: 20,
     backgroundColor: c.card,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
+
+  // ---- Codes ----
+  emailHighlight: { color: c.text },
+  otpContainer: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginBottom: 20 },
+  otpBox: {
+    flex: 1,
+    maxWidth: 54,
+    height: 58,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: "transparent",
+    backgroundColor: c.surfaceAlt,
     fontSize: 22,
     fontWeight: "600",
   },
-  otpBoxFilled: {
-    backgroundColor: c.text,
-    borderColor: c.text,
-  },
-  resendBtn: {
-    alignItems: "center",
-    marginBottom: 28,
-  },
-  resendText: {
-    color: c.warning,
-    fontSize: 14,
-  },
-  resendDisabled: {
-    color: c.placeholder,
-  },
-};
-});
+  otpBoxFilled: { backgroundColor: c.primarySoft, borderColor: c.primary },
+  resendBtn: { alignItems: "center", marginTop: 18 },
+  resendText: { color: c.text, fontSize: 14 },
+  resendDisabled: { color: c.placeholder },
+}));
 
 export default AuthPage;

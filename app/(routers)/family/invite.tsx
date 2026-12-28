@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   ScrollView,
@@ -13,7 +13,8 @@ import {
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { familyInviteLink, getMyReferralCode } from "@/src/services/referral";
 import {
   ChevronLeft,
   MailPlus,
@@ -24,7 +25,7 @@ import {
   Hash,
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
-import { AppDispatch } from "@/src/redux/store";
+import { AppDispatch, RootState } from "@/src/redux/store";
 import {
   replaceFamilyMembers,
   getFamilyById,
@@ -47,14 +48,24 @@ const InviteMembersPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  // The instruction message telling them to download Kokohor Circle and use the specific code
+  // A tap-to-join link (opens the app on the family's join screen, or the
+  // store page), carrying my referral code so the invite also counts as a
+  // referral. The typed code stays as a fallback.
+  const myId = useSelector((s: RootState) => s.user.user?._id);
+  const [myRef, setMyRef] = useState<string | null>(null);
+  useEffect(() => {
+    getMyReferralCode(myId).then(setMyRef);
+  }, [myId]);
+  const joinCode = String(familyCode || familyId || "");
+  const joinLink = joinCode ? familyInviteLink(joinCode, myRef) : "";
+
   const inviteMessage = `Hey! I'm inviting you to join our family group "${
     familyName || "Family"
-  }" on the Kokohor Circle App. 
+  }" on Kokohor Circle.
 
-1. Search for "Kokohor Circle" on the App Store or Play Store and download it.
-2. Sign up and select "Join Family".
-3. Enter this Family Code to join: ${familyCode || familyId}
+Tap to join: ${joinLink}
+
+Or download "Kokohor Circle" from the App Store or Play Store, sign up, choose "Join Family" and enter this code: ${joinCode}
 
 See you there!`;
 

@@ -44,6 +44,7 @@ import {
   Clock,
   Phone,
   Video,
+  VideoOff,
   MoreVertical,
   BellOff,
   Search,
@@ -74,7 +75,7 @@ import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
-import { useBottomInset } from "@/src/hooks/useBottomInset";
+import { useBottomInset, useAndroidKeyboardHeight } from "@/src/hooks/useBottomInset";
 import { requestAwareCall } from "@/src/utils/directCall";
 
 interface MessageReaction {
@@ -95,6 +96,7 @@ interface Message {
   senderId: string;
   timestamp: string;
   messageType?: "text" | "voice" | "image" | "video" | "call" | "gif";
+  callType?: "audio" | "video";
   imageuri?: string;
   gifPreviewUrl?: string;
   audioUri?: string;
@@ -220,6 +222,13 @@ const ChatScreen = () => {
   const { socket } = useSocket();
   const flatListRef = useRef<FlatList>(null);
   const bottomInset = useBottomInset(12);
+  // Android: lift the composer by the keyboard's height (see the hook).
+  const androidKeyboard = useAndroidKeyboardHeight();
+  useEffect(() => {
+    if (androidKeyboard > 0) {
+      requestAnimationFrame(() => flatListRef.current?.scrollToEnd({ animated: true }));
+    }
+  }, [androidKeyboard]);
   const prevMsgCount = useRef(0);
 
   const {
@@ -1000,11 +1009,13 @@ const ChatScreen = () => {
 
   const rows: ListRow[] = useMemo(() => {
     const out: ListRow[] = [];
+    const seenRowIds = new Set<string>();
     let lastDay: string | null = null;
 
     for (const m of messages) {
       const dayKey = new Date(m.timestamp).toDateString();
-      if (dayKey !== lastDay) {
+      if (dayKey !== lastDay && !seenRowIds.has(`sep-${dayKey}`)) {
+        seenRowIds.add(`sep-${dayKey}`);
         out.push({
           rowType: "separator",
           uuid: `sep-${dayKey}`,
@@ -1012,7 +1023,12 @@ const ChatScreen = () => {
         });
         lastDay = dayKey;
       }
-      out.push({ rowType: "message", uuid: m.uuid, data: m });
+      // A message without a uuid (older call records, some media) used to
+      // give the list a missing / duplicate key.
+      const rowId = m.uuid || (m as any)._id || (m as any).messageUuid || `msg-${out.length}`;
+      if (seenRowIds.has(rowId)) continue;
+      seenRowIds.add(rowId);
+      out.push({ rowType: "message", uuid: rowId, data: m });
     }
 
     return out;
@@ -1077,14 +1093,22 @@ const ChatScreen = () => {
         return (
           <View style={styles.callMsgWrapper}>
             <View style={styles.callBubble}>
-              <Phone
-                size={13}
-                color={
-                  item.message?.toLowerCase().includes("missed")
-                    ? tc.danger
-                    : PRIMARY_YELLOW_DARK
-                }
-              />
+              {(() => {
+                const missed = !!item.message?.toLowerCase().includes("missed");
+                const CallIcon =
+                  item.callType === "video" ||
+                  item.message?.toLowerCase().includes("video")
+                    ? missed
+                      ? VideoOff
+                      : Video
+                    : Phone;
+                return (
+                  <CallIcon
+                    size={13}
+                    color={missed ? tc.danger : PRIMARY_YELLOW_DARK}
+                  />
+                );
+              })()}
               <AppText style={styles.callText}>
                 {renderHighlighted(cleanSystemText(item.message), false)}
               </AppText>
@@ -1477,7 +1501,7 @@ const ChatScreen = () => {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={0}
       >
         <FlatList
@@ -1513,7 +1537,12 @@ const ChatScreen = () => {
         />
 
         {/* DOCKED COMPOSER */}
-        <View style={[styles.bottomWrapper, { paddingBottom: bottomInset }]}>
+        <View
+          style={[
+            styles.bottomWrapper,
+            { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset },
+          ]}
+        >
           {showOptions && (
             <View style={styles.attachmentTray}>
               <TouchableOpacity

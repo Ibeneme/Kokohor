@@ -5,7 +5,9 @@
  *   /post/<id>   /p/<id>                 a post
  *   /r/<code>    /invite/<code>          a referral invite
  *   /referrals                           my referral code, status, history
+ *   /family/join/<inviteCode>            join a family from an invite link
  *   /family/<id>                         a family / circle
+ *   ?ref=<code> on any link              the sharer's referral code
  *   /family/<id>/<module>                a module inside it (see MODULE_ALIASES)
  *   /notes       /notes/<noteId>         Personal Notes (optionally one note)
  *   /safety-net  /safety-net/<vaultId>   Safety Net (optionally one vault)
@@ -70,6 +72,11 @@ export function routeForIncomingLink(raw: string): string | null {
   const segments = pathname.split("/").filter(Boolean);
   const head = (segments[0] || "").toLowerCase();
 
+  // A shared post carrying the sharer's referral code goes through /open so
+  // the code is remembered before the post opens.
+  if ((head === "post" || head === "p") && segments[1] && /[?&]ref=/.test(path)) {
+    return `/open?to=${encodeURIComponent(path)}`;
+  }
   if ((head === "post" || head === "p") && segments[1]) {
     return `/post/${encodeURIComponent(segments[1])}`;
   }
@@ -147,6 +154,8 @@ export interface LinkContext {
 export type ResolvedLink =
   | { kind: "route"; href: Href }
   | { kind: "referral"; code: string }
+  /** A family invite link: look the family up by its invite code. */
+  | { kind: "familyInvite"; code: string }
   /** The family list is needed and has not loaded yet. */
   | { kind: "needsFamilies" };
 
@@ -185,6 +194,9 @@ export function resolveAppLink(
         : home;
 
     case "family": {
+      if ((seg[1] || "").toLowerCase() === "join") {
+        return seg[2] ? { kind: "familyInvite", code: seg[2] } : home;
+      }
       const id = seg[1];
       if (!id) return { kind: "route", href: "/(tabs)/families" as Href };
       const moduleWord = (seg[2] || "").toLowerCase();
@@ -247,4 +259,12 @@ export function resolveAppLink(
     default:
       return home;
   }
+}
+
+/** The `ref` referral code carried by a link, if any. */
+export function referralCodeInLink(to: string): string | null {
+  const query = String(to || "").split("?")[1] || "";
+  const m = /(?:^|&)ref=([^&]*)/.exec(query);
+  const code = m ? decodeURIComponent(m[1]).trim() : "";
+  return code || null;
 }

@@ -29,6 +29,7 @@ import {
   PhoneOutgoing,
   Users,
   Video,
+  VideoOff,
   Plus,
   PhoneCall,
   X,
@@ -125,7 +126,7 @@ const resolveCallStatus = (
   if (duration > 1) {
     return rawStatus === "rejected" ? "rejected" : "ended";
   }
-  if (message === "Missed voice call" || (!isOutgoingCall && duration === 0)) {
+  if (/^missed/i.test(message || "") || (!isOutgoingCall && duration === 0)) {
     return "missed";
   }
   return rawStatus || "ended";
@@ -328,6 +329,10 @@ const InboxScreen = () => {
           receiverName: item?.receiverName,
           receiverProfilePicture: item?.receiverProfilePicture || "",
           isCaller: item?.isCaller || (isOutgoingCall ? "true" : "false"),
+          callType:
+            item?.callType === "video" || /video/i.test(item?.message || "")
+              ? "video"
+              : "audio",
         };
       });
 
@@ -344,9 +349,11 @@ const InboxScreen = () => {
         );
         const updatedList = [...prev];
         const isMeSender = updatedConv.senderId === user._id;
-        const chatPartnerName = isMeSender
-          ? "Family Member"
-          : updatedConv.senderName;
+        const known = existingIndex !== -1 ? prev[existingIndex] : null;
+        const chatPartnerName =
+          (isMeSender ? updatedConv.receiverName : updatedConv.senderName) ||
+          known?.senderName ||
+          "Family Member";
         const chatPartnerId = isMeSender
           ? updatedConv.receiverId
           : updatedConv.senderId;
@@ -362,7 +369,12 @@ const InboxScreen = () => {
           senderId: chatPartnerId,
           receiverId: user._id,
           unreadCount: isMeSender ? 0 : updatedConv.unreadCount || 1,
-          profilePicture: updatedConv.profilePicture,
+          profilePicture:
+            (isMeSender
+              ? updatedConv.receiverProfilePicture
+              : updatedConv.senderProfilePicture || updatedConv.profilePicture) ||
+            known?.profilePicture ||
+            null,
           isOnline:
             typeof updatedConv.isOnline === "boolean"
               ? updatedConv.isOnline
@@ -440,7 +452,10 @@ const InboxScreen = () => {
   }, [socket, user?._id]);
 
   useEffect(() => {
-    let filtered = conversations.filter((c) => !c.isRequest);
+    // First messages from someone new ("requests") are shown here like any
+    // other chat. They used to be filtered out for a Requests screen that
+    // does not exist, so the person they were sent to never saw them.
+    let filtered = conversations;
     if (searchQuery.trim()) {
       filtered = filtered.filter(
         (c) =>
@@ -637,22 +652,33 @@ const InboxScreen = () => {
     const isMissed = item.callStatus === "missed";
     const isRejected = item.callStatus === "rejected";
     const isOutgoing = item.isOutgoing;
-    const DirectionIcon = isMissed
-      ? PhoneMissed
-      : isOutgoing
-        ? PhoneOutgoing
-        : PhoneIncoming;
+    const isVideo = item.callType === "video";
+    // Video calls get their own icons so they stand apart from voice calls.
+    const DirectionIcon = isVideo
+      ? isMissed
+        ? VideoOff
+        : Video
+      : isMissed
+        ? PhoneMissed
+        : isOutgoing
+          ? PhoneOutgoing
+          : PhoneIncoming;
+    const kindLabel = isVideo ? "video" : "voice";
 
     const callColor = isMissed || isRejected ? COLORS.danger : COLORS.textGrey;
     const callTimeDetail = item.isGroup
       ? `${
           isMissed
-            ? "Missed group call"
-            : `Group · ${item.participantsCount || 0} joined`
+            ? `Missed group ${kindLabel} call`
+            : `Group ${kindLabel} · ${item.participantsCount || 0} joined`
         } · ${item.duration > 0 ? formatCallDuration(item.duration) : time}`
-      : item.duration > 0
-        ? formatCallDuration(item.duration)
-        : time;
+      : `${
+          isMissed
+            ? `Missed ${kindLabel} call`
+            : isRejected
+              ? `Declined ${kindLabel} call`
+              : `${isOutgoing ? "Outgoing" : "Incoming"} ${kindLabel} call`
+        } · ${item.duration > 0 ? formatCallDuration(item.duration) : time}`;
 
     const isFirst = index === 0;
     const isLast = index === filteredCallLogs.length - 1;

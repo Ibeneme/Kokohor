@@ -490,10 +490,14 @@ export default function CallScreen() {
                   activeOpacity={0.8}
                   disabled={!localVideoStream}
                 >
+                  {/* Opacity is always set (never added / removed) and the
+                      view is never flattened: toggling it made Fabric
+                      re-parent the icon's SvgView and crash on call end. */}
                   <View
+                    collapsable={false}
                     style={[
                       styles.controlCircle,
-                      !localVideoStream && { opacity: 0.4 },
+                      { opacity: localVideoStream ? 1 : 0.4 },
                     ]}
                   >
                     <SwitchCamera size={24} color={COLORS.white} />
@@ -650,9 +654,10 @@ export default function CallScreen() {
                   disabled={callStatus !== "connected"}
                 >
                   <View
+                    collapsable={false}
                     style={[
                       styles.controlCircle,
-                      callStatus !== "connected" && { opacity: 0.4 },
+                      { opacity: callStatus === "connected" ? 1 : 0.4 },
                     ]}
                   >
                     <Video size={24} color={COLORS.white} />

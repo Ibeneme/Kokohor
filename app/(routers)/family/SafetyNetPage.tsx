@@ -30,6 +30,7 @@ import {
   Plus,
   X,
   ArrowLeft,
+  LockKeyhole,
   Shield,
   Clock,
   Image as ImageIcon,
@@ -62,6 +63,7 @@ import {
 } from "@/src/redux/slices/safetyNet";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 import SecurityPasscodeScreen from "./security-passcode";
+import PasscodeSettingsSheet from "@/src/components/PasscodeSettingsSheet";
 import { isVaultUnlocked, markVaultUnlocked } from "@/src/services/vaultLock";
 
 import { makeThemedStyles } from "@/src/theme/themed";
@@ -194,6 +196,7 @@ const BottomModal: React.FC<BottomModalProps> = ({
 // ---------- MAIN PAGE ----------
 
 const SafetyNetPage = () => {
+  const [passcodeSheet, setPasscodeSheet] = useState(false);
   const styles = useStyles();
   const tc = useTheme().colors;
 
@@ -726,8 +729,15 @@ const SafetyNetPage = () => {
           </AppText>
           <AppText style={styles.headerSub}>{familyName}</AppText>
         </View>
-        <View style={{ width: 24 }} />
+        <TouchableOpacity
+          onPress={() => setPasscodeSheet(true)}
+          hitSlop={10}
+          accessibilityLabel="Passcode settings"
+        >
+          <LockKeyhole size={22} color={tc.text} />
+        </TouchableOpacity>
       </View>
+      <PasscodeSettingsSheet visible={passcodeSheet} onClose={() => setPasscodeSheet(false)} />
 
       <View style={styles.tabContainer}>
         <TouchableOpacity

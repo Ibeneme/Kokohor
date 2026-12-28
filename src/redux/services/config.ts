@@ -26,8 +26,13 @@ const extra = (Constants.expoConfig?.extra || {}) as AppExtra;
 // would have silently broken every real device/build pointed at this code.
 // Set EXPO_PUBLIC_API_BASE_URL / app.json's extra.apiBaseUrl (and optionally
 // extra.socketUrl) for local development against a different host.
+// The live server: reachable from any Android phone or emulator, and the
+// one every installed APK uses, so calls between devices meet on the same
+// server. `localhost` only works on this Mac (an emulator needs
+// `adb reverse tcp:5005 tcp:5005`, a real phone cannot reach it at all).
+// For local server testing set EXPO_PUBLIC_API_BASE_URL instead of editing
+// this line.
 const DEFAULT_HOST = 'https://kindred-server.onrender.com'
-// 'http://localhost:5005';
 
 export const config: AppConfig = {
   apiBaseUrl: extra.apiBaseUrl || process.env.EXPO_PUBLIC_API_BASE_URL || `${DEFAULT_HOST}/api/v1`,

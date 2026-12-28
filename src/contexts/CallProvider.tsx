@@ -15,6 +15,21 @@ import {
   MediaStream,
   MediaStreamTrack,
 } from "@livekit/react-native-webrtc";
+import { audioDeviceModuleEvents } from "@livekit/react-native-webrtc";
+
+// iOS: the WebRTC audio engine asks JavaScript to approve each step of
+// starting up (created → will enable → will start …) and waits up to 2 s
+// for every answer. The library only tells it "nobody is listening, don't
+// wait" from registerGlobals(), which this app never calls — so every call
+// froze for ~12 s right after pickup (the caller sat on "connecting" and
+// neither side heard the other). Registering here clears those waits.
+if (Platform.OS === "ios") {
+  try {
+    audioDeviceModuleEvents.setupListeners();
+  } catch (e) {
+    console.warn("[CallProvider] audio engine listener setup failed:", e);
+  }
+}
 import InCallManager from "react-native-incall-manager";
 import { Socket } from "socket.io-client";
 import { router } from "expo-router";
@@ -248,6 +263,9 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
   const joinedRoomRef = useRef<string | null>(null);
   // Cleared on teardown so a retry timer can never outlive its call.
   const pickupWatchdogRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // When the latest answer was applied: the watchdog leaves ICE alone while
+  // it is still checking shortly after that.
+  const answerAppliedAtRef = useRef(0);
   // Incoming call that arrived while the app was in the background: if the
   // user opens the app while it's still ringing, it rings in-app.
   const backgroundRingRef = useRef<{ data: IncomingCallPayload; at: number } | null>(null);
@@ -454,6 +472,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     activeRoomIdRef.current = null;
     pendingIceRef.current = [];
     offerSentRef.current = false;
+    answerAppliedAtRef.current = 0;
     pendingConnectRef.current = null;
   }, []);
 
@@ -1485,12 +1504,39 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       if (!callInfoRef.current?.isCaller) return;
 
       let attempts = 0;
+      let waits = 0;
       const retry = () => {
         const connection = pc.current;
         const ice = connection?.iceConnectionState;
         if (!connection || callStatusRef.current === "ended") return;
         if (ice === "connected" || ice === "completed") {
           console.log(`🎉 [CallProvider] media connected (ice=${ice})`);
+          return;
+        }
+        // The answer has only just been applied and ICE is still working
+        // through candidates (TURN relays take a few seconds). Re-offering
+        // now restarts that work from scratch — it is what used to delay
+        // calls and leave both sides on "connecting" with no audio. Check
+        // again shortly instead.
+        // An offer / answer is still being applied: a new offer now only
+        // queues behind it and causes a second renegotiation. Wait.
+        // (Capped, so a lost answer still gets a fresh offer.)
+        if (
+          (connection.signalingState !== "stable" || makingOfferRef.current) &&
+          waits < 8
+        ) {
+          waits += 1;
+          pickupWatchdogRef.current = setTimeout(retry, 1500);
+          return;
+        }
+        waits = 0;
+        const sinceAnswer = Date.now() - answerAppliedAtRef.current;
+        if (
+          answerAppliedAtRef.current &&
+          (ice === "checking" || ice === "new") &&
+          sinceAnswer < 10000
+        ) {
+          pickupWatchdogRef.current = setTimeout(retry, 1500);
           return;
         }
         attempts += 1;
@@ -1578,6 +1624,7 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
           new RTCSessionDescription(answer)
         );
         firstNegotiationDoneRef.current = true;
+        answerAppliedAtRef.current = Date.now();
         await flushPendingIce();
         console.log(
           `✅ [CallProvider] Remote description set successfully from answer`

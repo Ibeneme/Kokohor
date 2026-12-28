@@ -198,11 +198,14 @@ const BottomModal: React.FC<BottomModalProps> = ({
 interface SecurityPasscodeScreenProps {
   onSuccessUnlock?: () => void;
   onCancel?: () => void;
+  /** Open straight on "Forgot passcode" (from Passcode settings). */
+  startInForgot?: boolean;
 }
 
 const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   onSuccessUnlock,
   onCancel,
+  startInForgot = false,
 }) => {
   const styles = useStyles();
   const tc = useTheme().colors;
@@ -221,7 +224,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   const [enteredPasscode, setEnteredPasscode] = useState("");
   const [recoveryAnswer, setRecoveryAnswer] = useState("");
   const [verifyMode, setVerifyMode] = useState<"passcode" | "forgot">(
-    "passcode",
+    startInForgot ? "forgot" : "passcode",
   );
   const inForgotMode = requiresSecurityQuestion || verifyMode === "forgot";
 

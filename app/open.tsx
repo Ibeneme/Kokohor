@@ -8,7 +8,12 @@ import { AppDispatch, RootState } from "@/src/redux/store";
 import { getAuthToken } from "@/src/redux/services/secureStore";
 import { getFamilies } from "@/src/redux/slices/familySlice";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
-import { resolveAppLink, savePendingLink } from "@/src/services/deepLinks";
+import {
+  referralCodeInLink,
+  resolveAppLink,
+  savePendingLink,
+} from "@/src/services/deepLinks";
+import { getFamilyByInviteCode } from "@/src/redux/slices/familySlice";
 import { rememberReferralCode } from "@/src/services/referral";
 
 /**
@@ -44,6 +49,10 @@ export default function OpenLinkScreen() {
       const first = resolveAppLink(target, { userId, families: families || [] }, false);
       if (first.kind === "referral") {
         await rememberReferralCode(first.code, "link");
+      } else {
+        // A shared post / family invite carrying the sharer's code.
+        const ref = referralCodeInLink(target);
+        if (ref) await rememberReferralCode(ref, "link");
       }
 
       const token = await getAuthToken().catch(() => null);
@@ -54,6 +63,16 @@ export default function OpenLinkScreen() {
 
       if (first.kind === "referral") {
         return go({ pathname: "/referrals", params: { code: first.code } });
+      }
+
+      if (first.kind === "familyInvite") {
+        try {
+          const res: any = await dispatch(getFamilyByInviteCode(first.code) as any).unwrap();
+          const fid = res?.family?._id;
+          if (fid) return go({ pathname: "/family/[id]", params: { id: String(fid) } });
+        } catch {}
+        // Unknown / expired code: the Families tab has "Join with a code".
+        return go("/(tabs)/families");
       }
 
       let me = userId;

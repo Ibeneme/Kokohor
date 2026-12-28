@@ -22,6 +22,9 @@ export interface ManagedChild {
   onboardingComplete: boolean;
   restrictions: ChildRestrictions;
   trustedContacts: string[];
+  timezone?: string | null;
+  screenTime?: ScreenTime;
+  quietHoursActive?: boolean;
 }
 
 export interface PendingInvite {
@@ -145,17 +148,61 @@ export async function exitViewOnly(): Promise<{ actingParent: string | null }> {
   return res.data;
 }
 
-/** What restrictions apply to the signed-in account. */
-export async function fetchMyParentalStatus(): Promise<{
+export interface ScreenTime {
+  day: string;
+  limitMinutes: number;
+  usedMinutes: number;
+  remainingMinutes: number | null;
+  limitReached: boolean;
+}
+
+/** Live state for a managed child's phone; the extra fields are absent for everyone else. */
+export interface MyParentalStatus {
   isManagedChild: boolean;
   justGraduated: boolean;
   age: number | null;
   restrictions: ChildRestrictions | null;
   onboardingComplete: boolean;
   viewOnly: boolean;
-}> {
-  const res = await axiosInstance.get("/parental/me");
+  guardianName?: string | null;
+  quietHoursActive?: boolean;
+  quietHours?: { enabled: boolean; startMinute: number; endMinute: number };
+  screenTime?: ScreenTime;
+  locked?: "quiet_hours" | "screen_time" | null;
+}
+
+function deviceTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+  } catch {
+    return "";
+  }
+}
+
+/** What restrictions apply to the signed-in account (also reports the phone's time zone). */
+export async function fetchMyParentalStatus(): Promise<MyParentalStatus> {
+  const res = await axiosInstance.get("/parental/me", { params: { tz: deviceTimeZone() } });
   return res.data;
+}
+
+/** A managed child's phone reports time spent in the app. */
+export async function reportScreenTime(seconds: number): Promise<MyParentalStatus> {
+  const res = await axiosInstance.post("/parental/me/usage", { seconds });
+  return res.data;
+}
+
+export async function resendChildInvite(inviteId: string): Promise<string> {
+  const res = await axiosInstance.post(`/parental/invites/${inviteId}/resend`, {});
+  return res.data?.message || "New code sent.";
+}
+
+export async function cancelChildInvite(inviteId: string): Promise<void> {
+  await axiosInstance.delete(`/parental/invites/${inviteId}`);
+}
+
+/** Turns parental controls off for good; the account becomes independent. */
+export async function releaseChild(childId: string, pin?: string): Promise<void> {
+  await axiosInstance.post(`/parental/children/${childId}/release`, { pin });
 }
 
 /** "21:00" style label from minutes-past-midnight. */

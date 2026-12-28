@@ -12,6 +12,7 @@ import {
   Pressable,
 } from "react-native";
 import { Modal } from "@/src/ui/AppModal";
+import { appAlert } from "@/src/ui/Dialog";
 import { TextInput } from "@/src/ui/TextInput";
 import { CharacterAvatar } from "@/src/components/Avatar";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -657,10 +658,27 @@ const ProfilePage = () => {
             onPress={() => router.push("/referrals" as any)}
           />
           <NavRow
+            icon={<Wallet size={18} color={COLORS.black} />}
+            title="Wallet"
+            desc="Referral earnings and withdrawals"
+            onPress={() => router.push("/wallet" as any)}
+          />
+          <NavRow
             icon={<ShieldCheck size={18} color={COLORS.black} />}
             title="Parental controls"
-            desc="Manage a child's safety limits"
-            onPress={() => setParentalSoonVisible(true)}
+            desc={
+              (user as any)?.parentalProfile?.guardianId
+                ? "Your account is managed by a parent"
+                : "Add a child and set their safety limits"
+            }
+            onPress={() =>
+              (user as any)?.parentalProfile?.guardianId
+                ? appAlert(
+                    "Managed by your parent",
+                    "Your parent looks after some settings on this account, like who can message or call you, quiet hours and daily screen time. These are removed automatically when you turn 18. Ask your parent if you'd like something changed."
+                  )
+                : router.push("/(routers)/profile/parental-controls" as any)
+            }
           />
           <NavRow
             icon={<BellOff size={18} color={COLORS.black} />}

@@ -57,6 +57,7 @@ import CallBanner from "@/src/components/Callbanner";
 import IncomingCallScreen from "@/src/components/IncomingCallScreen";
 import AnnouncementBanner from "@/src/components/AnnouncementBanner";
 import ViewOnlyBanner from "@/src/components/ViewOnlyBanner";
+import ChildGuard from "@/src/components/ChildGuard";
 import {
   TopBannerProvider,
   useTopBanner,
@@ -488,6 +489,8 @@ function RootLayoutNav() {
       {/* Offline / catching-up bar. Also reports into TopBannerProvider, so
           the inset override below accounts for it like the other two. */}
       <OfflineBanner />
+      {/* Quiet hours / daily limit lock for accounts a parent manages. */}
+      <ChildGuard />
 
       {/* Android: keep every screen above the navigation bar. */}
       <SafeAreaInsetsContext.Provider value={insetsBelowBanner}>

@@ -36,6 +36,9 @@ import {
   setParentalPin,
   startViewOnly,
   minutesToLabel,
+  resendChildInvite,
+  cancelChildInvite,
+  releaseChild,
 } from "@/src/services/parental";
 import { enterViewOnlySession } from "@/src/services/viewOnlySession";
 
@@ -149,6 +152,59 @@ export default function ParentalControlsScreen() {
     );
   };
 
+  const resendInvite = async (p: PendingInvite) => {
+    try {
+      appAlert("Code sent", await resendChildInvite(p._id));
+    } catch (err: any) {
+      appAlert("Couldn't resend", err?.response?.data?.message || "Please try again.");
+      load();
+    }
+  };
+
+  const cancelInvite = (p: PendingInvite) =>
+    appAlert("Cancel this invite?", `The code sent to ${p.email} will stop working.`, [
+      { text: "Keep", style: "cancel" },
+      {
+        text: "Cancel invite",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await cancelChildInvite(p._id);
+          } catch {}
+          setPending((prev) => prev.filter((x) => x._id !== p._id));
+        },
+      },
+    ]);
+
+  const release = (child: ManagedChild) =>
+    appAlert(
+      `Turn off parental controls for ${child.firstName || "this account"}?`,
+      "Every limit is removed and the account becomes independent, as if they'd turned 18. To manage it again you'd have to add them again.",
+      [
+        { text: "Keep controls", style: "cancel" },
+        {
+          text: "Turn off",
+          style: "destructive",
+          onPress: async () => {
+            setBusyChild(child._id);
+            try {
+              await releaseChild(child._id, hasPin ? pinPrompt : undefined);
+              setChildren((prev) => prev.filter((c) => c._id !== child._id));
+            } catch (err: any) {
+              appAlert(
+                err?.response?.data?.needsPin ? "PIN required" : "Couldn't turn off",
+                err?.response?.data?.needsPin
+                  ? "Enter your parental PIN at the top of this screen, then try again."
+                  : err?.response?.data?.message || "Please try again."
+              );
+            } finally {
+              setBusyChild(null);
+            }
+          },
+        },
+      ]
+    );
+
   const toggleActivity = async (child: ManagedChild) => {
     const next = expanded === child._id ? null : child._id;
     setExpanded(next);
@@ -242,10 +298,24 @@ export default function ParentalControlsScreen() {
                 </AppText>
               </View>
               {pending.map((p) => (
-                <AppText key={p._id} style={styles.pendingLine}>
-                  {p.email}
-                  {p.childAgeAtSetup ? ` · age ${p.childAgeAtSetup}` : ""} — code sent
-                </AppText>
+                <View key={p._id} style={{ marginTop: 8 }}>
+                  <AppText style={styles.pendingLine}>
+                    {p.email}
+                    {p.childAgeAtSetup ? ` · age ${p.childAgeAtSetup}` : ""} — code sent
+                  </AppText>
+                  <View style={{ flexDirection: "row", gap: 18, marginTop: 4 }}>
+                    <TouchableOpacity onPress={() => resendInvite(p)} hitSlop={8}>
+                      <AppText type="bold" style={styles.actionText}>
+                        Resend code
+                      </AppText>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => cancelInvite(p)} hitSlop={8}>
+                      <AppText type="bold" style={[styles.actionText, { color: tc.danger }]}>
+                        Cancel
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                </View>
               ))}
             </View>
           )}
@@ -284,6 +354,19 @@ export default function ParentalControlsScreen() {
                       {child.age !== null ? `${child.age} years old` : "Age unknown"}
                       {child.onboardingComplete ? "" : " · setup not finished"}
                     </AppText>
+                    {!!child.screenTime && (
+                      <AppText style={styles.childMeta} numberOfLines={1}>
+                        {child.quietHoursActive
+                          ? "Quiet hours now · "
+                          : child.screenTime.limitReached
+                            ? "Limit reached · "
+                            : ""}
+                        {child.screenTime.usedMinutes} min today
+                        {child.screenTime.limitMinutes
+                          ? ` of ${child.screenTime.limitMinutes}`
+                          : ""}
+                      </AppText>
+                    )}
                   </View>
                   {busy && <ActivityIndicator color={tc.primary} />}
                 </View>
@@ -419,6 +502,16 @@ export default function ParentalControlsScreen() {
                     </AppText>
                   </TouchableOpacity>
                 </View>
+
+                <TouchableOpacity
+                  onPress={() => release(child)}
+                  disabled={busy}
+                  style={{ alignSelf: "center", paddingVertical: 10 }}
+                >
+                  <AppText style={[styles.childMeta, { color: tc.danger }]}>
+                    Turn off parental controls
+                  </AppText>
+                </TouchableOpacity>
 
                 {expanded === child._id && (
                   <View style={styles.activityWrap}>
