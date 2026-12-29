@@ -20,6 +20,7 @@ import {
   Globe,
   Users as UsersIcon,
   Send,
+  MoreHorizontal,
   MoreVertical,
   Pencil,
   Trash2,
@@ -58,6 +59,13 @@ import { formatRelative } from "@/src/utils/timeFormat";
 
 // Browsers: the post fills the whole card, with only the name beside the avatar.
 const isWeb = Platform.OS === "web";
+const MoreIcon = isWeb ? MoreHorizontal : MoreVertical;
+// Three photos: one tall on the left, two stacked on the right.
+const TRIO = [
+  { position: "absolute", left: 0, top: 0, width: "49.2%", height: "100%", aspectRatio: undefined, borderRadius: 12 },
+  { position: "absolute", right: 0, top: 0, width: "49.2%", height: "48.7%", aspectRatio: undefined, borderRadius: 12 },
+  { position: "absolute", right: 0, bottom: 0, width: "49.2%", height: "48.7%", aspectRatio: undefined, borderRadius: 12 },
+] as const;
 
 const EDIT_DELETE_WINDOW_MS = 60 * 60 * 1000;
 const COLLAPSED_MAX_LINES = 8;
@@ -456,7 +464,7 @@ export function FeedCard({
               hitSlop={8}
               style={styles.moreBtn}
             >
-              <MoreVertical size={16} color={colors.textMuted} />
+              <MoreIcon size={16} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
@@ -543,7 +551,7 @@ export function FeedCard({
 
           {/* Media grid (1 / 2 / 3+) */}
           {images.length > 0 && (
-            <View style={styles.mediaGrid}>
+            <View style={[styles.mediaGrid, isWeb && images.length === 3 && styles.mediaTrio]}>
               {images.slice(0, 4).map((img, idx) => (
                 <TouchableOpacity
                   key={`${img.url}-${idx}`}
@@ -554,6 +562,7 @@ export function FeedCard({
                     images.length === 1 && styles.mediaSingle,
                     images.length === 2 && styles.mediaHalf,
                     images.length >= 3 && styles.mediaQuarter,
+                    isWeb && images.length === 3 && TRIO[idx],
                   ]}
                 >
                   <Image
@@ -1083,12 +1092,13 @@ const useStyles = makeThemedStyles((c, isDark) => ({
       }
     : {
         marginHorizontal: isWeb ? 8 : 12,
-        marginVertical: isWeb ? 4 : 6,
+        marginVertical: 6,
         paddingHorizontal: 16,
         paddingTop: 16,
         paddingBottom: 10,
-        borderRadius: 28,
+        borderRadius: isWeb ? 14 : 28,
         backgroundColor: c.card,
+        ...(isWeb && { borderWidth: 1, borderColor: c.border }),
       },
   rowPressed: { backgroundColor: isDark ? c.surface : c.surfaceAlt },
   repostStrip: {
@@ -1103,7 +1113,7 @@ const useStyles = makeThemedStyles((c, isDark) => ({
   avatar: {
     width: 42,
     height: 42,
-    borderRadius: 21,
+    borderRadius: isWeb ? 12 : 21,
     backgroundColor: c.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
@@ -1131,7 +1141,9 @@ const useStyles = makeThemedStyles((c, isDark) => ({
   inlineBadge: { marginLeft: 3, flexShrink: 0 },
   meta: { fontSize: 13.5, color: c.textMuted, flexShrink: 1 },
   familyHandle: { color: c.textMuted },
-  moreBtn: { paddingLeft: 6, paddingVertical: 2 },
+  moreBtn: isWeb
+    ? { paddingHorizontal: 9, paddingVertical: 5, marginBottom: -8, borderRadius: 8, borderWidth: 1, borderColor: c.border }
+    : { paddingLeft: 6, paddingVertical: 2 },
   typeTag: { fontSize: 13, color: c.primary, flexShrink: 0 },
   title: { fontSize: 15.5, color: c.text, marginTop: 3, lineHeight: 21 },
   body: { fontSize: 15, color: c.text, marginTop: 2, lineHeight: 21 },
@@ -1143,10 +1155,11 @@ const useStyles = makeThemedStyles((c, isDark) => ({
     marginTop: 10,
     borderRadius: 16,
     overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: isWeb ? 0 : StyleSheet.hairlineWidth,
     borderColor: c.border,
     gap: 2,
   },
+  mediaTrio: { aspectRatio: 1.6 },
   mediaCell: { backgroundColor: c.surfaceAlt, overflow: "hidden" },
   mediaSingle: { width: "100%", aspectRatio: 16 / 10 },
   mediaHalf: { width: "49.6%", aspectRatio: 0.85 },

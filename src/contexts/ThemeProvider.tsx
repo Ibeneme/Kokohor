@@ -11,6 +11,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { THEMES, ThemeColors, ThemeMode, ThemeName } from "@/src/theme/tokens";
 import { fontFamily, typeStyle } from "@/src/theme/typography";
 
+// Browsers: a cool near-white canvas, so flat white cards read without shadows.
+if (Platform.OS === "web") {
+  Object.assign(THEMES.light, { background: "#F6F8FA", border: "#E8ECF1", divider: "#EEF1F5" });
+}
+
 const STORAGE_KEY = "kokohor_theme_preference";
 const VALID_MODES: ThemeMode[] = ["light", "dark", "system"];
 

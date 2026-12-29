@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Image, View } from "react-native";
+import { Image, Platform, View } from "react-native";
 import Svg, {
   Circle,
   Ellipse,
@@ -65,6 +65,9 @@ function shade(hex: string, percent: number) {
 let _uid = 0;
 
 /** Renders a user's profile photo if they have one, otherwise their 3D clay character avatar. */
+// Browsers use rounded squares; phones keep circles.
+const CORNER = Platform.OS === "web" ? 0.28 : 0.5;
+
 export function Avatar({
   profilePicture,
   avatarConfig,
@@ -78,7 +81,7 @@ export function Avatar({
     return (
       <Image
         source={{ uri: profilePicture }}
-        style={{ width: size, height: size, borderRadius: size / 2 }}
+        style={{ width: size, height: size, borderRadius: size * CORNER }}
       />
     );
   }
@@ -504,14 +507,14 @@ export function CharacterAvatar({
       style={{
         width: size,
         height: size,
-        borderRadius: size / 2,
+        borderRadius: size * CORNER,
         overflow: "hidden",
       }}
     >
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Defs>
           <ClipPath id={ids.clip}>
-            <Circle cx={50} cy={50} r={50} />
+            <Rect width={100} height={100} rx={100 * CORNER} />
           </ClipPath>
 
           <ClipPath id={ids.eyeClipL}>

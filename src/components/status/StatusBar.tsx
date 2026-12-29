@@ -21,6 +21,8 @@ import { AppDispatch, RootState } from "@/src/redux/store";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert, appConfirm } from "@/src/ui/Dialog";
+import { LinearGradient } from "expo-linear-gradient";
+import { Avatar } from "@/src/components/Avatar";
 import { VerifiedBadge } from "@/src/components/VerifiedBadge";
 import {
   fetchStatuses,
@@ -51,11 +53,12 @@ function authorPhoto(a: StatusItem["author"]): string | undefined {
   return typeof a === "string" ? undefined : a.profilePicture;
 }
 
-/** The Inbox status bar: "My Status" + everyone else's active stories. */
-export function StoryStatusBar({ currentUserId }: { currentUserId?: string }) {
+/** The Inbox status bar: "My Status" + everyone else's active stories. `tiles` draws tall cards (desktop Home). */
+export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: string; tiles?: boolean }) {
   const dispatch = useDispatch<AppDispatch>();
   const { colors } = useTheme();
   const { groups } = useSelector((s: RootState) => s.status);
+  const me = useSelector((s: RootState) => s.user.user) as any;
   const [viewedIds, setViewedIds] = useState<Set<string>>(new Set());
   const [composerVisible, setComposerVisible] = useState(false);
   const [viewerGroup, setViewerGroup] = useState<StatusGroup | null>(null);
@@ -69,8 +72,59 @@ export function StoryStatusBar({ currentUserId }: { currentUserId?: string }) {
 
   const hasUnseen = (g: StatusGroup) => g.statuses.some((s) => !viewedIds.has(s._id));
 
+  const tile = (g: StatusGroup, label: string) => {
+    const last = g.statuses[g.statuses.length - 1];
+    return (
+      <TouchableOpacity
+        key={authorId(g.author)}
+        style={[styles.tile, { backgroundColor: last?.backgroundColor || colors.textSecondary }]}
+        onPress={() => setViewerGroup(g)}
+        accessibilityLabel={`${label}, story`}
+      >
+        {last?.mediaType === "image" && !!last.mediaUrl && (
+          <Image source={{ uri: last.mediaUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        )}
+        {last?.mediaType === "text" && (
+          <AppText numberOfLines={4} style={[styles.tileCaption, { color: last.textColor || "#0F0F0F" }]}>
+            {last.caption}
+          </AppText>
+        )}
+        <LinearGradient colors={["transparent", "rgba(0,0,0,0.65)"]} style={styles.tileShade} />
+        <View style={[styles.tileAvatar, { borderColor: hasUnseen(g) ? colors.primary : "#FFF" }]}>
+          <Avatar profilePicture={authorPhoto(g.author)} size={30} />
+        </View>
+        <AppText type="bold" numberOfLines={1} style={styles.tileName}>
+          {label}
+        </AppText>
+      </TouchableOpacity>
+    );
+  };
+
+  const list = tiles ? (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+      <TouchableOpacity
+        style={[styles.tile, { backgroundColor: colors.primarySoft }]}
+        onPress={() => setComposerVisible(true)}
+        accessibilityLabel="Add story"
+      >
+        {!!me?.profilePicture && (
+          <Image source={{ uri: me.profilePicture }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" />
+        )}
+        <View style={[styles.tilePlus, { backgroundColor: colors.primary, borderColor: colors.surface }]}>
+          <Plus size={18} color={colors.primaryText} />
+        </View>
+        <AppText type="bold" style={[styles.tileName, { color: colors.text }]}>
+          Add Story
+        </AppText>
+      </TouchableOpacity>
+      {myGroup && tile(myGroup, "Your story")}
+      {otherGroups.map((g) => tile(g, authorName(g.author)))}
+    </ScrollView>
+  ) : null;
+
   return (
-    <View style={[styles.wrap, { borderBottomColor: colors.border }]}>
+    <View style={tiles ? undefined : [styles.wrap, { borderBottomColor: colors.border }]}>
+      {list ?? (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {/* My Status */}
         <TouchableOpacity
@@ -126,6 +180,7 @@ export function StoryStatusBar({ currentUserId }: { currentUserId?: string }) {
           );
         })}
       </ScrollView>
+      )}
 
       <StatusComposer visible={composerVisible} onClose={() => setComposerVisible(false)} />
       {viewerGroup && (
@@ -765,6 +820,22 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
 const styles = StyleSheet.create({
   wrap: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   row: { paddingHorizontal: 12, gap: 14 },
+  tile: { width: 148, height: 196, borderRadius: 14, overflow: "hidden" },
+  tileCaption: { fontSize: 14, textAlign: "center", paddingHorizontal: 10, paddingTop: 62 },
+  tileShade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 80 },
+  tileAvatar: { position: "absolute", top: 12, left: 12, borderWidth: 2, borderRadius: 11, backgroundColor: "#FFF" },
+  tilePlus: {
+    position: "absolute",
+    bottom: 46,
+    alignSelf: "center",
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 3,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileName: { position: "absolute", left: 10, right: 10, bottom: 14, fontSize: 13, textAlign: "center", color: "#FFF" },
   item: { alignItems: "center", width: 68 },
   ring: {
     width: AVATAR_SIZE,

@@ -1,5 +1,5 @@
 import React from "react";
-import { View, ViewStyle } from "react-native";
+import { Platform, View, ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { AppText } from "@/src/ui/AppText";
 import { withAlpha } from "@/src/theme/themed";
@@ -32,7 +32,7 @@ export function FamilyAvatar({ name = "", photo, size = 48, seed, style }: Famil
       .join("")
       .toUpperCase() || "?";
   const color = colorFor(seed || name || "?");
-  const box = { width: size, height: size, borderRadius: size / 2 };
+  const box = { width: size, height: size, borderRadius: size * (Platform.OS === "web" ? 0.28 : 0.5) };
 
   if (photo) {
     return (

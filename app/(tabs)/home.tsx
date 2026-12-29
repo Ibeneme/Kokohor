@@ -13,7 +13,7 @@ import {
   ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Plus, Search, ListFilter, Users } from "lucide-react-native";
 import { SearchBar } from "@/src/components/SearchBar";
 import { AppText } from "@/src/ui/AppText";
@@ -41,6 +41,7 @@ import { FeedCard } from "@/src/components/feed/FeedCard";
 import { SearchPanel } from "@/src/components/feed/SearchPanel";
 import { addSearchTerm } from "@/src/services/searchHistory";
 import { ActivityCard } from "@/src/components/feed/ActivityCard";
+import { StoryStatusBar } from "@/src/components/status/StatusBar";
 import { HomeCallWidget } from "@/src/components/HomeCallWidget";
 import { isFamilyOwner, routeForActivity } from "@/src/utils/familyModules";
 import {
@@ -238,6 +239,14 @@ export default function Home() {
     );
   }, [tabbedItems, searching, query, familyNameById]);
 
+  // Wide browser windows search from the top bar, which puts the words in ?q=.
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  useEffect(() => {
+    if (!isDesktop) return;
+    setSearchOpen(q !== undefined);
+    setQuery(q ?? "");
+  }, [q, isDesktop]);
+
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
     setQuery("");
@@ -315,12 +324,84 @@ export default function Home() {
     { key: "polls", label: "Polls" },
   ];
 
+  const tabRow = (
+    <View style={[styles.tabRow, isDesktop && { paddingHorizontal: 0 }]}>
+      {filterTabs.map((tab) => {
+        const active = feedFilter === tab.key;
+        return (
+          <TouchableOpacity
+            key={tab.key}
+            onPress={() => setFeedFilter(tab.key)}
+            style={[styles.tab, active && styles.tabActive]}
+            activeOpacity={0.7}
+          >
+            <View style={styles.tabLabelRow}>
+              <AppText
+                type={active ? "bold" : "regular"}
+                style={[styles.tabText, active && styles.tabTextActive]}
+                numberOfLines={1}
+              >
+                {tab.label}
+              </AppText>
+              {typeof tab.badge === "number" && tab.badge > 0 && (
+                <View style={styles.tabBadge}>
+                  <AppText type="bold" style={styles.tabBadgeText}>
+                    {tab.badge > 99 ? "99+" : tab.badge}
+                  </AppText>
+                </View>
+              )}
+            </View>
+            {active && styles.tabUnderline.width ? (
+              <View style={styles.tabUnderline} />
+            ) : null}
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+
+  // Wide browser windows: stories, a composer and the tabs scroll with the posts.
+  // Recent searches and trends take their place while the search is empty.
+  const desktopHeader = searchOpen ? (
+    <SearchPanel
+      userId={userId}
+      reloadToken={historyToken}
+      onPickTerm={(term) => router.setParams({ q: term })}
+    />
+  ) : (
+    <View style={styles.desktopHeader}>
+      <StoryStatusBar currentUserId={userId} tiles />
+      <TouchableOpacity
+        style={styles.composer}
+        activeOpacity={0.8}
+        onPress={() => router.push("/family/create-post")}
+        accessibilityLabel="Create post"
+      >
+        <Avatar
+          profilePicture={user?.profilePicture}
+          avatarConfig={(user as any)?.avatarConfig}
+          size={40}
+        />
+        <AppText style={styles.composerText} numberOfLines={1}>
+          {`What's new${user?.firstName ? `, ${user.firstName}` : ""}?`}
+        </AppText>
+        <View style={styles.composerBtn}>
+          <Plus size={16} color={colors.primaryText} />
+          <AppText type="bold" style={{ color: colors.primaryText }}>
+            Post It!
+          </AppText>
+        </View>
+      </TouchableOpacity>
+      {tabRow}
+    </View>
+  );
+
   return (
     <SafeAreaView
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={["top"]}
     >
-      {searchOpen ? (
+      {isDesktop ? null : searchOpen ? (
         <SearchBar
           value={query}
           onChangeText={setQuery}
@@ -331,26 +412,20 @@ export default function Home() {
         <View style={styles.headerBlock}>
           {/* Top bar: your avatar · brand · search — the X home header */}
           <View style={styles.headerRow}>
-            {/* On a wide browser window the side panels show both. */}
-            {!isDesktop && (
-              <TouchableOpacity
-                onPress={() => router.push("/(tabs)/profile")}
-                activeOpacity={0.75}
-                accessibilityLabel="Your profile"
-              >
-                <Avatar
-                  profilePicture={user?.profilePicture}
-                  avatarConfig={(user as any)?.avatarConfig}
-                  size={32}
-                />
-              </TouchableOpacity>
-            )}
-
-            <AppText
-              type="bold"
-              style={[styles.brand, isDesktop && { color: colors.text }]}
+            <TouchableOpacity
+              onPress={() => router.push("/(tabs)/profile")}
+              activeOpacity={0.75}
+              accessibilityLabel="Your profile"
             >
-              {isDesktop ? "Home" : "Kokohor"}
+              <Avatar
+                profilePicture={user?.profilePicture}
+                avatarConfig={(user as any)?.avatarConfig}
+                size={32}
+              />
+            </TouchableOpacity>
+
+            <AppText type="bold" style={styles.brand}>
+              Kokohor
             </AppText>
 
             <View style={styles.headerActions}>
@@ -413,40 +488,7 @@ export default function Home() {
             </ScrollView>
           )}
 
-          {/* Underlined tab bar */}
-          <View style={styles.tabRow}>
-            {filterTabs.map((tab) => {
-              const active = feedFilter === tab.key;
-              return (
-                <TouchableOpacity
-                  key={tab.key}
-                  onPress={() => setFeedFilter(tab.key)}
-                  style={[styles.tab, active && styles.tabActive]}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.tabLabelRow}>
-                    <AppText
-                      type={active ? "bold" : "regular"}
-                      style={[styles.tabText, active && styles.tabTextActive]}
-                      numberOfLines={1}
-                    >
-                      {tab.label}
-                    </AppText>
-                    {typeof tab.badge === "number" && tab.badge > 0 && (
-                      <View style={styles.tabBadge}>
-                        <AppText type="bold" style={styles.tabBadgeText}>
-                          {tab.badge > 99 ? "99+" : tab.badge}
-                        </AppText>
-                      </View>
-                    )}
-                  </View>
-                  {active && styles.tabUnderline.width ? (
-                    <View style={styles.tabUnderline} />
-                  ) : null}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          {tabRow}
         </View>
       )}
 
@@ -454,7 +496,7 @@ export default function Home() {
 
       {/* Search screen with nothing typed yet: recent searches + Trends.
           Trends appear here and nowhere else in the app. */}
-      {searchOpen && !searching ? (
+      {searchOpen && !searching && !isDesktop ? (
         <SearchPanel
           userId={userId}
           reloadToken={historyToken}
@@ -470,6 +512,7 @@ export default function Home() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             data={visibleItems}
+            ListHeaderComponent={isDesktop && !searching ? desktopHeader : null}
             viewabilityConfig={viewabilityConfig}
             onViewableItemsChanged={onViewableItemsChanged}
             ListEmptyComponent={
@@ -516,7 +559,7 @@ export default function Home() {
                 </View>
               )
             }
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, isDesktop && styles.listDesktop]}
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
@@ -530,14 +573,16 @@ export default function Home() {
       )}
 
       {/* Floating compose button (X's post FAB) */}
-      <TouchableOpacity
-        style={styles.fab}
-        activeOpacity={0.85}
-        onPress={() => router.push("/family/create-post")}
-        accessibilityLabel="Create post"
-      >
-        <Plus size={26} color={colors.primaryText} />
-      </TouchableOpacity>
+      {!isDesktop && (
+        <TouchableOpacity
+          style={styles.fab}
+          activeOpacity={0.85}
+          onPress={() => router.push("/family/create-post")}
+          accessibilityLabel="Create post"
+        >
+          <Plus size={26} color={colors.primaryText} />
+        </TouchableOpacity>
+      )}
 
       <RepostPicker
         visible={!!repostTarget}
@@ -682,6 +727,28 @@ const useStyles = makeThemedStyles((c, isDark) => ({
   // ---- Timeline ----
   listContent: {
     paddingBottom: 120,
+  },
+  listDesktop: { paddingTop: 24, paddingBottom: 40 },
+  desktopHeader: { gap: 18, marginBottom: 6, marginHorizontal: 8 },
+  composer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    backgroundColor: c.card,
+  },
+  composerText: { flex: 1, fontSize: 15, color: c.placeholder },
+  composerBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    backgroundColor: c.primary,
   },
   activityRow: {
     paddingHorizontal: 14,
