@@ -55,6 +55,7 @@ import { GroupCallProvider } from "@/src/contexts/GroupCallProvider";
 import { ThemeProvider, useTheme } from "@/src/contexts/ThemeProvider";
 import CallBanner from "@/src/components/Callbanner";
 import IncomingCallScreen from "@/src/components/IncomingCallScreen";
+import { DesktopFrame } from "@/src/components/DesktopFrame";
 import AnnouncementBanner from "@/src/components/AnnouncementBanner";
 import ViewOnlyBanner from "@/src/components/ViewOnlyBanner";
 import ChildGuard from "@/src/components/ChildGuard";
@@ -148,6 +149,7 @@ function RootLayoutNav() {
   // Restore cached feed / families / chats / notifications / profile for the
   // active account, so a cold start offline shows content instead of empty
   // screens. Runs once; live fetches overwrite it as they arrive.
+  const dispatch = useDispatch<AppDispatch>();
   const hydratedRef = useRef(false);
   useEffect(() => {
     if (hydratedRef.current) return;
@@ -165,7 +167,6 @@ function RootLayoutNav() {
 
   const { colors } = useTheme();
   const router = useRouter();
-  const dispatch = useDispatch<AppDispatch>();
   const { appUpdateInfo } = useSelector((state: RootState) => state.user);
   const signedInUserId = useSelector(
     (state: RootState) => state.user.user?._id,
@@ -199,9 +200,10 @@ function RootLayoutNav() {
   const shownCallsRef = useRef<Set<string>>(new Set());
 
   const [loaded, error] = useFonts({
-    DMSansRegular: DMSans_400Regular,
-    DMSansMedium: DMSans_500Medium,
-    DMSansBold: DMSans_700Bold,
+    // The website is Bricolage throughout; phones keep DM Sans for body text.
+    DMSansRegular: Platform.OS === "web" ? BricolageGrotesque_400Regular : DMSans_400Regular,
+    DMSansMedium: Platform.OS === "web" ? BricolageGrotesque_500Medium : DMSans_500Medium,
+    DMSansBold: Platform.OS === "web" ? BricolageGrotesque_700Bold : DMSans_700Bold,
     BricolageGrotesque_400Regular,
     BricolageGrotesque_500Medium,
     BricolageGrotesque_600SemiBold,
@@ -215,6 +217,7 @@ function RootLayoutNav() {
 
     async function prepareAndCheckUpdates() {
       try {
+        if (Platform.OS === "web") return; // reloading the page is the update
         // Version comes from app.json (via the native build) — see src/utils/appVersion.ts.
         const { versionMajor, versionName, buildNumber } = getAppVersion();
         if (versionMajor !== null) {
@@ -495,6 +498,7 @@ function RootLayoutNav() {
       {/* Android: keep every screen above the navigation bar. */}
       <SafeAreaInsetsContext.Provider value={insetsBelowBanner}>
       <NavBarSafeArea backgroundColor={colors.background}>
+      <DesktopFrame>
       <Stack
         screenOptions={{
           headerShown: false,
@@ -528,6 +532,7 @@ function RootLayoutNav() {
           options={{ animation: "slide_from_bottom", gestureEnabled: false }}
         />
       </Stack>
+      </DesktopFrame>
       </NavBarSafeArea>
       </SafeAreaInsetsContext.Provider>
       <StatusBar

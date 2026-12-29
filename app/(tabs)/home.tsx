@@ -49,6 +49,7 @@ import {
 import { RepostPicker } from "@/src/components/feed/RepostPicker";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import { Avatar } from "@/src/components/Avatar";
+import { useIsDesktop } from "@/src/components/DesktopFrame";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
@@ -61,6 +62,7 @@ export default function Home() {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
   const { colors, isDark } = useTheme();
+  const isDesktop = useIsDesktop();
 
   const user = useSelector((state: RootState) => state.user.user);
   const userId = user?._id;
@@ -328,24 +330,26 @@ export default function Home() {
         <View style={styles.headerBlock}>
           {/* Top bar: your avatar · brand · search — the X home header */}
           <View style={styles.headerRow}>
-            <TouchableOpacity
-              onPress={() => router.push("/(tabs)/profile")}
-              activeOpacity={0.75}
-              accessibilityLabel="Your profile"
-            >
-              <Avatar
-                profilePicture={user?.profilePicture}
-                avatarConfig={(user as any)?.avatarConfig}
-                size={32}
-              />
-            </TouchableOpacity>
+            {/* On a wide browser window the side panels show both. */}
+            {!isDesktop && (
+              <TouchableOpacity
+                onPress={() => router.push("/(tabs)/profile")}
+                activeOpacity={0.75}
+                accessibilityLabel="Your profile"
+              >
+                <Avatar
+                  profilePicture={user?.profilePicture}
+                  avatarConfig={(user as any)?.avatarConfig}
+                  size={32}
+                />
+              </TouchableOpacity>
+            )}
 
             <AppText
               type="bold"
-              style={styles.brand}
-              accessibilityLabel="Kokohor"
+              style={[styles.brand, isDesktop && { color: colors.text }]}
             >
-              Kokohor
+              {isDesktop ? "Home" : "Kokohor"}
             </AppText>
 
             <View style={styles.headerActions}>

@@ -22,6 +22,7 @@ import { Conversation } from "./inbox";
 import { useSocket } from "@/src/contexts/SocketProvider";
 import { getFamilies } from "@/src/redux/slices/familySlice";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
+import { useIsDesktop } from "@/src/components/DesktopFrame";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { useFamilyActivityTracker } from "@/src/hooks/useFamilyActivityTracker";
 import { isFamilyBlocked } from "@/src/redux/slices/moderationSlice";
@@ -57,6 +58,7 @@ export default function TabLayout() {
 
   const [isRetrying, setIsRetrying] = useState(false);
   const isSuspended = user?.status === "suspended";
+  const isDesktop = useIsDesktop(); // the side navigation replaces the bar
 
   const onRetry = async () => {
     setIsRetrying(true);
@@ -196,7 +198,7 @@ export default function TabLayout() {
     <View style={{ flex: 1 }}>
       <Tabs
         tabBar={(props) =>
-          isSuspended ? null : (
+          isSuspended || isDesktop ? null : (
             <CustomTabBar
               {...props}
               unreadMessages={totalUnreadMessages}

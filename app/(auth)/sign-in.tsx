@@ -52,6 +52,7 @@ import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 async function getExpoPushTokenAsync(): Promise<string | null> {
+  if (Platform.OS === "web") return null; // the server only sends Expo pushes to phones
   try {
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {

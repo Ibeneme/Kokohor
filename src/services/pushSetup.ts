@@ -77,6 +77,7 @@ function projectId(): string | undefined {
 
 /** Asks for permission (Android 13+ needs POST_NOTIFICATIONS at runtime) and returns the Expo token. */
 export async function getPushTokenAsync(): Promise<string | null> {
+  if (Platform.OS === "web") return null; // the server only sends Expo pushes to phones
   try {
     await ensureAndroidChannels();
     const existing = await Notifications.getPermissionsAsync();

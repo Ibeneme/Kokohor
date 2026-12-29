@@ -140,6 +140,7 @@ interface GroupCallContextValue {
   isMuted: boolean;
   isSpeakerOn: boolean;
   startGroupCall: (args: { familyIds: string[]; targetUserIds?: string[] }) => Promise<void>;
+  joinGroupCall: (callId: string, familyIds: string[]) => Promise<boolean>;
   acceptIncomingCall: () => Promise<void>;
   declineIncomingCall: () => void;
   leaveCall: () => void;
@@ -625,37 +626,50 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [userId, ensureLocalStream, reconcileRoster, resetToIdle]
   );
 
+  /** Enters a call that is already running. False when it is over. */
+  const joinGroupCall = useCallback(
+    async (joinId: string, fIds: string[]): Promise<boolean> => {
+      if (!userId || !nsSocketRef.current || callIdRef.current) return false;
+      try {
+        await ensureLocalStream();
+      } catch (e) {
+        micErrorAlert(e);
+        resetToIdle();
+        throw e;
+      }
+      startCallAudio();
+      setFamilyIds(fIds);
+
+      return new Promise((resolve) => {
+        nsSocketRef.current?.emit(
+          "group-call:join",
+          { callId: joinId, userId },
+          (ack: { ok: boolean; participants?: GroupCallParticipant[]; message?: string }) => {
+            if (!ack?.ok) {
+              console.warn("[GroupCallProvider] join failed:", ack?.message);
+              resetToIdle();
+              resolve(false);
+              return;
+            }
+            setCallId(joinId);
+            setStatus("active");
+            setIncomingCall(null);
+            setParticipants(ack.participants || []);
+            reconcileRoster(ack.participants || [], nsSocketRef.current?.id);
+            resolve(true);
+          }
+        );
+      });
+    },
+    [userId, ensureLocalStream, reconcileRoster, resetToIdle]
+  );
+
   const acceptIncomingCall = useCallback(async () => {
-    if (!incomingCall || !userId || !nsSocketRef.current) return;
+    if (!incomingCall) return;
     if (incomingTimerRef.current) clearTimeout(incomingTimerRef.current);
     stopIncomingRing();
-    try {
-      await ensureLocalStream();
-    } catch (e) {
-      micErrorAlert(e);
-      resetToIdle();
-      return;
-    }
-    startCallAudio();
-    setFamilyIds(incomingCall.familyIds);
-
-    nsSocketRef.current.emit(
-      "group-call:join",
-      { callId: incomingCall.callId, userId },
-      (ack: { ok: boolean; participants?: GroupCallParticipant[]; message?: string }) => {
-        if (!ack?.ok) {
-          console.warn("[GroupCallProvider] join failed:", ack?.message);
-          resetToIdle();
-          return;
-        }
-        setCallId(incomingCall.callId);
-        setStatus("active");
-        setIncomingCall(null);
-        setParticipants(ack.participants || []);
-        reconcileRoster(ack.participants || [], nsSocketRef.current?.id);
-      }
-    );
-  }, [incomingCall, userId, ensureLocalStream, reconcileRoster, resetToIdle]);
+    await joinGroupCall(incomingCall.callId, incomingCall.familyIds).catch(() => {});
+  }, [incomingCall, joinGroupCall]);
 
   const declineIncomingCall = useCallback(() => {
     if (incomingTimerRef.current) clearTimeout(incomingTimerRef.current);
@@ -733,6 +747,7 @@ export const GroupCallProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isMuted,
         isSpeakerOn,
         startGroupCall,
+        joinGroupCall,
         acceptIncomingCall,
         declineIncomingCall,
         leaveCall,

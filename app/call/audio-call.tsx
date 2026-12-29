@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   Animated,
   BackHandler,
+  Platform,
 } from "react-native";
 import { Image } from "expo-image";
 import {
@@ -313,7 +314,8 @@ export default function CallScreen() {
               key={remoteVideoURL}
               streamURL={remoteVideoURL}
               style={styles.absoluteBackground}
-              objectFit="cover"
+              // A phone's upright picture would be mostly cut off on a wide screen.
+              objectFit={Platform.OS === "web" ? "contain" : "cover"}
               mirror={false}
               zOrder={0}
             />
@@ -404,6 +406,8 @@ export default function CallScreen() {
               ]}
             >
               <View style={styles.controlsRow}>
+                {/* Browsers handle this themselves. */}
+                {Platform.OS !== "web" && (
                 <TouchableOpacity
                   style={styles.controlItem}
                   onPress={() => {
@@ -429,6 +433,7 @@ export default function CallScreen() {
                   </View>
                   <AppText style={styles.btnLabel}>Speaker</AppText>
                 </TouchableOpacity>
+                )}
 
                 <TouchableOpacity
                   style={styles.controlItem}
@@ -481,6 +486,8 @@ export default function CallScreen() {
                   </AppText>
                 </TouchableOpacity>
 
+                {/* Browsers handle this themselves. */}
+                {Platform.OS !== "web" && (
                 <TouchableOpacity
                   style={styles.controlItem}
                   onPress={() => {
@@ -504,6 +511,7 @@ export default function CallScreen() {
                   </View>
                   <AppText style={styles.btnLabel}>Flip</AppText>
                 </TouchableOpacity>
+                )}
 
                 <TouchableOpacity
                   style={styles.controlItem}
@@ -591,6 +599,8 @@ export default function CallScreen() {
               ]}
             >
               <View style={styles.controlsRow}>
+                {/* Browsers handle this themselves. */}
+                {Platform.OS !== "web" && (
                 <TouchableOpacity
                   style={styles.controlItem}
                   onPress={() => {
@@ -617,6 +627,7 @@ export default function CallScreen() {
                   </View>
                   <AppText style={styles.btnLabel}>Speaker</AppText>
                 </TouchableOpacity>
+                )}
 
                 <TouchableOpacity
                   style={styles.controlItem}

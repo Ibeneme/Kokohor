@@ -41,5 +41,10 @@ module.exports = ({ config }) => {
   if (gsPlist) ios.googleServicesFile = gsPlist;
   else delete ios.googleServicesFile;
 
-  return { ...config, android, ios };
+  // The web version lives under /app on the website (scripts/build-web.sh).
+  const experiments = process.env.WEB_BASE_URL
+    ? { ...config.experiments, baseUrl: process.env.WEB_BASE_URL }
+    : config.experiments;
+
+  return { ...config, android, ios, experiments };
 };

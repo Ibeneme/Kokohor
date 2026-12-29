@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { DeviceEventEmitter } from "react-native";
 import { getAuthToken, removeAuthToken } from "./secureStore";
 import { config } from "./config";
+import { resolveWebFiles } from "./webFormData";
 
 const BASE_URL = config.apiBaseUrl;
 
@@ -50,6 +51,7 @@ const axiosInstance = axios.create({
  */
 axiosInstance.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
+        await resolveWebFiles(config);
         // Skip attaching token on login/register endpoints
         if (config.url?.includes("/auth/")) {
             return config;

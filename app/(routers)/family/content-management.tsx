@@ -33,6 +33,7 @@ import {
 } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
 import DropDownPicker from "react-native-dropdown-picker";
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
@@ -675,7 +676,7 @@ const ContentManagementPage = () => {
             </AppText>
           </Pressable>
 
-          {Platform.OS === "ios" && pickerField === field.key && (
+          {Platform.OS !== "android" && pickerField === field.key && (
             <ThemedDateTimePicker
               value={value ? new Date(value) : new Date()}
               mode="datetime"

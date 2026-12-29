@@ -1,4 +1,5 @@
 import { Linking, PermissionsAndroid, Platform } from "react-native";
+import { mediaDevices } from "@livekit/react-native-webrtc";
 import { appAlert } from "@/src/ui/Dialog";
 
 /**
@@ -15,8 +16,9 @@ import { appAlert } from "@/src/ui/Dialog";
  * Every call is wrapped so a permission API failure resolves to "denied"
  * instead of crashing the call flow.
  */
-const P = PermissionsAndroid.PERMISSIONS as any;
-const R = PermissionsAndroid.RESULTS;
+// PermissionsAndroid does not exist in browsers.
+const P = (PermissionsAndroid?.PERMISSIONS ?? {}) as any;
+const R = PermissionsAndroid?.RESULTS;
 
 const apiLevel = () => (Platform.OS === "android" ? Number(Platform.Version) || 0 : 0);
 
@@ -37,7 +39,25 @@ export interface CallPermissionResult {
   blocked: boolean;
 }
 
+/** Browsers only ask when a device is opened, so open it and let go again. */
+async function webCanOpen(video: boolean): Promise<boolean> {
+  try {
+    const stream = await mediaDevices.getUserMedia({ audio: true, video });
+    stream.getTracks().forEach((t) => t.stop());
+    return true;
+  } catch (e) {
+    console.warn("[callPermissions] browser refused:", e);
+    return false;
+  }
+}
+
 export async function ensureCallPermissions(opts: { video?: boolean } = {}): Promise<CallPermissionResult> {
+  if (Platform.OS === "web") {
+    // One prompt for both; a missing or refused camera still allows a voice call.
+    const camera = !!opts.video && (await webCanOpen(true));
+    const mic = camera || (await webCanOpen(false));
+    return { mic, camera, bluetooth: true, blocked: false };
+  }
   if (Platform.OS !== "android") {
     return { mic: true, camera: true, bluetooth: true, blocked: false };
   }
@@ -77,7 +97,9 @@ export function alertMicPermission(blocked: boolean) {
     "Microphone needed",
     blocked
       ? "Microphone access is turned off for Kokohor. Turn it on in Settings to make and answer calls."
-      : "Kokohor needs microphone access to make and answer calls.",
+      : Platform.OS === "web"
+        ? "Allow the microphone for this site in your browser (the icon beside the address), check that one is connected, then try again."
+        : "Kokohor needs microphone access to make and answer calls.",
     blocked
       ? [
           { text: "Not now", style: "cancel" },

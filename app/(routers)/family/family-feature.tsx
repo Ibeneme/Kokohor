@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from "react";
 import {
+  Platform,
   View,
   ScrollView,
   TouchableOpacity,
@@ -26,7 +27,7 @@ import { useTheme } from "@/src/contexts/ThemeProvider";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { appAlert } from "@/src/ui/Dialog";
 const { width } = Dimensions.get("window");
-const ITEM_WIDTH = width - 40;
+const ITEM_WIDTH = Platform.OS === "web" ? "100%" : width - 40;
 
 // This screen's route param keeps the legacy plural spelling
 // ("news" | "tasks" | "suggestions" | "polls"); the unified feed's

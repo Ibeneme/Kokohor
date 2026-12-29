@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Linking, Text, TextProps } from "react-native";
+import { Linking, Platform, Text, TextProps } from "react-native";
 import { router } from "expo-router";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
@@ -73,7 +73,8 @@ export function openLink(url: string) {
     router.push(internal as any);
     return;
   }
-  if (/^https?:\/\//i.test(url)) {
+  // On the web most sites refuse to be embedded, so links open in a new tab.
+  if (Platform.OS !== "web" && /^https?:\/\//i.test(url)) {
     router.push({ pathname: "/browser", params: { url } } as any);
     return;
   }

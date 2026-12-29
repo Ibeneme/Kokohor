@@ -24,7 +24,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { Audio } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
-import * as FileSystemLegacy from "expo-file-system/legacy";
+import { readBase64 } from "@/src/services/mediaUpload";
 import { AppText } from "@/src/ui/AppText";
 import { useCallAvailability } from "@/src/contexts/CallAvailabilityProvider";
 import {
@@ -809,11 +809,6 @@ const ChatScreen = () => {
     }
   };
 
-  const fileToBase64 = async (uri: string) =>
-    FileSystemLegacy.readAsStringAsync(uri, {
-      encoding: FileSystemLegacy.EncodingType.Base64,
-    });
-
   const startRecording = async () => {
     await voicePlayer.stop();
     try {
@@ -825,8 +820,11 @@ const ChatScreen = () => {
       setPreviewUri(null);
       setRecordDuration(0);
       const newRec = new Audio.Recording();
+      const preset = Audio.RecordingOptionsPresets.HIGH_QUALITY;
+      // iPhones can't play the webm that browsers record by default.
+      const mp4 = Platform.OS === "web" && MediaRecorder.isTypeSupported("audio/mp4");
       await newRec.prepareToRecordAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY,
+        mp4 ? { ...preset, web: { ...preset.web, mimeType: "audio/mp4" } } : preset,
       );
       await newRec.startAsync();
       setRecording(newRec);
@@ -874,7 +872,7 @@ const ChatScreen = () => {
       },
     ]);
     try {
-      const base64 = await fileToBase64(previewUri);
+      const base64 = await readBase64(previewUri);
       socket.emit("send_message", {
         uuid,
         fullName: senderName,
@@ -2133,7 +2131,7 @@ const useStyles = makeThemedStyles((c) => {
     reactionsPillText: { fontSize: 12 },
 
     imageWrapper: { borderRadius: 14, overflow: "hidden" },
-    messageImage: { width: SCREEN_WIDTH * 0.64, height: 200 },
+    messageImage: { width: Math.min(SCREEN_WIDTH * 0.64, 360), height: 200 },
     pendingOverlay: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: "rgba(0,0,0,0.3)",

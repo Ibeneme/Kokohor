@@ -1262,7 +1262,8 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         callKey,
       };
 
-      if (!isAppInFocusRef.current) {
+      // A hidden browser tab still rings by itself.
+      if (!isAppInFocusRef.current && Platform.OS !== "web") {
         console.log(
           "📴 [CallProvider] App is NOT in focus. Showing the call notification."
         );
@@ -1285,7 +1286,11 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
         return;
       }
 
-      socketRef.current?.emit("kookohor-call-ringing", { roomId });
+      // Not confirmed from a browser: that would stop the server from also
+      // waking this person's phone, which may be the only one they can hear.
+      if (Platform.OS !== "web") {
+        socketRef.current?.emit("kookohor-call-ringing", { roomId });
+      }
       backgroundRingRef.current = null;
       shownCallsRef.current.add(roomId);
       // The app is open: it rings in-app now, so remove the system call
@@ -1690,6 +1695,13 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
       if (callKey && cur.callKey && callKey !== cur.callKey) return;
       const st = callStatusRef.current;
       stopAllRinging();
+      if (!cur.isCaller && st === "ringing") {
+        // Answered on this person's other device (phone / browser). Close
+        // the ringing screen here without ending the call for them.
+        finishCall(roomId);
+        leaveCallScreen();
+        return;
+      }
       if (st === "ringing" || st === "connecting") {
         // "connected" is normally set by the peer connection itself (see
         // onHealthChange). This is only a fallback for devices that never
@@ -1826,7 +1838,21 @@ export const CallProvider: React.FC<{ children: React.ReactNode }> = ({
     addLocalVideo,
     applyCallInfo,
     setStatus,
+    finishCall,
+    leaveCallScreen,
   ]);
+
+  // Closing the browser tab hangs up, instead of leaving the other person
+  // waiting for a reconnect. A call still ringing here is left alone: it may
+  // be about to be answered on the phone.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const hangUp = () => {
+      if (callInfoRef.current?.isCaller || callStatusRef.current !== "ringing") endCallRef.current();
+    };
+    window.addEventListener("pagehide", hangUp);
+    return () => window.removeEventListener("pagehide", hangUp);
+  }, []);
 
   const toggleMute = useCallback(() => {
     if (!localStreamRef.current) return;

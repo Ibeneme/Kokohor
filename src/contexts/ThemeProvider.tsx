@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { useColorScheme as useSystemColorScheme } from "react-native";
+import { Platform, useColorScheme as useSystemColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { THEMES, ThemeColors, ThemeMode, ThemeName } from "@/src/theme/tokens";
 import { fontFamily, typeStyle } from "@/src/theme/typography";
@@ -34,7 +34,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useSystemColorScheme();
-  const [mode, setModeState] = useState<ThemeMode>("system");
+  const [mode, setModeState] = useState<ThemeMode>(Platform.OS === "web" ? "light" : "system");
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {

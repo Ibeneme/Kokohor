@@ -1,8 +1,8 @@
-import React, { useCallback, useMemo } from "react";
-import { View, TouchableOpacity, StyleSheet, FlatList } from "react-native";
+import React, { useMemo } from "react";
+import { View, TouchableOpacity, StyleSheet, FlatList, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
-import { useRouter } from "expo-router";
+import { Redirect, useRouter } from "expo-router";
 import { Mic, MicOff, Volume2, PhoneOff, Check, X } from "lucide-react-native";
 import { Avatar } from "@/src/components/Avatar";
 import { useSingleFlight, useTapGuard } from "@/src/utils/useSingleFlight";
@@ -72,12 +72,8 @@ export default function GroupCallScreen() {
   const decline = useSingleFlight(declineIncomingCall);
   const ringBusy = accept.busy || decline.busy;
 
-  const leave = useSingleFlight(
-    useCallback(() => {
-      leaveCall();
-      if (router.canGoBack()) router.back();
-    }, [leaveCall, router]),
-  );
+  // Leaving makes the status "idle", which closes this screen below.
+  const leave = useSingleFlight(leaveCall);
 
   const guardedToggleMute = useTapGuard(toggleMute, 350);
   const guardedToggleSpeaker = useTapGuard(toggleSpeaker, 350);
@@ -107,7 +103,9 @@ export default function GroupCallScreen() {
   );
 
   if (status === "idle") {
-    if (router.canGoBack()) router.back();
+    // A refreshed browser page has no screen to go back to.
+    if (!router.canGoBack()) return <Redirect href="/(tabs)/home" />;
+    router.back();
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   }
 
@@ -168,6 +166,7 @@ export default function GroupCallScreen() {
           <TouchableOpacity
             style={[styles.roundBtn, { backgroundColor: colors.danger }]}
             onPress={decline.run}
+            accessibilityLabel="Decline call"
             disabled={ringBusy}
             activeOpacity={0.85}
           >
@@ -176,6 +175,7 @@ export default function GroupCallScreen() {
           <TouchableOpacity
             style={[styles.roundBtn, { backgroundColor: colors.success }]}
             onPress={accept.run}
+            accessibilityLabel="Accept call"
             disabled={ringBusy}
             activeOpacity={0.85}
           >
@@ -279,6 +279,7 @@ export default function GroupCallScreen() {
             { backgroundColor: isMuted ? colors.danger : colors.card },
           ]}
           onPress={guardedToggleMute}
+          accessibilityLabel={isMuted ? "Unmute" : "Mute"}
           activeOpacity={0.85}
         >
           {isMuted ? (
@@ -288,6 +289,7 @@ export default function GroupCallScreen() {
           )}
         </TouchableOpacity>
 
+        {Platform.OS !== "web" && (
         <TouchableOpacity
           style={[
             styles.controlBtn,
@@ -301,10 +303,12 @@ export default function GroupCallScreen() {
             color={isSpeakerOn ? colors.primaryText : colors.text}
           />
         </TouchableOpacity>
+        )}
 
         <TouchableOpacity
           style={[styles.controlBtn, { backgroundColor: colors.danger }]}
           onPress={leave.run}
+          accessibilityLabel="Leave call"
           disabled={leave.busy}
           activeOpacity={0.85}
         >

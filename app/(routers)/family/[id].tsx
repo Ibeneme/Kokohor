@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
+  Platform,
   View,
   ScrollView,
   TouchableOpacity,
@@ -1275,7 +1276,8 @@ const useStyles = makeThemedStyles((c) => {
       justifyContent: "space-between",
     },
     gridTile: {
-      width: (width - 32 - 10) / 2,
+      // Browser windows change size, so tiles follow them there.
+      width: Platform.OS === "web" ? "49.3%" : (width - 32 - 10) / 2,
       backgroundColor: COLORS.surface,
       borderRadius: 16,
       padding: 14,

@@ -134,8 +134,46 @@ async function toFileUri(file: LocalFile): Promise<{ uri: string; temp: boolean 
   }
 }
 
+const isWeb = Platform.OS === "web";
+const webBlob = async (uri: string) => (await fetch(uri)).blob();
+
+/** A local file's contents as base64, on phones and in browsers. */
+export async function readBase64(uri: string): Promise<string> {
+  if (!isWeb) {
+    return FileSystemLegacy.readAsStringAsync(uri, { encoding: FileSystemLegacy.EncodingType.Base64 });
+  }
+  const blob = await webBlob(uri);
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Browser upload: same request as createUploadTask, sent from a Blob. */
+function webUpload(
+  target: { uploadUrl: string; method?: string; headers?: Record<string, string> },
+  blob: Blob,
+  onProgress: (sent: number, total: number) => void,
+  signal?: UploadOptions["signal"]
+): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(target.method || "POST", target.uploadUrl);
+    Object.entries(target.headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+    xhr.upload.onprogress = (e) => onProgress(e.loaded, e.total);
+    xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });
+    xhr.onerror = () => reject(new Error("Upload failed"));
+    xhr.onabort = () => resolve({ status: 0, body: "" });
+    if (signal) signal.cancel = () => { signal.cancelled = true; xhr.abort(); };
+    xhr.send(blob);
+  });
+}
+
 async function sizeOf(uri: string, hint?: number | null): Promise<number> {
   if (hint && hint > 0) return hint;
+  if (isWeb) return webBlob(uri).then((b) => b.size, () => 0);
   try {
     const info: any = await FileSystemLegacy.getInfoAsync(uri);
     return info?.exists ? Number(info.size) || 0 : 0;
@@ -177,9 +215,13 @@ async function uploadDirect(
     throw new UploadError("server", "The server didn't provide an upload slot.", name);
   }
 
-  const local = await toFileUri(file);
+  const onBytes = (sent: number, expected: number) => {
+    const total = expected > 0 ? expected : size;
+    if (total > 0) opts.onProgress?.(Math.min(0.99, sent / total));
+  };
+  const local = isWeb ? { uri: file.uri, temp: false } : await toFileUri(file);
   try {
-    const task = FileSystemLegacy.createUploadTask(
+    const task = isWeb ? null : FileSystemLegacy.createUploadTask(
       target.uploadUrl,
       local.uri,
       {
@@ -189,13 +231,12 @@ async function uploadDirect(
         // Keeps a long upload going if the app is briefly backgrounded (iOS).
         sessionType: FileSystemLegacy.FileSystemSessionType.BACKGROUND,
       },
-      ({ totalBytesSent, totalBytesExpectedToSend }) => {
-        const total = totalBytesExpectedToSend > 0 ? totalBytesExpectedToSend : size;
-        if (total > 0) opts.onProgress?.(Math.min(0.99, totalBytesSent / total));
-      }
+      (p) => onBytes(p.totalBytesSent, p.totalBytesExpectedToSend)
     );
-    if (opts.signal) opts.signal.cancel = () => { opts.signal!.cancelled = true; task.cancelAsync().catch(() => {}); };
-    const res = await task.uploadAsync();
+    if (task && opts.signal) opts.signal.cancel = () => { opts.signal!.cancelled = true; task.cancelAsync().catch(() => {}); };
+    const res = task
+      ? await task.uploadAsync()
+      : await webUpload(target, await webBlob(file.uri), onBytes, opts.signal);
     if (opts.signal?.cancelled || !res) throw new UploadError("cancelled", "Upload cancelled.", name);
     if (res.status < 200 || res.status >= 300) {
       let detail = "";
@@ -220,9 +261,7 @@ async function uploadBase64(file: LocalFile, kind: UploadKind, mimeType: string)
   let data: string = file.base64 ? String(file.base64) : "";
   if (!data) {
     try {
-      data = await FileSystemLegacy.readAsStringAsync(file.uri, {
-        encoding: FileSystemLegacy.EncodingType.Base64,
-      });
+      data = await readBase64(file.uri);
     } catch {
       throw new UploadError("read", `Couldn't read "${name}". Please pick it again.`, name);
     }

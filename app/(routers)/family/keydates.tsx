@@ -1,5 +1,5 @@
 import { fullName } from "@/src/utils/personName";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   ScrollView,
@@ -26,7 +26,9 @@ import {
   MapPin,
   Clock,
   Lock,
+  Phone,
 } from "lucide-react-native";
+import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
@@ -37,11 +39,15 @@ import {
   deleteFamilyContent,
 } from "@/src/redux/slices/familyContentSlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { useGroupCall } from "@/src/contexts/GroupCallProvider";
 import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
 
 const KEY_DATE = "Key Date";
+// Meetings are key dates with `metadata.meeting`: only the website schedules
+// and opens them, phones list them as a normal date and get rung at the start.
+const MEETINGS = Platform.OS === "web";
 
 // Server semantics (routes/kokohor/familyContent.js): "family" is visible to
 // every member, "personal" only to the creator.
@@ -65,7 +71,12 @@ const KeyDatesPage = () => {
   const sheetInset = useModalBottomInset();
   const styles = useStyles();
   const { colors } = useTheme();
-  const { familyId, isOwner } = useLocalSearchParams<{ familyId: string; isOwner: string }>();
+  const { familyId, isOwner, meeting } = useLocalSearchParams<{
+    familyId: string;
+    isOwner: string;
+    meeting?: string;
+  }>();
+  const { callId, startGroupCall, joinGroupCall } = useGroupCall();
   const isFamilyOwner = isOwner === "true";
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -83,6 +94,9 @@ const KeyDatesPage = () => {
   const [eventDate, setEventDate] = useState<Date>(defaultEventDate());
   const [place, setPlace] = useState("");
   const [visibility, setVisibility] = useState("family");
+  const [isMeeting, setIsMeeting] = useState(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const startedMeetingRef = useRef<any>(null);
   const [titleError, setTitleError] = useState("");
   const [showIOSPicker, setShowIOSPicker] = useState(false);
 
@@ -117,6 +131,7 @@ const KeyDatesPage = () => {
       setEventDate(isNaN(d.getTime()) ? defaultEventDate() : d);
       setPlace(item.metadata?.place || "");
       setVisibility(normalizeVisibility(item.metadata?.visibility));
+      setIsMeeting(!!item.metadata?.meeting);
     } else {
       setSelectedItem(null);
       setTitle("");
@@ -124,12 +139,53 @@ const KeyDatesPage = () => {
       setEventDate(defaultEventDate());
       setPlace("");
       setVisibility("family");
+      setIsMeeting(false);
     }
   };
 
   const openCreate = () => {
     resetForm();
     setModalVisible(true);
+  };
+
+  // "Schedule for later" on the group call screen lands here.
+  useEffect(() => {
+    if (!MEETINGS || !meeting) return;
+    setIsMeeting(true);
+    setModalVisible(true);
+  }, [meeting]);
+
+  // Save the running call on the meeting so people who open it later can join.
+  useEffect(() => {
+    const item = startedMeetingRef.current;
+    if (!callId || !item) return;
+    startedMeetingRef.current = null;
+    dispatch(updateFamilyContent({ id: item._id, metadata: { ...item.metadata, callId } }));
+  }, [callId, dispatch]);
+
+  const openMeeting = async (item: any) => {
+    if (!familyId || openingId) return;
+    setOpeningId(item._id);
+    try {
+      const latest = await dispatch(fetchFamilyContent({ familyId, type: KEY_DATE })).unwrap();
+      const runningId = latest?.find((c: any) => c._id === item._id)?.metadata?.callId;
+      if (runningId && (await joinGroupCall(runningId, [familyId]))) {
+        router.push("/family/group-call" as any);
+      } else if (item.isOwner) {
+        startedMeetingRef.current = item;
+        await startGroupCall({ familyIds: [familyId] });
+      } else {
+        appAlert(
+          "Not started yet",
+          `${fullName(item.creator, "The organiser")} starts this meeting. You will be rung when it begins.`
+        );
+      }
+    } catch (e: any) {
+      // A refused microphone has already been explained.
+      if (typeof e === "string") appAlert("Error", e);
+    } finally {
+      setOpeningId(null);
+    }
   };
 
   const openEdit = (item: any) => {
@@ -210,9 +266,11 @@ const KeyDatesPage = () => {
       title: title.trim(),
       description: description.trim(),
       metadata: {
+        ...selectedItem?.metadata,
         eventDate: eventDate.toISOString(),
-        place: place.trim(),
-        visibility,
+        place: place.trim() || (isMeeting ? "Kokohor call" : ""),
+        visibility: isMeeting ? "family" : visibility,
+        ...(MEETINGS && { meeting: isMeeting }),
       },
     };
 
@@ -302,6 +360,20 @@ const KeyDatesPage = () => {
           ) : null}
 
           {!!author && <AppText style={styles.byText}>Added by {item.isOwner ? "you" : author}</AppText>}
+
+          {MEETINGS && item.metadata?.meeting && filterMode === "upcoming" && (
+            <TouchableOpacity
+              style={[styles.emptyBtn, { alignSelf: "flex-start", marginTop: 10 }]}
+              onPress={() => openMeeting(item)}
+              disabled={!!openingId}
+              accessibilityRole="button"
+            >
+              <Phone size={16} color={colors.primaryText} />
+              <AppText type="bold" style={styles.emptyBtnText}>
+                {openingId === item._id ? "Opening..." : item.isOwner ? "Start meeting" : "Join meeting"}
+              </AppText>
+            </TouchableOpacity>
+          )}
         </View>
 
         {(canEditItem || canDeleteItem) && (
@@ -396,7 +468,7 @@ const KeyDatesPage = () => {
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={closeModal}>
         <View style={styles.modalOverlay}>
           <Pressable style={{ flex: 1 }} onPress={closeModal} />
-          <KeyboardAvoidingView behavior="padding">
+          <KeyboardAvoidingView behavior="padding" style={Platform.OS === "web" && { maxHeight: "92%" }}>
             <View style={[styles.modalContent, sheetBottomPadding(styles.modalContent, sheetInset)]}>
               <View style={styles.modalHeader}>
                 <AppText type="bold" style={styles.modalTitle}>
@@ -408,6 +480,26 @@ const KeyDatesPage = () => {
               </View>
 
               <ScrollView style={styles.modalScroll} keyboardShouldPersistTaps="handled">
+                {MEETINGS && (
+                  <View style={styles.visibilityRow}>
+                    {[false, true].map((m) => (
+                      <TouchableOpacity
+                        key={String(m)}
+                        style={[styles.visibilityOption, isMeeting === m && styles.visibilityOptionActive]}
+                        onPress={() => setIsMeeting(m)}
+                        activeOpacity={0.85}
+                      >
+                        <AppText type="bold" style={[styles.visibilityLabel, isMeeting === m && { color: colors.primaryText }]}>
+                          {m ? "Meeting" : "Event"}
+                        </AppText>
+                        <AppText style={[styles.visibilityHint, isMeeting === m && { color: colors.primaryText }]}>
+                          {m ? "A voice call the family joins" : "A birthday, reunion or other date"}
+                        </AppText>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+
                 <AppText type="bold" style={styles.formLabel}>
                   Event Title *
                 </AppText>
@@ -445,7 +537,7 @@ const KeyDatesPage = () => {
                   </AppText>
                 </Pressable>
 
-                {Platform.OS === "ios" && showIOSPicker && (
+                {Platform.OS !== "android" && showIOSPicker && (
                   <View style={styles.iosPickerBox}>
                     <ThemedDateTimePicker
                       value={eventDate}
@@ -486,6 +578,8 @@ const KeyDatesPage = () => {
                   textAlignVertical="top"
                 />
 
+                {!isMeeting && (
+                  <>
                 <AppText type="bold" style={styles.formLabel}>
                   Who can see this
                 </AppText>
@@ -509,6 +603,8 @@ const KeyDatesPage = () => {
                     );
                   })}
                 </View>
+                  </>
+                )}
 
                 <TouchableOpacity
                   style={[styles.saveBtn, isSaving && styles.saveBtnDisabled]}
@@ -607,7 +703,8 @@ const useStyles = makeThemedStyles((c) => ({
     backgroundColor: c.modalBackground,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
-    maxHeight: "92%",
+    // Browsers measure this against the wrapper above, which has the 92%.
+    maxHeight: Platform.OS === "web" ? "100%" : "92%",
   },
   modalHeader: {
     flexDirection: "row",

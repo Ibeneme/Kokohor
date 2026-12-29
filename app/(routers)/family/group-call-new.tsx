@@ -1,9 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { View, FlatList, TouchableOpacity } from "react-native";
+import { View, FlatList, TouchableOpacity, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useSelector } from "react-redux";
-import { ChevronLeft, Check, Phone } from "lucide-react-native";
+import { ChevronLeft, Check, Phone, Calendar } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import { RootState } from "@/src/redux/store";
@@ -192,6 +192,22 @@ export default function NewGroupCallScreen() {
       </View>
 
       {renderBetaBanner()}
+
+      {Platform.OS === "web" && (
+        <TouchableOpacity
+          onPress={() =>
+            router.push({ pathname: "/family/keydates", params: { familyId, meeting: "1" } } as any)
+          }
+          style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+        >
+          <Calendar size={22} color={colors.primary} />
+          <AppText type="bold" style={{ color: colors.text, fontSize: 15 }}>
+            Schedule for later
+          </AppText>
+        </TouchableOpacity>
+      )}
 
       <FlatList
         data={members}
