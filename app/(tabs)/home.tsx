@@ -52,6 +52,7 @@ import { RepostPicker } from "@/src/components/feed/RepostPicker";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import { Avatar } from "@/src/components/Avatar";
 import { useIsDesktop } from "@/src/components/DesktopFrame";
+import { InstallBanner } from "@/src/components/InstallGuide";
 
 import { makeThemedStyles } from "@/src/theme/themed";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
@@ -512,7 +513,7 @@ export default function Home() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             data={visibleItems}
-            ListHeaderComponent={isDesktop && !searching ? desktopHeader : null}
+            ListHeaderComponent={searching ? null : isDesktop ? desktopHeader : <InstallBanner />}
             viewabilityConfig={viewabilityConfig}
             onViewableItemsChanged={onViewableItemsChanged}
             ListEmptyComponent={

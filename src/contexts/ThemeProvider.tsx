@@ -84,6 +84,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resolvedScheme: "light" | "dark" = themeName;
   const colors = THEMES[themeName];
 
+  // Browsers paint the areas around the app (status bar, home indicator,
+  // overscroll) from these, so they have to follow the theme too.
+  useEffect(() => {
+    if (Platform.OS !== "web" || !isLoaded) return;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors.background);
+    document.documentElement.style.background = colors.background;
+    document.documentElement.style.colorScheme = themeName;
+  }, [colors, themeName, isLoaded]);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
       mode,

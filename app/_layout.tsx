@@ -88,6 +88,7 @@ import {
   ensureAndroidChannels,
   registerPushTokenWithServer,
 } from "@/src/services/pushSetup";
+import { onWebNotificationOpened } from "@/src/services/webPush";
 import { hrefForNotification } from "@/src/utils/notificationRouting";
 import { getAppVersion } from "@/src/utils/appVersion";
 
@@ -471,7 +472,16 @@ function RootLayoutNav() {
       console.warn("Notification listener error:", err);
     }
 
+    const stopWebListener = onWebNotificationOpened((data) => {
+      if (isCallPush(data)) {
+        if (data?.roomId && !isStaleCall(data)) callApiRef.current.handleIncomingCall(data);
+        return;
+      }
+      if (!isCancelPush(data)) openFromNotificationData(data);
+    });
+
     return () => {
+      stopWebListener();
       notificationListener.current?.remove();
       responseListener.current?.remove();
     };

@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import axiosInstance from "@/src/redux/services/axiosInstance";
+import { syncWebPush } from "@/src/services/webPush";
 
 /**
  * Android only displays a push on a notification channel the app has
@@ -77,7 +78,7 @@ function projectId(): string | undefined {
 
 /** Asks for permission (Android 13+ needs POST_NOTIFICATIONS at runtime) and returns the Expo token. */
 export async function getPushTokenAsync(): Promise<string | null> {
-  if (Platform.OS === "web") return null; // the server only sends Expo pushes to phones
+  if (Platform.OS === "web") return null; // browsers use webPush.ts
   try {
     await ensureAndroidChannels();
     const existing = await Notifications.getPermissionsAsync();
@@ -107,6 +108,10 @@ let lastSentToken: string | null = null;
  * token is always picked up.
  */
 export async function registerPushTokenWithServer(force = false) {
+  if (Platform.OS === "web") {
+    await syncWebPush().catch((err) => console.warn("[pushSetup] web push:", err?.message));
+    return null;
+  }
   const token = await getPushTokenAsync();
   if (!token) return null;
   if (!force && token === lastSentToken) return token;

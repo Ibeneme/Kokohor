@@ -23,6 +23,7 @@ import {
   User as UserIcon,
   Calendar,
   Bell,
+  Smartphone,
   LogOut,
   CheckCircle2,
   Edit3,
@@ -70,6 +71,13 @@ import { removeAccount } from "@/src/services/accountStore";
 import { ParentalControlsComingSoon } from "@/src/components/ComingSoonSheet";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 import { removeAuthToken } from "@/src/redux/services/secureStore";
+import {
+  disableWebPush,
+  enableWebPush,
+  getWebPushState,
+  WebPushState,
+} from "@/src/services/webPush";
+import { canOfferInstall, InstallGuide } from "@/src/components/InstallGuide";
 import { router } from "expo-router";
 
 import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
@@ -278,6 +286,30 @@ const ProfilePage = () => {
     });
   };
 
+  // Browser version only: notifications and the home-screen guide.
+  const [webPush, setWebPush] = useState<WebPushState>("unavailable");
+  const [guideOpen, setGuideOpen] = useState(false);
+  useEffect(() => {
+    getWebPushState().then(setWebPush);
+  }, []);
+  const toggleWebPush = async () => {
+    if (webPush === "install-first") return setGuideOpen(true);
+    if (webPush === "blocked") {
+      return appAlert("Notifications are blocked", "Allow notifications for Kokohor in your browser or phone settings, then try again.");
+    }
+    try {
+      if (webPush === "on") {
+        setWebPush("off");
+        await disableWebPush();
+      } else {
+        setWebPush(await enableWebPush());
+      }
+    } catch {
+      appAlert("Couldn't change notifications", "Check your connection and try again.");
+      setWebPush(await getWebPushState());
+    }
+  };
+
   const handleSignOut = () => {
     setConfirmModal({
       visible: true,
@@ -288,6 +320,7 @@ const ProfilePage = () => {
       onConfirm: async () => {
         setConfirmModal((prev) => ({ ...prev, visible: false }));
         if (user?._id) await removeAccount(String(user._id)).catch(() => {});
+        await disableWebPush().catch(() => {});
         await removeAuthToken();
         router.replace("/(auth)/sign-in");
       },
@@ -578,6 +611,37 @@ const ProfilePage = () => {
             <ArrowRight size={15} color={COLORS.black} />
           </View>
         </TouchableOpacity>
+
+        {(webPush !== "unavailable" || canOfferInstall()) && (
+          <View style={styles.groupedCard}>
+            {webPush !== "unavailable" && (
+              <ToggleItem
+                icon={<Bell size={18} color={COLORS.black} />}
+                title="Notifications"
+                desc={
+                  webPush === "install-first"
+                    ? "Add Kokohor to your home screen first"
+                    : webPush === "blocked"
+                      ? "Blocked in your browser settings"
+                      : "Messages, calls and family updates on this device"
+                }
+                value={webPush === "on"}
+                onToggle={toggleWebPush}
+                isLast={!canOfferInstall()}
+              />
+            )}
+            {canOfferInstall() && (
+              <NavRow
+                icon={<Smartphone size={18} color={COLORS.black} />}
+                title="Add to home screen"
+                desc="Steps for iPhone and Android"
+                onPress={() => setGuideOpen(true)}
+                isLast
+              />
+            )}
+          </View>
+        )}
+        <InstallGuide visible={guideOpen} onClose={() => setGuideOpen(false)} />
 
         {/* Group 1: Profile & Customization */}
         <View style={styles.groupedCard}>

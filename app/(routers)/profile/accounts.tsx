@@ -24,6 +24,7 @@ import {
   listAccounts,
   removeAccount,
 } from "@/src/services/accountStore";
+import { disableWebPush } from "@/src/services/webPush";
 import { switchToAccount } from "@/src/services/accountSwitch";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 
@@ -113,6 +114,7 @@ export default function AccountsScreen() {
             const { removeAuthToken } = await import(
               "@/src/redux/services/secureStore"
             );
+            await disableWebPush().catch(() => {});
             await removeAuthToken();
             router.replace("/(auth)/sign-in");
           },
