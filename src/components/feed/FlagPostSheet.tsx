@@ -6,7 +6,6 @@ import { Flag, Check } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { TextInput } from "@/src/ui/TextInput";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import {
   FLAG_REASONS,
   FLAG_REASON_LABELS,
@@ -33,7 +32,6 @@ export function FlagPostSheet({
   onClose: () => void;
   onFlagged?: (flagCount: number) => void;
 }) {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const insets = useSafeAreaInsets();
 
@@ -130,8 +128,7 @@ export function FlagPostSheet({
                 multiline
                 maxLength={500}
                 placeholderTextColor={tc.placeholder}
-                className="mt-3.5 min-h-18.5 bg-input-background text-text rounded-[12px] border border-border px-3 pt-2.5 pb-2.5 text-[14px]"
-                style={styles.notes}
+                className="mt-3.5 min-h-18.5 bg-input-background text-text rounded-[12px] border border-border px-3 pt-2.5 pb-2.5 text-[14px] align-top"
               />
 
               <TouchableOpacity
@@ -155,6 +152,3 @@ export function FlagPostSheet({
   );
 }
 
-const useStyles = makeThemedStyles((c) => ({
-  notes: { textAlignVertical: "top" },
-}));

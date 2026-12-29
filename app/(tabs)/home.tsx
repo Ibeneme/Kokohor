@@ -7,7 +7,6 @@ import {
   View,
   FlatList,
   RefreshControl,
-  StyleSheet,
   ActivityIndicator,
   TouchableOpacity,
   ScrollView,
@@ -54,13 +53,12 @@ import { Avatar } from "@/src/components/Avatar";
 import { useIsDesktop } from "@/src/components/DesktopFrame";
 import { InstallBanner } from "@/src/components/InstallGuide";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { hairline } from "@/src/theme/hairline";
 
 type FeedFilter = "all" | "families" | "media" | "polls";
 
 export default function Home() {
-  const styles = useStyles();
 
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
@@ -326,14 +324,16 @@ export default function Home() {
   ];
 
   const tabRow = (
-    <View style={[styles.tabRow, isDesktop && { paddingHorizontal: 0 }]}>
+    <View className={`flex-row items-stretch ${isDark ? "" : "gap-2 pt-0.5 pb-2.5"} ${isDark || isDesktop ? "" : "px-3"}`}>
       {filterTabs.map((tab) => {
         const active = feedFilter === tab.key;
         return (
           <TouchableOpacity
             key={tab.key}
             onPress={() => setFeedFilter(tab.key)}
-            style={[styles.tab, active && styles.tabActive]}
+            // Light: white pill chips, the active one outlined in charcoal.
+            // Dark: full-width labels with a yellow underline.
+            className={`flex-1 items-center ${isDark ? "justify-end pt-1 pb-[13px]" : "justify-center py-[9px] rounded-[999px] border-[1.5px] bg-card"} ${isDark ? "" : active ? "border-text" : "border-transparent"}`}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center gap-[5px] px-1">
@@ -352,8 +352,8 @@ export default function Home() {
                 </View>
               )}
             </View>
-            {active && styles.tabUnderline.width ? (
-              <View className="absolute bottom-0 h-[3.5px] rounded-[2px] bg-primary" style={styles.tabUnderline} />
+            {active && isDark ? (
+              <View className="absolute bottom-0 h-[3.5px] w-13 rounded-[2px] bg-primary" />
             ) : null}
           </TouchableOpacity>
         );
@@ -410,7 +410,7 @@ export default function Home() {
           placeholder="Search posts, people, families"
         />
       ) : (
-        <View className="border-b-border" style={styles.headerBlock}>
+        <View className="border-b-border" style={{ borderBottomWidth: hairline }}>
           {/* Top bar: your avatar · brand · search — the X home header */}
           <View className="flex-row items-center justify-between px-4 pt-1.5 pb-2.5">
             <TouchableOpacity
@@ -535,7 +535,7 @@ export default function Home() {
                  divider — so it's rendered bare here. No extra rail, card or
                  border, which is what makes the timeline read like X. */
               item.type === "activity" ? (
-                <View className="px-3.5 py-3 border-b-border bg-background" style={styles.activityRow}>
+                <View className="px-3.5 py-3 border-b-border bg-background" style={{ borderBottomWidth: hairline }}>
                   <ActivityCard
                     content={item}
                     currentUserId={userId}
@@ -574,7 +574,7 @@ export default function Home() {
       {!isDesktop && (
         <TouchableOpacity
           className="absolute right-4.5 bottom-24 w-13.5 h-13.5 rounded-[27px] bg-primary items-center justify-center"
-          style={styles.fab}
+          style={{ shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 6 }}
           activeOpacity={0.85}
           onPress={() => router.push("/family/create-post")}
           accessibilityLabel="Create post"
@@ -592,56 +592,3 @@ export default function Home() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c, isDark) => ({
-
-  // ---- Header ----
-  headerBlock: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-  // ---- Underlined tabs ----
-  // Light: white pill chips, the active one outlined in charcoal.
-  // Dark: full-width labels with a yellow underline.
-  tabRow: isDark
-    ? { flexDirection: "row", alignItems: "stretch" }
-    : {
-        flexDirection: "row",
-        alignItems: "stretch",
-        gap: 8,
-        paddingHorizontal: 12,
-        paddingTop: 2,
-        paddingBottom: 10,
-      },
-  tab: isDark
-    ? {
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "flex-end",
-        paddingTop: 4,
-        paddingBottom: 13,
-      }
-    : {
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 9,
-        borderRadius: 999,
-        borderWidth: 1.5,
-        borderColor: "transparent",
-        backgroundColor: c.card,
-      },
-  tabActive: isDark ? {} : { borderColor: c.text },
-  tabUnderline: {
-    position: "absolute",
-    bottom: 0,
-    height: 3.5,
-    width: isDark ? 52 : 0,
-    borderRadius: 2,
-    backgroundColor: c.primary,
-  },
-
-  activityRow: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-  // ---- Compose FAB ----
-  fab: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 6 },
-
-}));

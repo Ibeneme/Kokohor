@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   TextInput,
   ActivityIndicator,
   FlatList,
@@ -588,8 +587,7 @@ const ContentManagementPage = () => {
         <>
           <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">{field.label}</AppText>
           <TextInput
-            className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-3.5 text-[16px] h-27.5"
-            style={styles.textarea}
+            className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-3.5 text-[16px] h-27.5 align-top"
             value={value ?? ""}
             onChangeText={(t) =>
               setFormValues({ ...formValues, [field.key]: t })
@@ -858,10 +856,5 @@ const ContentManagementPage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-
-  textarea: { textAlignVertical: "top" },
-});
 
 export default ContentManagementPage;

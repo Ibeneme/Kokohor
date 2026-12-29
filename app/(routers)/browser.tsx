@@ -5,7 +5,6 @@ import {
   Modal,
   Pressable,
   Share,
-  StyleSheet,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -27,6 +26,7 @@ import {
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { routeForIncomingLink } from "@/src/services/deepLinks";
+import { hairline } from "@/src/theme/hairline";
 
 /**
  * In-app browser for links tapped in posts and comments (like X/Twitter):
@@ -112,7 +112,7 @@ export default function BrowserScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-card">
       {/* Header */}
-      <View className="flex-row items-center gap-3.5 px-4 py-2.5 border-b-border" style={s.header}>
+      <View className="flex-row items-center gap-3.5 px-4 py-2.5 border-b-border" style={{ borderBottomWidth: hairline }}>
         <TouchableOpacity hitSlop={12} onPress={close} accessibilityLabel="Close">
           <X size={22} color={colors.text} />
         </TouchableOpacity>
@@ -172,7 +172,7 @@ export default function BrowserScreen() {
         <WebView
           ref={web}
           source={{ uri: startUrl }}
-          style={s.fill}
+          style={{ flex: 1 }}
           onNavigationStateChange={onNav}
           onShouldStartLoadWithRequest={onShouldStart}
           onLoadStart={() => setLoading(true)}
@@ -189,7 +189,7 @@ export default function BrowserScreen() {
       )}
 
       {/* Bottom bar: back / forward / reload */}
-      <View className="flex-row justify-around items-center py-2.5 border-t-border bg-card" style={s.bottomBar}>
+      <View className="flex-row justify-around items-center py-2.5 border-t-border bg-card" style={{ borderTopWidth: hairline }}>
         <TouchableOpacity disabled={!canGoBack} onPress={() => web.current?.goBack()} hitSlop={10}>
           <ChevronLeft size={24} color={canGoBack ? colors.text : colors.placeholder} />
         </TouchableOpacity>
@@ -260,8 +260,3 @@ export default function BrowserScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  header: { borderBottomWidth: StyleSheet.hairlineWidth },
-  bottomBar: { borderTopWidth: StyleSheet.hairlineWidth },
-});

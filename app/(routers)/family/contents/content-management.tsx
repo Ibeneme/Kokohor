@@ -4,7 +4,6 @@ import {
   View,
   FlatList,
   TouchableOpacity,
-  StyleSheet,
   RefreshControl,
   ActivityIndicator,
   Keyboard,
@@ -86,329 +85,6 @@ const buildContentListPalette = (colors: ThemeColors): ContentListPalette => ({
   overlay: colors.overlay,
 });
 
-const createStyles = (palette: ContentListPalette) =>
-  StyleSheet.create({
-    container: { flex: 1, backgroundColor: palette.background },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: palette.surface,
-      borderBottomWidth: 1,
-      borderBottomColor: palette.border,
-    },
-    headerTitle: { fontSize: 18, color: palette.text },
-    searchWrapper: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: palette.inputBackground,
-      borderRadius: 10,
-      paddingHorizontal: 10,
-      marginLeft: 10,
-    },
-    searchInput: {
-      flex: 1,
-      height: 40,
-      fontSize: 16,
-      color: palette.text,
-    },
-    card: {
-      backgroundColor: palette.card,
-      borderRadius: 16,
-      padding: 16,
-      marginBottom: 16,
-      borderWidth: 1,
-      borderColor: palette.border,
-    },
-    authorContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginBottom: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: palette.border,
-      paddingBottom: 12,
-      justifyContent: "space-between",
-    },
-    authorAvatar: {
-      width: 38,
-      height: 38,
-      borderRadius: 12,
-      backgroundColor: palette.inputBackground,
-    },
-    authorName: { fontSize: 14, color: palette.text },
-    datePosted: { fontSize: 11, color: palette.textMuted },
-    cardHeader: {
-      marginBottom: 10,
-      flexDirection: "row",
-      justifyContent: "space-between",
-    },
-    titleWithStatus: {
-      flexDirection: "row",
-      alignItems: "center",
-      flexWrap: "wrap",
-      gap: 8,
-    },
-    labelSmall: {
-      fontSize: 9,
-      color: palette.primary,
-      fontWeight: "800",
-      letterSpacing: 1,
-      marginBottom: 2,
-    },
-    cardTitle: { fontSize: 18, color: palette.text },
-    descriptionContainer: { marginBottom: 8 },
-    cardDesc: { color: palette.textSecondary, lineHeight: 22, fontSize: 15 },
-    readMoreText: {
-      color: palette.primary,
-      fontWeight: "700",
-      fontSize: 14,
-      marginTop: 4,
-    },
-
-    // TOGGLE CONTAINER
-    toggleContainer: {
-      flexDirection: "row",
-      backgroundColor: palette.inputBackground,
-      borderRadius: 10,
-      padding: 4,
-      marginTop: 10,
-      marginBottom: 8,
-      gap: 4,
-    },
-    toggleBtn: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: 8,
-      borderRadius: 8,
-      gap: 6,
-    },
-    toggleBtnActive: {
-      backgroundColor: palette.primary,
-    },
-    toggleText: {
-      fontSize: 13,
-      color: palette.textMuted,
-    },
-    toggleTextActive: {
-      color: palette.primaryText,
-    },
-
-    // YOUTUBE BANNER STYLES
-    ytCardBanner: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      backgroundColor: palette.dangerBg,
-      borderWidth: 1,
-      borderColor: palette.danger,
-      borderRadius: 12,
-      padding: 12,
-      marginTop: 6,
-    },
-    ytBannerLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    ytBannerText: {
-      fontSize: 13,
-      color: palette.danger,
-    },
-    ytPlayBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: "#DC2626",
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: 8,
-      gap: 6,
-    },
-    ytPlayBtnText: {
-      color: "#FFFFFF",
-      fontSize: 12,
-    },
-
-    // FULLSCREEN MODAL STYLES
-    fullscreenModalContainer: {
-      flex: 1,
-      backgroundColor: "#000000",
-      paddingTop: 0,
-    },
-    fullscreenModalHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: palette.surface,
-    },
-    fullscreenModalTitle: {
-      color: palette.text,
-      fontSize: 16,
-    },
-    fullscreenCloseBtn: {
-      padding: 4,
-    },
-    fullscreenWebView: {
-      flex: 1,
-      backgroundColor: "#000000",
-    },
-
-    thumbnail: {
-      width: "100%",
-      height: 220,
-      borderRadius: 12,
-      marginTop: 6,
-      backgroundColor: palette.inputBackground,
-    },
-    videoWrapper: {
-      width: "100%",
-      height: 220,
-      borderRadius: 12,
-      marginTop: 6,
-      overflow: "hidden",
-      backgroundColor: "#000000",
-    },
-    videoPlayer: {
-      width: "100%",
-      height: "100%",
-    },
-    invalidVideoBanner: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: palette.dangerBg,
-      borderRadius: 10,
-      padding: 12,
-      marginTop: 6,
-      gap: 8,
-    },
-    invalidVideoText: {
-      color: palette.danger,
-      fontSize: 13,
-      fontWeight: "600",
-    },
-    actionIcons: { flexDirection: "row", alignItems: "center" },
-    socialSection: { marginTop: 12 },
-    socialBar: {
-      flexDirection: "row",
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: palette.border,
-    },
-    socialBtn: { flexDirection: "row", alignItems: "center", marginRight: 24 },
-    socialCount: {
-      marginLeft: 6,
-      fontSize: 14,
-      color: palette.textMuted,
-      fontWeight: "600",
-    },
-    commentContainer: {
-      backgroundColor: palette.inputBackground,
-      padding: 10,
-      borderRadius: 10,
-      marginTop: 10,
-    },
-    commentRow: { flexDirection: "row", marginBottom: 4 },
-    commentUser: { fontSize: 13, marginRight: 4, color: palette.text },
-    commentText: { fontSize: 13, color: palette.textSecondary, flex: 1 },
-    viewAllText: {
-      color: palette.textMuted,
-      fontSize: 12,
-      marginTop: 4,
-      fontWeight: "600",
-    },
-    commentInputWrapper: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: palette.inputBackground,
-      borderRadius: 20,
-      paddingHorizontal: 12,
-      marginTop: 10,
-    },
-    commentInput: {
-      flex: 1,
-      paddingVertical: 8,
-      fontSize: 14,
-      color: palette.text,
-    },
-    fab: {
-      position: "absolute",
-      bottom: 96,
-      right: 24,
-      backgroundColor: palette.primary,
-      width: 60,
-      height: 60,
-      borderRadius: 30,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    centered: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      padding: 40,
-    },
-    emptyText: { marginTop: 10, color: palette.textMuted, fontSize: 16 },
-    zoomOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.9)",
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    zoomCloseArea: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 },
-    zoomedImage: { width: "100%", height: "80%" },
-    zoomCloseButton: { position: "absolute", top: 60, right: 20, padding: 10 },
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: palette.overlay,
-      justifyContent: "center",
-      padding: 20,
-    },
-    modalContent: {
-      backgroundColor: palette.card,
-      borderRadius: 20,
-      padding: 24,
-      alignItems: "center",
-      borderWidth: 1,
-      borderColor: palette.border,
-    },
-    modalTitle: { fontSize: 18, marginBottom: 10, color: palette.text },
-    modalSub: {
-      textAlign: "center",
-      color: palette.textMuted,
-      marginBottom: 20,
-    },
-    modalButtons: { flexDirection: "row", gap: 10 },
-    cancelBtn: {
-      flex: 1,
-      padding: 14,
-      alignItems: "center",
-      backgroundColor: palette.inputBackground,
-      borderRadius: 10,
-    },
-    deleteBtn: {
-      flex: 1,
-      padding: 14,
-      alignItems: "center",
-      backgroundColor: palette.danger,
-      borderRadius: 10,
-    },
-    avatarWrapper: {
-      marginRight: 10,
-    },
-    placeholderCircle: {
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: palette.border,
-    },
-  });
-
 // Helper function to extract raw video link string or null
 const extractRawVideoUrl = (item: any): string => {
   return (
@@ -451,20 +127,18 @@ const getYouTubeEmbedUrl = (url: string): string | null => {
 // Component for native video playback (mp4, mov, etc.)
 const DirectVideoPlayer = ({
   videoUrl,
-  styles,
 }: {
   videoUrl: string;
-  styles: ReturnType<typeof createStyles>;
 }) => {
   const player = useVideoPlayer(videoUrl, (p) => {
     p.loop = false;
   });
 
   return (
-    <View style={styles.videoWrapper}>
+    <View className="w-full h-55 rounded-[12px] mt-1.5 overflow-hidden bg-black">
       <VideoView
         player={player}
-        style={styles.videoPlayer}
+        style={{ width: "100%", height: "100%" }}
         allowsFullscreen
         allowsPictureInPicture
       />
@@ -478,7 +152,6 @@ export default function ContentListScreen() {
   const { colors, isDark } = useTheme();
 
   const palette = useMemo(() => buildContentListPalette(colors), [colors]);
-  const styles = useMemo(() => createStyles(palette), [palette]);
 
   const {
     familyId,
@@ -633,9 +306,9 @@ export default function ContentListScreen() {
     const validUrl = validateVideoUrl(rawUrl);
     if (!validUrl) {
       return (
-        <View style={styles.invalidVideoBanner}>
+        <View className="flex-row items-center bg-danger-soft rounded-[10px] p-3 mt-1.5 gap-2">
           <VideoOff size={18} color={palette.danger} />
-          <AppText style={styles.invalidVideoText}>
+          <AppText className="text-danger text-[13px] font-semibold">
             Video link not valid
           </AppText>
         </View>
@@ -646,19 +319,19 @@ export default function ContentListScreen() {
 
     if (ytEmbedUrl) {
       return (
-        <View style={styles.ytCardBanner}>
-          <View style={styles.ytBannerLeft}>
+        <View className="flex-row items-center justify-between bg-danger-soft border border-danger rounded-[12px] p-3 mt-1.5">
+          <View className="flex-row items-center gap-2">
             <VideoIcon size={20} color="#FF0000" />
-            <AppText type="bold" style={styles.ytBannerText}>
+            <AppText type="bold" className="text-[13px] text-danger">
               YouTube Video Available
             </AppText>
           </View>
           <TouchableOpacity
-            style={styles.ytPlayBtn}
+            className="flex-row items-center bg-[#DC2626] py-2 px-3 rounded-[8px] gap-1.5"
             onPress={() => setActiveYouTubeUrl(ytEmbedUrl)}
           >
             <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
-            <AppText type="bold" style={styles.ytPlayBtnText}>
+            <AppText type="bold" className="text-white text-[12px]">
               Watch Video
             </AppText>
           </TouchableOpacity>
@@ -666,7 +339,7 @@ export default function ContentListScreen() {
       );
     }
 
-    return <DirectVideoPlayer videoUrl={validUrl} styles={styles} />;
+    return <DirectVideoPlayer videoUrl={validUrl} />;
   };
 
   const renderItem = ({ item }: { item: any }) => {
@@ -686,36 +359,36 @@ export default function ContentListScreen() {
     const hasBothMedia = hasVideoKey && showThumbnail;
 
     return (
-      <View style={styles.card}>
+      <View className="bg-card rounded-[16px] p-4 mb-4 border border-border">
         {/* AUTHOR HEADER SECTION */}
-        <View style={styles.authorContainer}>
+        <View className="flex-row items-center mb-[15px] border-b border-b-border pb-3 justify-between">
           <View className="flex-row">
-            <View style={styles.avatarWrapper}>
+            <View className="mr-2.5">
               {item.creator?.profilePicture ? (
                 <Image
                   source={{ uri: item.creator.profilePicture }}
-                  style={styles.authorAvatar}
+                  className="w-9.5 h-9.5 rounded-[12px] bg-input-background"
                   transition={200}
                 />
               ) : (
-                <View style={[styles.authorAvatar, styles.placeholderCircle]}>
+                <View className="w-9.5 h-9.5 rounded-[12px] bg-input-background items-center justify-center border border-border">
                   <User color={palette.textMuted} size={20} />
                 </View>
               )}
             </View>
 
             <View>
-              <AppText type="bold" style={styles.authorName}>
+              <AppText type="bold" className="text-[14px] text-text">
                 {item.creator?.firstName} {item.creator?.lastName}
               </AppText>
-              <AppText style={styles.datePosted}>
+              <AppText className="text-[11px] text-text-muted">
                 Posted {new Date(item.createdAt).toLocaleDateString()}
               </AppText>
             </View>
           </View>
 
           {(item.isOwner || isFamilyOwner) && (
-            <View style={styles.actionIcons}>
+            <View className="flex-row items-center">
               {item.isOwner && (
                 <TouchableOpacity onPress={() => openItem(item, "edit")} hitSlop={8}>
                   <Edit3
@@ -739,12 +412,12 @@ export default function ContentListScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.cardHeader}
+          className="mb-2.5 flex-row justify-between"
           activeOpacity={0.7}
           onPress={() => openItem(item, "view")}
         >
           <View className="flex-1">
-            <AppText style={styles.labelSmall}>
+            <AppText className="text-[9px] text-primary font-extrabold tracking-[1px] mb-0.5">
               {listTypes.length > 1
                 ? contentTypeNoun(item?.contentType).toUpperCase()
                 : isPatriarch
@@ -753,8 +426,8 @@ export default function ContentListScreen() {
                     ? "RESOLUTION"
                     : "ENTRY TITLE"}
             </AppText>
-            <View style={styles.titleWithStatus}>
-              <AppText type="bold" style={styles.cardTitle}>
+            <View className="flex-row items-center flex-wrap gap-2">
+              <AppText type="bold" className="text-[18px] text-text">
                 {item?.title || "Untitled"}
               </AppText>
               {isResolution && !!item?.metadata?.resolutionStatus && (
@@ -771,10 +444,10 @@ export default function ContentListScreen() {
           </View>
         </TouchableOpacity>
 
-        <View style={styles.descriptionContainer}>
+        <View className="mb-2">
           <AppText
             numberOfLines={isDescExpanded ? undefined : 3}
-            style={styles.cardDesc}
+            className="text-text-secondary leading-[22px] text-[15px]"
           >
             {item?.description || "No description provided."}
           </AppText>
@@ -787,7 +460,7 @@ export default function ContentListScreen() {
                 }))
               }
             >
-              <AppText style={styles.readMoreText}>
+              <AppText className="text-primary font-bold text-[14px] mt-1">
                 {isDescExpanded ? "Show Less" : "Read More..."}
               </AppText>
             </TouchableOpacity>
@@ -796,12 +469,9 @@ export default function ContentListScreen() {
 
         {/* MEDIA TOGGLE SWITCH */}
         {hasBothMedia && (
-          <View style={styles.toggleContainer}>
+          <View className="flex-row bg-input-background rounded-[10px] p-1 mt-2.5 mb-2 gap-1">
             <TouchableOpacity
-              style={[
-                styles.toggleBtn,
-                currentTab === "video" && styles.toggleBtnActive,
-              ]}
+              className={`flex-1 flex-row items-center justify-center py-2 rounded-[8px] gap-1.5 ${currentTab === "video" ? "bg-primary" : ""}`}
               onPress={() =>
                 setActiveMediaTab((prev) => ({ ...prev, [item._id]: "video" }))
               }
@@ -816,20 +486,14 @@ export default function ContentListScreen() {
               />
               <AppText
                 type="bold"
-                style={[
-                  styles.toggleText,
-                  currentTab === "video" && styles.toggleTextActive,
-                ]}
+                className={`text-[13px] ${currentTab === "video" ? "text-primary-text" : "text-text-muted"}`}
               >
                 Video
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[
-                styles.toggleBtn,
-                currentTab === "picture" && styles.toggleBtnActive,
-              ]}
+              className={`flex-1 flex-row items-center justify-center py-2 rounded-[8px] gap-1.5 ${currentTab === "picture" ? "bg-primary" : ""}`}
               onPress={() =>
                 setActiveMediaTab((prev) => ({
                   ...prev,
@@ -847,10 +511,7 @@ export default function ContentListScreen() {
               />
               <AppText
                 type="bold"
-                style={[
-                  styles.toggleText,
-                  currentTab === "picture" && styles.toggleTextActive,
-                ]}
+                className={`text-[13px] ${currentTab === "picture" ? "text-primary-text" : "text-text-muted"}`}
               >
                 Picture
               </AppText>
@@ -869,7 +530,7 @@ export default function ContentListScreen() {
             >
               <Image
                 source={{ uri: firstImg }}
-                style={styles.thumbnail}
+                className="w-full h-55 rounded-[12px] mt-1.5 bg-input-background"
                 contentFit="cover"
                 transition={300}
               />
@@ -885,7 +546,7 @@ export default function ContentListScreen() {
               >
                 <Image
                   source={{ uri: firstImg }}
-                  style={styles.thumbnail}
+                  className="w-full h-55 rounded-[12px] mt-1.5 bg-input-background"
                   contentFit="cover"
                   transition={300}
                 />
@@ -894,10 +555,10 @@ export default function ContentListScreen() {
           </>
         )}
 
-        <View style={styles.socialSection}>
-          <View style={styles.socialBar}>
+        <View className="mt-3">
+          <View className="flex-row pt-3 border-t border-t-border">
             <TouchableOpacity
-              style={styles.socialBtn}
+              className="flex-row items-center mr-6"
               onPress={() => handleLike(item._id)}
             >
               <Heart
@@ -906,16 +567,14 @@ export default function ContentListScreen() {
                 fill={isLiked ? palette.danger : "transparent"}
               />
               <AppText
-                style={[
-                  styles.socialCount,
-                  isLiked && { color: palette.danger },
-                ]}
+                className="ml-1.5 text-[14px] text-text-muted font-semibold"
+                style={[isLiked && { color: palette.danger }]}
               >
                 {item?.likes?.length || 0}
               </AppText>
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.socialBtn}
+              className="flex-row items-center mr-6"
               onPress={() =>
                 setActiveCommentId(
                   activeCommentId === item._id ? null : item._id,
@@ -923,18 +582,18 @@ export default function ContentListScreen() {
               }
             >
               <MessageCircle size={20} color={palette.textMuted} />
-              <AppText style={styles.socialCount}>{comments.length}</AppText>
+              <AppText className="ml-1.5 text-[14px] text-text-muted font-semibold">{comments.length}</AppText>
             </TouchableOpacity>
           </View>
 
           {comments.length > 0 && (
-            <View style={styles.commentContainer}>
+            <View className="bg-input-background p-2.5 rounded-[10px] mt-2.5">
               {displayComments.map((comm: any, index: number) => (
-                <View key={comm?._id || index} style={styles.commentRow}>
-                  <AppText type="bold" style={styles.commentUser}>
+                <View key={comm?._id || index} className="flex-row mb-1">
+                  <AppText type="bold" className="text-[13px] mr-1 text-text">
                     {comm?.user?.firstName || "Member"}:
                   </AppText>
-                  <AppText style={styles.commentText}>{comm?.text}</AppText>
+                  <AppText className="text-[13px] text-text-secondary flex-1">{comm?.text}</AppText>
                 </View>
               ))}
               {comments.length > 2 && (
@@ -946,7 +605,7 @@ export default function ContentListScreen() {
                     }))
                   }
                 >
-                  <AppText style={styles.viewAllText}>
+                  <AppText className="text-text-muted text-[12px] mt-1 font-semibold">
                     {isCommExpanded
                       ? "Show fewer"
                       : `View all ${comments.length} comments`}
@@ -957,9 +616,9 @@ export default function ContentListScreen() {
           )}
 
           {activeCommentId === item._id && (
-            <View style={styles.commentInputWrapper}>
+            <View className="flex-row items-center bg-input-background rounded-[20px] px-3 mt-2.5">
               <TextInput
-                style={styles.commentInput}
+                className="flex-1 py-2 text-[14px] text-text"
                 placeholder="Add a comment..."
                 placeholderTextColor={palette.placeholder}
                 value={commentText}
@@ -977,18 +636,18 @@ export default function ContentListScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <StatusBar
         barStyle={isDark ? "light-content" : "dark-content"}
         backgroundColor={palette.surface}
       />
-      <View style={styles.header}>
+      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-b-border">
         <TouchableOpacity onPress={() => router.back()}>
           <ChevronLeft size={28} color={palette.text} />
         </TouchableOpacity>
         {!isSearchActive ? (
           <>
-            <AppText type="bold" style={styles.headerTitle} numberOfLines={1}>
+            <AppText type="bold" className="text-[18px] text-text" numberOfLines={1}>
               {screenTitle}
             </AppText>
             <TouchableOpacity onPress={() => setIsSearchActive(true)}>
@@ -996,9 +655,9 @@ export default function ContentListScreen() {
             </TouchableOpacity>
           </>
         ) : (
-          <View style={styles.searchWrapper}>
+          <View className="flex-1 flex-row items-center bg-input-background rounded-[10px] px-2.5 ml-2.5">
             <TextInput
-              style={styles.searchInput}
+              className="flex-1 h-10 text-[16px] text-text"
               placeholder="Search..."
               placeholderTextColor={palette.placeholder}
               value={searchQuery}
@@ -1018,7 +677,7 @@ export default function ContentListScreen() {
       </View>
 
       {loading && contents.length === 0 ? (
-        <View style={styles.centered}>
+        <View className="flex-1 justify-center items-center p-10">
           <ActivityIndicator size="large" color={palette.primary} />
         </View>
       ) : (
@@ -1064,16 +723,16 @@ export default function ContentListScreen() {
             />
           }
           ListEmptyComponent={
-            <View style={styles.centered}>
+            <View className="flex-1 justify-center items-center p-10">
               <UserCircle2 size={64} color={palette.border} />
-              <AppText style={styles.emptyText}>No entries yet</AppText>
+              <AppText className="mt-2.5 text-text-muted text-[16px]">No entries yet</AppText>
             </View>
           }
         />
         </KeyboardAvoider>
       )}
       <TouchableOpacity
-        style={styles.fab}
+        className="absolute bottom-24 right-6 bg-primary w-15 h-15 rounded-[30px] justify-center items-center"
         onPress={handleAdd}
       >
         <Plus size={32} color={palette.primaryText} />
@@ -1085,13 +744,13 @@ export default function ContentListScreen() {
         animationType="slide"
         onRequestClose={() => setActiveYouTubeUrl(null)}
       >
-        <SafeAreaView style={styles.fullscreenModalContainer}>
-          <View style={styles.fullscreenModalHeader}>
-            <AppText type="bold" style={styles.fullscreenModalTitle}>
+        <SafeAreaView className="flex-1 bg-black pt-0">
+          <View className="flex-row items-center justify-between px-4 py-3 bg-surface">
+            <AppText type="bold" className="text-text text-[16px]">
               YouTube Video
             </AppText>
             <TouchableOpacity
-              style={styles.fullscreenCloseBtn}
+              className="p-1"
               onPress={() => setActiveYouTubeUrl(null)}
             >
               <X size={24} color={palette.text} />
@@ -1099,7 +758,7 @@ export default function ContentListScreen() {
           </View>
           {activeYouTubeUrl && (
             <WebView
-              style={styles.fullscreenWebView}
+              style={{ flex: 1, backgroundColor: "#000000" }}
               source={{ uri: activeYouTubeUrl }}
               allowsFullscreenVideo
               allowsInlineMediaPlayback
@@ -1117,18 +776,18 @@ export default function ContentListScreen() {
         transparent={true}
         animationType="fade"
       >
-        <View style={styles.zoomOverlay}>
+        <View className="flex-1 bg-[rgba(0,0,0,0.9)] justify-center items-center">
           <TouchableOpacity
-            style={styles.zoomCloseArea}
+            className="absolute inset-0"
             onPress={() => setSelectedZoomImage(null)}
           />
           <Image
             source={{ uri: selectedZoomImage || "" }}
-            style={styles.zoomedImage}
+            className="w-full h-[80%]"
             contentFit="contain"
           />
           <TouchableOpacity
-            style={styles.zoomCloseButton}
+            className="absolute top-15 right-5 p-2.5"
             onPress={() => setSelectedZoomImage(null)}
           >
             <X color="#FFF" size={32} />
@@ -1138,17 +797,17 @@ export default function ContentListScreen() {
 
       {/* DELETE CONFIRMATION MODAL */}
       <Modal visible={deleteModalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <AppText type="bold" style={styles.modalTitle}>
+        <View className="flex-1 bg-overlay justify-center p-5">
+          <View className="bg-card rounded-[20px] p-6 items-center border border-border">
+            <AppText type="bold" className="text-[18px] mb-2.5 text-text">
               Delete Entry?
             </AppText>
-            <AppText style={styles.modalSub}>
+            <AppText className="text-center text-text-muted mb-5">
               This will be permanently removed.
             </AppText>
-            <View style={styles.modalButtons}>
+            <View className="flex-row gap-2.5">
               <TouchableOpacity
-                style={styles.cancelBtn}
+                className="flex-1 p-3.5 items-center bg-input-background rounded-[10px]"
                 onPress={() => setDeleteModalVisible(false)}
               >
                 <AppText type="bold" style={{ color: palette.text }}>
@@ -1156,7 +815,7 @@ export default function ContentListScreen() {
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.deleteBtn}
+                className="flex-1 p-3.5 items-center bg-danger rounded-[10px]"
                 onPress={confirmDelete}
               >
                 <AppText type="bold" className="text-white">

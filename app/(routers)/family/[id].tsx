@@ -4,7 +4,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Dimensions,
   RefreshControl,
   Animated,
@@ -47,9 +46,10 @@ import {
 } from "@/src/redux/slices/familySlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { hairline } from "@/src/theme/hairline";
 
 const { width } = Dimensions.get("window");
 
@@ -198,13 +198,12 @@ const AvatarStack = ({
 // ─── FEATURE ITEM ────────────────────────────────────────────────────────
 const FeatureItem = ({ icon, label, onPress, badge, isGrid, isLast }: any) => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
 
   if (!isGrid) {
     return (
       <TouchableOpacity
         className="flex-row items-center py-[13px] px-3.5 gap-3 border-b-border"
-        style={[styles.listRow, isLast && { borderBottomWidth: 0 }]}
+        style={[{ borderBottomWidth: hairline }, isLast && { borderBottomWidth: 0 }]}
         onPress={onPress}
         activeOpacity={0.72}
       >
@@ -227,7 +226,7 @@ const FeatureItem = ({ icon, label, onPress, badge, isGrid, isLast }: any) => {
   return (
     <TouchableOpacity
       className="bg-card rounded-[16px] p-3.5 mb-2.5 border border-border"
-      style={styles.gridTile}
+      style={{ width: Platform.OS === "web" ? "49.3%" : (width - 32 - 10) / 2 }}
       onPress={onPress}
       activeOpacity={0.75}
     >
@@ -319,7 +318,6 @@ const CopyToast = ({
 // ─── MAIN ────────────────────────────────────────────────────────────────
 const FamilyDetailPage = () => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const { id } = useLocalSearchParams();
@@ -616,7 +614,7 @@ const FamilyDetailPage = () => {
           </View>
 
           {isMember && (
-            <View className="flex-row gap-1.5 mt-4 pt-3.5 border-t-border" style={styles.heroActions}>
+            <View className="flex-row gap-1.5 mt-4 pt-3.5 border-t-border" style={{ borderTopWidth: hairline }}>
               <TouchableOpacity
                 className="flex-1 flex-row items-center justify-center gap-1 h-10 px-1 rounded-[12px] bg-primary border border-primary"
                 activeOpacity={0.82}
@@ -842,7 +840,7 @@ const FamilyDetailPage = () => {
                       <View
                         key={req._id}
                         className="flex-row items-center py-[13px] px-3.5 border-b-border"
-                        style={[styles.reqRow, isLast && { borderBottomWidth: 0 }]}
+                        style={[{ borderBottomWidth: hairline }, isLast && { borderBottomWidth: 0 }]}
                       >
                         <View className="flex-1 mr-2.5">
                           <AppText
@@ -931,22 +929,5 @@ const FamilyDetailPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { COLORS } = buildPalette(c);
-  return {
-
-    heroActions: { borderTopWidth: StyleSheet.hairlineWidth },
-
-    gridTile: { width: Platform.OS === "web" ? "49.3%" : (width - 32 - 10) / 2 },
-
-    // List Mode
-    listRow: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-    // Entry Requests
-    reqRow: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-  };
-});
 
 export default FamilyDetailPage;

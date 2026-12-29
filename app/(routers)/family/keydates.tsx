@@ -40,7 +40,6 @@ import {
 } from "@/src/redux/slices/familyContentSlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { useGroupCall } from "@/src/contexts/GroupCallProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
 
@@ -69,7 +68,6 @@ const defaultEventDate = () => {
 
 const KeyDatesPage = () => {
   const sheetInset = useModalBottomInset();
-  const styles = useStyles();
   const { colors } = useTheme();
   const { familyId, isOwner, meeting } = useLocalSearchParams<{
     familyId: string;
@@ -469,7 +467,7 @@ const KeyDatesPage = () => {
         <View className="flex-1 bg-overlay justify-end">
           <Pressable className="flex-1" onPress={closeModal} />
           <KeyboardAvoidingView behavior="padding" className={`${Platform.OS === "web" ? "max-h-[92%]" : ""}`}>
-            <View className="bg-modal-background rounded-tl-[28px] rounded-tr-[28px] max-h-[92%] web:max-h-full" style={sheetBottomPadding(styles.modalContent, sheetInset)}>
+            <View className="bg-modal-background rounded-tl-[28px] rounded-tr-[28px] max-h-[92%] web:max-h-full" style={sheetBottomPadding(0, sheetInset)}>
               <View className="flex-row justify-between items-center px-6 py-4.5 border-b border-b-divider">
                 <AppText type="bold" className="text-[20px] text-text">
                   {selectedItem ? "Edit Key Date" : "New Key Date"}
@@ -634,15 +632,5 @@ const KeyDatesPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => ({
-  modalContent: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    // Browsers measure this against the wrapper above, which has the 92%.
-    maxHeight: Platform.OS === "web" ? "100%" : "92%",
-  },
-}));
 
 export default KeyDatesPage;

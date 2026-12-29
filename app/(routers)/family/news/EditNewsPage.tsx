@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -17,7 +16,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { updateContent, fetchFamilyFeed } from "@/src/redux/slices/feedSlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { appAlert } from "@/src/ui/Dialog";
 const buildPalette = (c: ThemeColors) => ({
@@ -30,7 +29,6 @@ const usePalette = makeThemedPalette(buildPalette);
 
 const EditNewsPage = () => {
   const { DARK, GRAY } = usePalette();
-  const styles = useStyles();
 
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -143,8 +141,7 @@ const EditNewsPage = () => {
               FULL DESCRIPTION
             </AppText>
             <TextInput
-              className="bg-card rounded-[18px] p-4.5 text-[16px] border border-border text-text h-62.5 leading-[24px]"
-              style={styles.textArea}
+              className="bg-card rounded-[18px] p-4.5 text-[16px] border border-border text-text h-62.5 leading-[24px] align-top"
               value={content}
               onChangeText={setContent}
               placeholder="What would you like to change?"
@@ -165,14 +162,5 @@ const EditNewsPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { DARK, PRIMARY_YELLOW, GRAY, BORDER } = buildPalette(c);
-  return {
-
-  textArea: { textAlignVertical: "top" },
-
-};
-});
 
 export default EditNewsPage;

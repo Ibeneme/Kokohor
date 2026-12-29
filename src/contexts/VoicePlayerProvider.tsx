@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pause, Play, X, Mic } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useCall } from "@/src/contexts/CallProvider";
 import { useGroupCall } from "@/src/contexts/GroupCallProvider";
 import { MEDIA_INTERRUPT_EVENT } from "@/src/services/callSounds";
@@ -81,7 +80,6 @@ const fmt = (ms: number) => {
 const INITIAL: PlayerState = { track: null, playing: false, positionMs: 0, durationMs: 0, loading: false };
 
 export function VoicePlayerProvider({ children }: { children: React.ReactNode }) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { callStatus } = useCall();
@@ -258,8 +256,8 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
     <VoicePlayerContext.Provider value={value}>
       {children}
       {showBanner && (
-        <View pointerEvents="box-none" className="absolute left-2.5 right-2.5 z-9000" style={[styles.wrap, { top: insets.top + 6 }]}>
-          <View className="flex-row items-center gap-2.5 py-2 px-2.5 rounded-[16px] bg-modal-background border border-border" style={styles.bar}>
+        <View pointerEvents="box-none" className="absolute left-2.5 right-2.5 z-9000" style={{ elevation: 25, top: insets.top + 6 }}>
+          <View className="flex-row items-center gap-2.5 py-2 px-2.5 rounded-[16px] bg-modal-background border border-border" style={{ shadowColor: colors.shadow, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 10 }}>
             <View className="w-8 h-8 rounded-[16px] bg-primary items-center justify-center">
               <Mic size={16} color={colors.primaryText} />
             </View>
@@ -293,8 +291,3 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
     </VoicePlayerContext.Provider>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  wrap: { elevation: 25 },
-  bar: { shadowColor: c.shadow, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 10 },
-}));

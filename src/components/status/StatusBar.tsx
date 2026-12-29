@@ -4,7 +4,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
-  StyleSheet,
   Modal,
   Pressable,
   ActivityIndicator,
@@ -38,6 +37,7 @@ import {
   StatusAudienceMode,
   StatusViewer as StatusViewerEntry,
 } from "@/src/redux/slices/statusSlice";
+import { hairline } from "@/src/theme/hairline";
 
 const STORY_MS = 5000; // auto-advance per status (images/text)
 
@@ -82,14 +82,14 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
         accessibilityLabel={`${label}, story`}
       >
         {last?.mediaType === "image" && !!last.mediaUrl && (
-          <Image source={{ uri: last.mediaUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Image source={{ uri: last.mediaUrl }} className="absolute inset-0" resizeMode="cover" />
         )}
         {last?.mediaType === "text" && (
           <AppText numberOfLines={4} className="text-[14px] text-center px-2.5 pt-15.5" style={{ color: last.textColor || "#0F0F0F" }}>
             {last.caption}
           </AppText>
         )}
-        <LinearGradient colors={["transparent", "rgba(0,0,0,0.65)"]} style={styles.tileShade} />
+        <LinearGradient colors={["transparent", "rgba(0,0,0,0.65)"]} style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 80 }} />
         <View className={`absolute top-3 left-3 border-2 rounded-[11px] bg-white ${hasUnseen(g) ? "border-primary" : "border-white"}`}>
           <Avatar profilePicture={authorPhoto(g.author)} size={30} />
         </View>
@@ -108,7 +108,7 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
         accessibilityLabel="Add story"
       >
         {!!me?.profilePicture && (
-          <Image source={{ uri: me.profilePicture }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" />
+          <Image source={{ uri: me.profilePicture }} className="absolute inset-0 opacity-35" resizeMode="cover" />
         )}
         <View className="absolute bottom-11.5 self-center w-9.5 h-9.5 rounded-[12px] border-3 items-center justify-center bg-primary border-surface">
           <Plus size={18} color={colors.primaryText} />
@@ -123,7 +123,7 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
   ) : null;
 
   return (
-    <View className={`${tiles ? "" : "py-2.5 border-b-border"}`} style={[!(tiles) && styles.wrap]}>
+    <View className={`${tiles ? "" : "py-2.5 border-b-border"}`} style={[!(tiles) && { borderBottomWidth: hairline }]}>
       {list ?? (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-3 gap-3.5">
         {/* My Status */}
@@ -359,7 +359,7 @@ function StatusViewer({
           ) : current.mediaType === "video" ? (
             <Video
               source={{ uri: current.mediaUrl || "" }}
-              style={styles.media}
+              style={{ width: "100%", height: "100%" }}
               resizeMode={ResizeMode.CONTAIN}
               shouldPlay
               isLooping={false}
@@ -376,7 +376,7 @@ function StatusViewer({
           <AppText className="text-white text-center px-5 pb-7.5">{current.caption}</AppText>
         )}
 
-        <View style={styles.tapZones}>
+        <View className="top-25 right-0 bottom-0 left-0 absolute flex-row">
           <Pressable className="flex-1" onPress={() => advance(-1)} />
           <Pressable className="flex-1" onPress={() => advance(1)} />
         </View>
@@ -797,11 +797,3 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { borderBottomWidth: StyleSheet.hairlineWidth },
-  tileShade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 80 },
-
-  media: { width: "100%", height: "100%" },
-  tapZones: { ...StyleSheet.absoluteFillObject, flexDirection: "row", top: 100 },
-
-});

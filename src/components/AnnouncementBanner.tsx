@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, AppState } from "react-native";
+import { View, TouchableOpacity, AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -17,6 +17,7 @@ import {
   fetchActiveAnnouncements,
 } from "@/src/services/announcements";
 import { useTopBanner } from "@/src/contexts/TopBannerProvider";
+import { hairline } from "@/src/theme/hairline";
 
 const DISMISSED_KEY = "kokohor:dismissedAnnouncements";
 const REFRESH_MS = 5 * 60 * 1000;
@@ -152,11 +153,11 @@ export default function AnnouncementBanner() {
                 backgroundColor: a.backgroundColor,
                 // Hairline between stacked banners so two similar colours
                 // don't read as one tall block.
-                borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopWidth: i === 0 ? 0 : hairline,
                 borderTopColor: a.textColor,
               }}
           >
-            <Icon size={17} color={a.textColor} style={styles.icon} />
+            <Icon size={17} color={a.textColor} style={{ marginTop: 2 }} />
             <View className="flex-1 min-w-0">
               <View className="flex-row items-center gap-2">
                 <AppText
@@ -209,6 +210,3 @@ export default function AnnouncementBanner() {
   );
 }
 
-const styles = StyleSheet.create({
-  icon: { marginTop: 2 },
-});

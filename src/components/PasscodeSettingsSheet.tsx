@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Switch, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Pressable, Switch, TouchableOpacity, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { KeyRound, LockKeyhole, RotateCcw, ShieldCheck, X } from "lucide-react-native";
 import { Modal } from "@/src/ui/AppModal";
@@ -12,6 +12,7 @@ import { editUserPasscode, fetchUserProfile } from "@/src/redux/slices/userSlice
 import axiosInstance from "@/src/redux/services/axiosInstance";
 import SecurityPasscodeScreen from "@/app/(routers)/family/security-passcode";
 import { markVaultUnlocked } from "@/src/services/vaultLock";
+import { hairline } from "@/src/theme/hairline";
 
 type Step =
   | { kind: "menu" }
@@ -155,7 +156,8 @@ export default function PasscodeSettingsSheet({
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      style={({ pressed }) => [styles.row, { borderBottomColor: tc.divider }, pressed && onPress ? { opacity: 0.6 } : null]}
+      className={`flex-row items-center gap-3 py-3.5 ${onPress ? "active:opacity-60" : ""}`}
+      style={{ borderBottomWidth: hairline, borderBottomColor: tc.divider }}
     >
       <View className="w-9.5 h-9.5 rounded-[19px] items-center justify-center" style={{ backgroundColor: tc.surfaceAlt }}>{icon}</View>
       <View className="flex-1">
@@ -261,7 +263,3 @@ export default function PasscodeSettingsSheet({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-});

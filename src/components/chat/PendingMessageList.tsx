@@ -1,10 +1,11 @@
 import { AlertCircle, Clock, RefreshCw, Trash2 } from "lucide-react-native";
 import React from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { AppText } from "@/src/ui/AppText";
 import type { OutboxMessage } from "@/src/services/outbox";
+import { hairline } from "@/src/theme/hairline";
 
 /**
  * Queued outgoing messages, shown at the bottom of a chat thread.
@@ -50,7 +51,7 @@ export default function PendingMessageList({
           <View
             key={m.clientTempId}
             className={`self-end max-w-[82%] rounded-[14px] px-3 py-[9px] opacity-86 bg-card ${failed ? "border-danger" : "border-border"}`}
-            style={styles.bubble}
+            style={{ borderWidth: hairline }}
           >
             <AppText className="text-[14.5px] text-text">
               {m.body}
@@ -120,6 +121,3 @@ export default function PendingMessageList({
   );
 }
 
-const styles = StyleSheet.create({
-  bubble: { borderWidth: StyleSheet.hairlineWidth },
-});

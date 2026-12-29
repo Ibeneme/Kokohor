@@ -6,7 +6,6 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Image,
-  StyleSheet,
   RefreshControl,
   ListRenderItem,
 } from "react-native";
@@ -298,7 +297,7 @@ const SuggestionBox = () => {
 
       <Modal visible={modalVisible} transparent animationType="slide">
         <View className="flex-1 justify-center p-5 bg-overlay">
-          <KeyboardAvoidingView behavior="padding" className="rounded-[20px] p-5 bg-modal-background" style={sheetBottomPadding(styles.modalContent, sheetInset)}>
+          <KeyboardAvoidingView behavior="padding" className="rounded-[20px] p-5 bg-modal-background" style={sheetBottomPadding(20, sheetInset)}>
             <AppText type="bold" className="text-[20px] mb-5 text-text">
               New Suggestion
             </AppText>
@@ -360,9 +359,5 @@ const SuggestionBox = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  modalContent: { borderRadius: 20, padding: 20 },
-});
 
 export default SuggestionBox;

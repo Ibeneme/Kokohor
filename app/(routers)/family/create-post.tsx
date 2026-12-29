@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   Platform,
   KeyboardAvoidingView,
@@ -446,8 +445,7 @@ const CreatePostPage = () => {
                 {type === "report" ? "WORK DONE" : "DETAILS"}
               </AppText>
               <TextInput
-                className="border rounded-[14px] p-3.5 text-[15px] h-35 bg-input-background border-border text-text"
-                style={styles.textarea}
+                className="border rounded-[14px] p-3.5 text-[15px] h-35 bg-input-background border-border text-text align-top"
                 placeholder="Write the details..."
                 placeholderTextColor={colors.placeholder}
                 value={body}
@@ -939,9 +937,5 @@ const CreatePostPage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  textarea: { textAlignVertical: "top" },
-});
 
 export default CreatePostPage;

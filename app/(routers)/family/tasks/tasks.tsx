@@ -3,7 +3,6 @@ import {
   View,
   FlatList,
   TouchableOpacity,
-  StyleSheet,
   RefreshControl,
   ScrollView,
 } from "react-native";

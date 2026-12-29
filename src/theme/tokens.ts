@@ -1,7 +1,7 @@
 // Shared color tokens for the Kokohor theme system (Light & Dark).
 //
 // Plain data objects (no RN dependency) so they can be imported anywhere.
-// Screens read colors through `useTheme().colors` or `makeThemedStyles`.
+// Screens read colors through `useTheme().colors` or classes (`bg-card`, see global.css).
 
 export type ThemeColors = {
   background: string;

@@ -9,7 +9,6 @@ import {
   View,
   TouchableOpacity,
   FlatList,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   Dimensions,
@@ -71,12 +70,13 @@ import {
   useVoicePlayerSource,
 } from "@/src/contexts/VoicePlayerProvider";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 import { useBottomInset, useAndroidKeyboardHeight } from "@/src/hooks/useBottomInset";
 import { requestAwareCall } from "@/src/utils/directCall";
+import { hairline } from "@/src/theme/hairline";
 
 interface MessageReaction {
   userId: string;
@@ -216,7 +216,6 @@ const TypingBubble = () => {
 
 const ChatScreen = () => {
   const { PRIMARY_TEXT, PRIMARY_YELLOW_DARK, GRAY, READ_BLUE } = usePalette();
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const router = useRouter();
@@ -1179,11 +1178,11 @@ const ChatScreen = () => {
                         <Image
                           source={{ uri: item.imageuri }}
                           className="h-50"
-                          style={styles.messageImage}
+                          style={{ width: Math.min(SCREEN_WIDTH * 0.64, 360) }}
                           contentFit="cover"
                         />
                         {item.status === "pending" && (
-                          <View style={styles.pendingOverlay}>
+                          <View className="absolute inset-0 bg-[rgba(0,0,0,0.3)] justify-center items-center">
                             <ActivityIndicator color="#FFF" />
                           </View>
                         )}
@@ -1307,11 +1306,11 @@ const ChatScreen = () => {
       if (item.rowType === "separator") {
         return (
           <View className="flex-row items-center my-3.5 gap-2.5">
-            <View className="flex-1 bg-border" style={styles.dayLine} />
+            <View className="flex-1 bg-border" style={{ height: hairline }} />
             <View className="bg-card border border-border px-2.5 py-1 rounded-[10px]">
               <AppText className="text-[11px] text-text-muted tracking-[0.2px]">{item.label}</AppText>
             </View>
-            <View className="flex-1 bg-border" style={styles.dayLine} />
+            <View className="flex-1 bg-border" style={{ height: hairline }} />
           </View>
         );
       }
@@ -1334,7 +1333,7 @@ const ChatScreen = () => {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right"]}>
       {/* SLIM SINGLE-ROW HEADER */}
-      <View className="flex-row items-center px-2.5 py-2.5 bg-card border-b-border gap-1.5" style={styles.header}>
+      <View className="flex-row items-center px-2.5 py-2.5 bg-card border-b-border gap-1.5" style={{ borderBottomWidth: hairline }}>
         <TouchableOpacity
           onPress={() => router.back()}
           className="w-8.5 h-8.5 rounded-[11px] items-center justify-center"
@@ -1494,10 +1493,10 @@ const ChatScreen = () => {
         {/* DOCKED COMPOSER */}
         <View
           className="bg-card border-t-border"
-          style={[styles.bottomWrapper, { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset }]}
+          style={[{ borderTopWidth: hairline }, { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset }]}
         >
           {showOptions && (
-            <View className="flex-row px-4 pt-3 pb-1.5 gap-2.5 border-b-border" style={styles.attachmentTray}>
+            <View className="flex-row px-4 pt-3 pb-1.5 gap-2.5 border-b-border" style={{ borderBottomWidth: hairline }}>
               <TouchableOpacity
                 className="flex-1 flex-row items-center justify-center gap-2 py-[9px] rounded-[12px] bg-background border border-border"
                 onPress={handlePickImage}
@@ -1550,7 +1549,7 @@ const ChatScreen = () => {
           )}
 
           {replyingTo && (
-            <View className="flex-row items-center px-3.5 py-2 gap-2.5 bg-background border-b-border" style={styles.contextBanner}>
+            <View className="flex-row items-center px-3.5 py-2 gap-2.5 bg-background border-b-border" style={{ borderBottomWidth: hairline }}>
               <View className="w-[3px] self-stretch rounded-[2px] bg-primary" />
               <View className="flex-1">
                 <AppText
@@ -1585,7 +1584,7 @@ const ChatScreen = () => {
           )}
 
           {editingMessageId && (
-            <View className="flex-row items-center px-3.5 py-2 gap-2.5 bg-background border-b-border" style={styles.contextBanner}>
+            <View className="flex-row items-center px-3.5 py-2 gap-2.5 bg-background border-b-border" style={{ borderBottomWidth: hairline }}>
               <View className="w-[3px] self-stretch rounded-[2px] bg-primary" />
               <View className="flex-1">
                 <AppText
@@ -1694,7 +1693,7 @@ const ChatScreen = () => {
           <Image
             source={{ uri: currentImageUri }}
             className="h-[80%]"
-            style={styles.fullImage}
+            style={{ width: SCREEN_WIDTH }}
             contentFit="contain"
           />
         </View>
@@ -1711,7 +1710,7 @@ const ChatScreen = () => {
 
             <TouchableOpacity
               className="flex-row items-center py-3.5 border-b-border"
-              style={styles.sheetAction}
+              style={{ borderBottomWidth: hairline }}
               onPress={() => {
                 setReplyingTo(selectedMessage);
                 setMessageOptionsVisible(false);
@@ -1725,7 +1724,7 @@ const ChatScreen = () => {
 
             <TouchableOpacity
               className="flex-row items-center py-3.5 border-b-border"
-              style={styles.sheetAction}
+              style={{ borderBottomWidth: hairline }}
               onPress={() => {
                 const target = selectedMessage;
                 setMessageOptionsVisible(false);
@@ -1746,7 +1745,7 @@ const ChatScreen = () => {
                 EDIT_DELETE_WINDOW_MINUTES && (
               <TouchableOpacity
                 className="flex-row items-center py-3.5 border-b-border"
-                style={styles.sheetAction}
+                style={{ borderBottomWidth: hairline }}
                 onPress={() => {
                   if (selectedMessage) {
                     setEditingMessageId(selectedMessage.uuid);
@@ -1764,7 +1763,7 @@ const ChatScreen = () => {
 
             <TouchableOpacity
               className="flex-row items-center py-3.5 border-b-border"
-              style={styles.sheetAction}
+              style={{ borderBottomWidth: hairline }}
               onPress={() => {
                 if (socket && selectedMessage) {
                   socket.emit("delete_message", {
@@ -1790,7 +1789,7 @@ const ChatScreen = () => {
                 EDIT_DELETE_WINDOW_MINUTES && (
                 <TouchableOpacity
                   className="flex-row items-center py-3.5 border-b-border"
-                  style={[styles.sheetAction, { borderBottomWidth: 0 }]}
+                  style={[{ borderBottomWidth: hairline }, { borderBottomWidth: 0 }]}
                   onPress={() => {
                     if (socket && selectedMessage) {
                       socket.emit("delete_message", {
@@ -1886,7 +1885,7 @@ const ChatScreen = () => {
                       renderItem={({ item }) => (
                         <TouchableOpacity
                           className="h-28 rounded-[12px] overflow-hidden mb-2 border border-border"
-                          style={styles.gifGridItem}
+                          style={{ width: (SCREEN_WIDTH - 40) / 2 }}
                           onPress={() => sendGif(item.url, item.preview)}
                         >
                           <Image
@@ -1946,37 +1945,5 @@ const ChatScreen = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { PRIMARY_YELLOW, PRIMARY_TEXT, BG_COLOR } = buildPalette(c);
-  return {
-
-    // Slim Single-Row Header
-    header: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-    dayLine: { height: StyleSheet.hairlineWidth },
-
-    messageImage: { width: Math.min(SCREEN_WIDTH * 0.64, 360) },
-    pendingOverlay: {
-      ...StyleSheet.absoluteFillObject,
-      backgroundColor: "rgba(0,0,0,0.3)",
-      justifyContent: "center",
-      alignItems: "center",
-    },
-
-    // Docked Flat Composer
-    bottomWrapper: { borderTopWidth: StyleSheet.hairlineWidth },
-    attachmentTray: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-    contextBanner: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-    fullImage: { width: SCREEN_WIDTH },
-
-    sheetAction: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-    gifGridItem: { width: (SCREEN_WIDTH - 40) / 2 },
-
-  };
-});
 
 export default ChatScreen;

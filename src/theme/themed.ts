@@ -1,36 +1,5 @@
-import { StyleSheet } from "react-native";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { ThemeColors } from "@/src/theme/tokens";
-
-/**
- * Theme-aware replacement for a module-level `StyleSheet.create({...})`.
- *
- *   const useStyles = makeThemedStyles((c) => ({
- *     container: { flex: 1, backgroundColor: c.background },
- *   }));
- *
- *   function Screen() {
- *     const styles = useStyles();
- *     ...
- *   }
- *
- * The sheet is built once per theme and cached, so calling the hook from
- * several components in the same file costs nothing after the first call.
- */
-export function makeThemedStyles<T extends StyleSheet.NamedStyles<T> | StyleSheet.NamedStyles<any>>(
-  factory: (c: ThemeColors, isDark: boolean) => T
-): () => T {
-  const cache = new WeakMap<ThemeColors, T>();
-  return function useThemedStyles(): T {
-    const { colors, isDark } = useTheme();
-    let sheet = cache.get(colors);
-    if (!sheet) {
-      sheet = StyleSheet.create(factory(colors, isDark)) as T;
-      cache.set(colors, sheet);
-    }
-    return sheet;
-  };
-}
 
 /**
  * Theme-aware replacement for a module-level palette object

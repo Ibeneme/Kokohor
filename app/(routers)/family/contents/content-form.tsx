@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Platform,
   ActivityIndicator,
   Image as RNImage,
@@ -28,127 +27,14 @@ import * as ImagePicker from "expo-image-picker";
 import { SelectField } from "@/src/ui/Select";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { ThemeColors } from "@/src/theme/tokens";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
   createFamilyContent,
   updateFamilyContent,
 } from "@/src/redux/slices/familyContentSlice";
 import { appAlert } from "@/src/ui/Dialog";
+import { hairline } from "@/src/theme/hairline";
 import { contentTypeNoun } from "@/src/utils/familyModules";
-
-const createStyles = (c: ThemeColors) =>
-  StyleSheet.create({
-    container: { flex: 1, backgroundColor: c.background },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      padding: 16,
-      backgroundColor: c.surface,
-      borderBottomWidth: 1,
-      borderColor: c.border,
-    },
-    headerTitle: { fontSize: 18, color: c.text, flex: 1, textAlign: "center", marginHorizontal: 12 },
-    label: {
-      fontSize: 11,
-      color: c.textMuted,
-      marginBottom: 8,
-      letterSpacing: 1,
-    },
-    input: {
-      backgroundColor: c.inputBackground,
-      borderWidth: 1.5,
-      borderColor: c.border,
-      borderRadius: 12,
-      padding: 14,
-      fontSize: 16,
-      color: c.text,
-    },
-    inputError: { borderColor: c.danger },
-    errorText: { color: c.danger, fontSize: 12, marginTop: 6 },
-    textarea: { minHeight: 120, textAlignVertical: "top" },
-    typeHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginBottom: 15,
-    },
-    viewTitle: { fontSize: 22, color: c.text, marginLeft: 10, flex: 1 },
-    viewDesc: {
-      fontSize: 16,
-      color: c.textSecondary,
-      lineHeight: 24,
-      marginBottom: 25,
-    },
-    metaContainer: {
-      backgroundColor: c.card,
-      padding: 16,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
-    metaHeader: {
-      fontSize: 12,
-      color: c.primary,
-      marginBottom: 12,
-      letterSpacing: 1,
-    },
-    metaRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      paddingVertical: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.border,
-    },
-    metaLabel: {
-      fontSize: 11,
-      color: c.textMuted,
-      flex: 1,
-    },
-    metaValue: {
-      fontSize: 14,
-      color: c.text,
-      flex: 1.5,
-      textAlign: "right",
-    },
-    linkBox: {
-      flexDirection: "row",
-      alignItems: "center",
-      flex: 1.5,
-      justifyContent: "flex-end",
-    },
-    linkText: {
-      color: c.primary,
-      textDecorationLine: "underline",
-      marginRight: 5,
-      fontSize: 14,
-      flexShrink: 1,
-    },
-    imageRow: { flexDirection: "row", marginTop: 12 },
-    addPhotoBtn: {
-      width: 80,
-      height: 80,
-      borderRadius: 12,
-      borderWidth: 2,
-      borderStyle: "dashed",
-      borderColor: c.border,
-      backgroundColor: c.surface,
-      justifyContent: "center",
-      alignItems: "center",
-      marginRight: 12,
-    },
-    preview: { width: 80, height: 80, borderRadius: 12, backgroundColor: c.surfaceAlt },
-    previewWrapper: { marginRight: 12, paddingTop: 5 },
-    removeBtn: {
-      position: "absolute",
-      top: 0,
-      right: -5,
-      backgroundColor: c.danger,
-      borderRadius: 10,
-      padding: 3,
-    },
-    emptyGallery: { color: c.textMuted, fontSize: 13, marginTop: 8 },
-  });
 
 type FieldType = "text" | "textarea" | "dropdown" | "number" | "url";
 
@@ -263,8 +149,6 @@ const ContentFormPage = () => {
   } = useLocalSearchParams<{ familyId: string; contentType: string; mode?: string; itemId?: string }>();
   const { contents } = useSelector((state: RootState) => state.familyContent);
 
-  const styles = useMemo(() => createStyles(colors), [colors]);
-
   const [formValues, setFormValues] = useState<Record<string, any>>({ visibility: "family" });
   const [selectedImages, setSelectedImages] = useState<{ uri: string; isRemote?: boolean; mimeType?: string }[]>([]);
   const [loading, setLoading] = useState(false);
@@ -333,27 +217,27 @@ const ContentFormPage = () => {
     if (entries.length === 0) return null;
 
     return (
-      <View style={styles.metaContainer}>
-        <AppText type="bold" style={styles.metaHeader}>
+      <View className="bg-card p-4 rounded-[16px] border border-border">
+        <AppText type="bold" className="text-[12px] text-primary mb-3 tracking-[1px]">
           RECORDED INFORMATION
         </AppText>
         {entries.map(([field, val]) => {
           const text = String(val);
           const isUrl = field.type === "url" || isHttpUrl(text);
           return (
-            <View key={field.key} style={styles.metaRow}>
-              <AppText type="bold" style={styles.metaLabel}>
+            <View key={field.key} className="flex-row justify-between py-3 border-b-border" style={{ borderBottomWidth: hairline }}>
+              <AppText type="bold" className="text-[11px] text-text-muted flex-1">
                 {field.label.replace(/\s*\(optional\)|\s*\*/gi, "").toUpperCase()}
               </AppText>
               {isUrl ? (
-                <TouchableOpacity onPress={() => handleOpenLink(text)} style={styles.linkBox}>
-                  <AppText style={styles.linkText} numberOfLines={1}>
+                <TouchableOpacity onPress={() => handleOpenLink(text)} className="flex-row items-center flex-[1.5] justify-end">
+                  <AppText className="text-primary underline mr-[5px] text-[14px] shrink" numberOfLines={1}>
                     {text}
                   </AppText>
                   <ExternalLink size={14} color={colors.primary} />
                 </TouchableOpacity>
               ) : (
-                <AppText style={styles.metaValue}>{text}</AppText>
+                <AppText className="text-[14px] text-text flex-[1.5] text-right">{text}</AppText>
               )}
             </View>
           );
@@ -430,7 +314,7 @@ const ContentFormPage = () => {
 
     return (
       <View key={field.key} className="mt-4">
-        <AppText type="bold" style={styles.label}>
+        <AppText type="bold" className="text-[11px] text-text-muted mb-2 tracking-[1px]">
           {field.label.toUpperCase()}
         </AppText>
         {field.type === "dropdown" ? (
@@ -440,11 +324,11 @@ const ContentFormPage = () => {
             options={field.options || []}
             onChange={(v) => setValue(field.key, v)}
             placeholder={`Select ${field.label.toLowerCase()}`}
-            style={!!error && styles.inputError}
+            style={!!error && { borderColor: colors.danger }}
           />
         ) : (
           <TextInput
-            style={[styles.input, field.type === "textarea" && styles.textarea, !!error && styles.inputError]}
+            className={`bg-input-background border-[1.5px] rounded-[12px] p-3.5 text-[16px] text-text ${!!error ? "border-danger" : "border-border"} ${field.type === "textarea" ? "min-h-30 align-top" : ""}`}
             value={value === undefined || value === null ? "" : String(value)}
             onChangeText={(t) => setValue(field.key, field.type === "number" ? t.replace(/[^0-9]/g, "") : t)}
             multiline={field.type === "textarea"}
@@ -455,7 +339,7 @@ const ContentFormPage = () => {
             placeholderTextColor={colors.placeholder}
           />
         )}
-        {!!error && <AppText style={styles.errorText}>{error}</AppText>}
+        {!!error && <AppText className="text-danger text-[12px] mt-1.5">{error}</AppText>}
       </View>
     );
   };
@@ -464,13 +348,13 @@ const ContentFormPage = () => {
   const headerTitle = isView ? noun : `${isEdit ? "Edit" : "New"} ${noun}`;
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.surface} />
-      <View style={styles.header}>
+      <View className="flex-row items-center justify-between p-4 bg-surface border-b border-border">
         <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
           <ArrowLeft color={colors.text} size={26} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle} numberOfLines={1}>
+        <AppText type="bold" className="text-[18px] text-text flex-1 text-center mx-3" numberOfLines={1}>
           {headerTitle}
         </AppText>
         {!isView ? (
@@ -495,17 +379,17 @@ const ContentFormPage = () => {
         >
           {isView ? (
             <View>
-              <View style={styles.typeHeader}>
+              <View className="flex-row items-center mb-[15px]">
                 {["Patriarch", "Hero", "King", "Family Tree"].includes(contentType) ? (
                   <User color={colors.primary} size={24} />
                 ) : (
                   <BookOpen color={colors.primary} size={24} />
                 )}
-                <AppText type="bold" style={styles.viewTitle}>
+                <AppText type="bold" className="text-[22px] text-text ml-2.5 flex-1">
                   {formValues.title}
                 </AppText>
               </View>
-              {!!formValues.description && <AppText style={styles.viewDesc}>{formValues.description}</AppText>}
+              {!!formValues.description && <AppText className="text-[16px] text-text-secondary leading-[24px] mb-[25px]">{formValues.description}</AppText>}
               {renderMetadataDisplay()}
             </View>
           ) : (
@@ -515,22 +399,22 @@ const ContentFormPage = () => {
           {/* Photos */}
           {(!isView || selectedImages.length > 0) && (
             <View className="mt-7.5">
-              <AppText type="bold" style={styles.label}>
+              <AppText type="bold" className="text-[11px] text-text-muted mb-2 tracking-[1px]">
                 GALLERY
               </AppText>
-              <View style={styles.imageRow}>
+              <View className="flex-row mt-3">
                 {!isView && (
-                  <TouchableOpacity style={styles.addPhotoBtn} onPress={pickImages}>
+                  <TouchableOpacity className="w-20 h-20 rounded-[12px] border-2 border-dashed border-border bg-surface justify-center items-center mr-3" onPress={pickImages}>
                     <Camera size={28} color={colors.textMuted} />
                   </TouchableOpacity>
                 )}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   {selectedImages.map((img, idx) => (
-                    <View key={`${img.uri}-${idx}`} style={styles.previewWrapper}>
-                      <RNImage source={{ uri: img.uri }} style={styles.preview} />
+                    <View key={`${img.uri}-${idx}`} className="mr-3 pt-[5px]">
+                      <RNImage source={{ uri: img.uri }} className="w-20 h-20 rounded-[12px] bg-surface-alt" />
                       {!isView && (
                         <TouchableOpacity
-                          style={styles.removeBtn}
+                          className="absolute top-0 -right-[5px] bg-danger rounded-[10px] p-[3px]"
                           onPress={() => setSelectedImages((p) => p.filter((_, i) => i !== idx))}
                         >
                           <X size={14} color={colors.onColor} />
@@ -541,7 +425,7 @@ const ContentFormPage = () => {
                 </ScrollView>
               </View>
               {!isView && selectedImages.length === 0 && (
-                <AppText style={styles.emptyGallery}>Add photos to bring this entry to life.</AppText>
+                <AppText className="text-text-muted text-[13px] mt-2">Add photos to bring this entry to life.</AppText>
               )}
             </View>
           )}

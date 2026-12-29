@@ -4,7 +4,6 @@ import {
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
-  StyleSheet,
   RefreshControl,
   Platform,
   KeyboardAvoidingView,
@@ -334,7 +333,7 @@ const ReportsPage = () => {
             <TouchableOpacity
               key={t}
               className={`flex-1 py-2.5 items-center rounded-[10px] ${tab === t ? "bg-card" : ""}`}
-              style={[tab === t && styles.tabActive]}
+              style={[tab === t && { elevation: 2 }]}
               onPress={() => setTab(t)}
             >
               <AppText
@@ -487,7 +486,7 @@ const ReportsPage = () => {
           behavior="padding"
           className="flex-1 justify-end bg-overlay"
         >
-          <View className="rounded-tl-[28px] rounded-tr-[28px] max-h-[90%] bg-modal-background" style={sheetBottomPadding(styles.bottomSheet, sheetInset)}>
+          <View className="rounded-tl-[28px] rounded-tr-[28px] max-h-[90%] bg-modal-background" style={sheetBottomPadding(0, sheetInset)}>
             <View className="flex-row justify-between p-5 border-b border-b-divider">
               <TouchableOpacity onPress={() => setModalVisible(false)}>
                 <X size={24} color={colors.text} />
@@ -520,8 +519,7 @@ const ReportsPage = () => {
               />
               <AppText className="text-[14px] font-bold mb-2.5 text-text">Work Details *</AppText>
               <TextInput
-                className="border rounded-[12px] p-3 mb-5 h-25 bg-input-background border-border text-text"
-                style={styles.longInput}
+                className="border rounded-[12px] p-3 mb-5 h-25 bg-input-background border-border text-text align-top"
                 value={form.workDone}
                 onChangeText={(t) => setForm({ ...form, workDone: t })}
                 multiline
@@ -613,7 +611,7 @@ const ReportsPage = () => {
       {/* FEEDBACK (COMMENTS) MODAL */}
       <Modal visible={commentModalVisible} transparent animationType="slide">
         <View className="flex-1 justify-end bg-overlay">
-          <View className="rounded-tl-[28px] rounded-tr-[28px] max-h-[90%] h-[80%] bg-modal-background" style={sheetBottomPadding(styles.bottomSheet, sheetInset)}>
+          <View className="rounded-tl-[28px] rounded-tr-[28px] max-h-[90%] h-[80%] bg-modal-background" style={sheetBottomPadding(0, sheetInset)}>
             <View className="flex-row justify-between p-5 border-b border-b-divider">
               <AppText type="bold" className="text-[18px] text-text">
                 Feedback
@@ -727,15 +725,5 @@ const ReportsPage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  tabActive: { elevation: 2 },
-  bottomSheet: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    maxHeight: "90%",
-  },
-  longInput: { textAlignVertical: "top" },
-});
 
 export default ReportsPage;

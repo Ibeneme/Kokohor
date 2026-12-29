@@ -12,7 +12,6 @@ import {
   View,
   FlatList,
   TouchableOpacity,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
   Animated,
@@ -76,6 +75,7 @@ import {
 } from "@/src/redux/slices/feedSlice";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { useBottomInset, useAndroidKeyboardHeight } from "@/src/hooks/useBottomInset";
+import { hairline } from "@/src/theme/hairline";
 
 const EXCLUDED_TRAY_KEYS = new Set([
   "news",
@@ -441,7 +441,7 @@ export default function FamilyChatScreen() {
       edges={["top"]}
     >
       {/* Header: family name full width, actions in their own row below */}
-      <View className="px-2 pb-2.5 gap-2.5 border-b-divider" style={styles.header}>
+      <View className="px-2 pb-2.5 gap-2.5 border-b-divider" style={{ borderBottomWidth: hairline }}>
         <View className="flex-row items-center gap-0.5">
           <TouchableOpacity
             onPress={() => router.back()}
@@ -854,7 +854,7 @@ export default function FamilyChatScreen() {
         {/* Composer */}
         <View
           className="flex-row items-end px-2.5 py-2 gap-2 bg-surface border-t-divider"
-          style={[styles.composerRow, { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset }]}
+          style={[{ borderTopWidth: hairline }, { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset }]}
         >
           <TouchableOpacity
             className={`w-9.5 h-9.5 rounded-[19px] items-center justify-center ${isPrivateDraft ? "bg-primary" : "bg-card"}`}
@@ -947,7 +947,7 @@ export default function FamilyChatScreen() {
                 return (
                   <TouchableOpacity
                     className="flex-row items-center py-2.5 border-border"
-                    style={styles.memberRow}
+                    style={{ borderBottomWidth: hairline }}
                     onPress={() => toggleCallMember(item._id)}
                     activeOpacity={0.8}
                   >
@@ -991,8 +991,3 @@ export default function FamilyChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { borderBottomWidth: StyleSheet.hairlineWidth },
-  composerRow: { borderTopWidth: StyleSheet.hairlineWidth },
-  memberRow: { borderBottomWidth: StyleSheet.hairlineWidth },
-});

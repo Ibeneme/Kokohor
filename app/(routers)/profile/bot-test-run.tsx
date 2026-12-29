@@ -10,7 +10,6 @@ import { useRouter } from "expo-router";
 import { ChevronLeft, Play, Square, Check, Ban, Zap } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useSingleFlight, useTapGuard } from "@/src/utils/useSingleFlight";
 import {
@@ -383,9 +382,8 @@ export default function BotTestRunScreen() {
 }
 
 function Counter({ label, value }: { label: string; value: number }) {
-  const styles = useStyles();
   return (
-    <View style={styles.counter}>
+    <View>
       <AppText type="bold" className="text-[17px] text-text">
         {value}
       </AppText>
@@ -401,6 +399,3 @@ function statusColor(status: string, tc: any) {
   return { color: tc.textMuted };
 }
 
-const useStyles = makeThemedStyles((c) => ({
-  counter: {},
-}));

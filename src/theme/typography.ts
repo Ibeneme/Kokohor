@@ -16,8 +16,7 @@ export type FontWeightRole = keyof typeof fontFamily;
 
 // Named roles for common text treatments across the app (feed cards, detail
 // views, chat bubbles, modals, nav headers). `fontFamily` is already one of
-// the loaded alias names above; screens can spread this directly into a
-// `StyleSheet.create` entry.
+// the loaded alias names above; screens can spread this directly into `style`.
 export const typeStyle = {
   displayXl: { fontFamily: fontFamily.extrabold, fontSize: 32, lineHeight: 38 },
   displayLg: { fontFamily: fontFamily.extrabold, fontSize: 26, lineHeight: 32 },

@@ -5,7 +5,6 @@ import {
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
-  StyleSheet,
   RefreshControl,
   ScrollView,
   Image,
@@ -44,7 +43,6 @@ import {
 } from "@/src/redux/slices/donationSlice";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 const CURRENCIES = [
@@ -76,7 +74,6 @@ const formatCreatedDate = (dateString?: string) => {
 };
 
 const DonationCampaignPage = () => {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const router = useRouter();
@@ -493,7 +490,7 @@ const DonationCampaignPage = () => {
   return (
     <View className="flex-1" style={{ backgroundColor: tc.surfaceAlt }}>
       {isLoading && (
-        <View style={styles.loadingOverlay}>
+        <View className="absolute inset-0 bg-[rgba(0,0,0,0.5)] z-99999 justify-center items-center">
           <View className="bg-card p-6 rounded-[12px] items-center border border-border">
             <ActivityIndicator size="large" color={tc.primary} />
             <AppText type="bold" className="mt-3" style={{ color: tc.text }}>
@@ -767,7 +764,7 @@ const DonationCampaignPage = () => {
                     <Image
                       source={{ uri: paymentProof.uri }}
                       className="w-full h-full"
-                      style={styles.proofImage}
+                      style={{ resizeMode: "cover" }}
                     />
                   ) : (
                     <View className="items-center gap-1.5">
@@ -815,19 +812,5 @@ const DonationCampaignPage = () => {
     </View>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-  loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    zIndex: 99999,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  proofImage: { resizeMode: "cover" },
-};
-});
 
 export default DonationCampaignPage;

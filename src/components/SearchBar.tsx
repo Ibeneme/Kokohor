@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from "react";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { TouchableOpacity, View } from "react-native";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { hairline } from "@/src/theme/hairline";
 
 /**
  * Search field used by the chat screens and Home.
@@ -47,7 +48,7 @@ export function SearchBar({
   }, [autoFocus]);
 
   return (
-    <View className="flex-row items-center px-3 py-2 gap-1 border-b-border" style={styles.row}>
+    <View className="flex-row items-center px-3 py-2 gap-1 border-b-border" style={{ borderBottomWidth: hairline }}>
       <View className="flex-1 flex-row items-center rounded-[12px] px-2.5 h-10 gap-2 bg-input-background">
         <Search size={16} color={colors.textMuted} />
         <TextInput
@@ -109,6 +110,3 @@ export function SearchBar({
   );
 }
 
-const styles = StyleSheet.create({
-  row: { borderBottomWidth: StyleSheet.hairlineWidth },
-});

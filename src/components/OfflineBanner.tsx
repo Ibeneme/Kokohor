@@ -1,6 +1,6 @@
 import { Globe, RefreshCw } from "lucide-react-native";
 import React, { useEffect } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useNetwork } from "@/src/contexts/NetworkProvider";
@@ -52,15 +52,10 @@ export default function OfflineBanner() {
             : "Back online — catching up"}
         </AppText>
         {!offline ? (
-          <ActivityIndicator size="small" color="#FFFFFF" style={styles.spinner} />
+          <ActivityIndicator size="small" color="#FFFFFF" style={{ transform: [{ scale: 0.75 }] }} />
         ) : null}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  spinner: {
-    transform: [{ scale: 0.75 }],
-  },
-});

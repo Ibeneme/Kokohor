@@ -13,7 +13,6 @@ import {
   RefreshControl,
   Animated,
   ScrollView,
-  StyleSheet,
 } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -42,8 +41,9 @@ import {
 import { formatDistanceToNow, isToday, isYesterday } from "date-fns";
 import { hrefForNotification } from "@/src/utils/notificationRouting";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
+import { hairline } from "@/src/theme/hairline";
 
 type FilterTab = "all" | "unread" | "funds" | "activity";
 
@@ -194,7 +194,6 @@ const ShimmerBlock = ({
 };
 
 const ShimmerList = () => {
-  const styles = useStyles();
   return (
     <View className="px-4 pt-3.5">
       <ShimmerBlock width={58} height={11} style={{ marginBottom: 10 }} />
@@ -203,7 +202,7 @@ const ShimmerList = () => {
           <View
             key={i}
             className="relative flex-row items-center py-3 px-3.5 bg-card border-l border-r border-border"
-            style={[styles.row, idx === arr.length - 1 && { borderBottomWidth: 0 }]}
+            style={[{ borderBottomWidth: hairline }, idx === arr.length - 1 && { borderBottomWidth: 0 }]}
           >
             <ShimmerBlock
               width={38}
@@ -240,7 +239,6 @@ const ShimmerList = () => {
 // ─────────────────────────────────────────────
 const NotificationsPage = () => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
 
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -364,7 +362,7 @@ const NotificationsPage = () => {
         activeOpacity={0.72}
         onPress={() => handleNotificationPress(item)}
         className={`relative flex-row items-center py-3 px-3.5 border-l border-r border-border ${unread ? "bg-surface-alt" : "bg-card"} ${isFirst ? "border-t rounded-tl-[16px] rounded-tr-[16px]" : ""} ${isLast ? "rounded-bl-[16px] rounded-br-[16px]" : ""}`}
-        style={[styles.row, isLast && styles.rowLast]}
+        style={[{ borderBottomWidth: hairline }, isLast && { borderBottomWidth: 1 }]}
       >
         {unread && <View className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-tr-[3px] rounded-br-[3px] bg-primary" />}
 
@@ -489,7 +487,7 @@ const NotificationsPage = () => {
       )}
 
       {/* Filter Pills */}
-      <View className="pb-3 border-b-border" style={styles.tabsWrap}>
+      <View className="pb-3 border-b-border" style={{ borderBottomWidth: hairline }}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -593,19 +591,5 @@ const NotificationsPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { COLORS } = buildPalette(c);
-  return {
-
-    // Filter Pills
-    tabsWrap: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-    // Feed Rows
-    row: { borderBottomWidth: StyleSheet.hairlineWidth },
-    rowLast: { borderBottomWidth: 1 },
-
-  };
-});
 
 export default NotificationsPage;

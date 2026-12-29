@@ -4,7 +4,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Switch,
   ActivityIndicator,
   Animated,
@@ -80,7 +79,7 @@ import {
 import { canOfferInstall, InstallGuide } from "@/src/components/InstallGuide";
 import { router } from "expo-router";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import {
   useModalBottomInset,
@@ -1009,7 +1008,7 @@ const ConfirmBottomSheet = ({
       onRequestClose={onClose}
     >
       <View className="flex-1 bg-[rgba(0,0,0,0.5)] justify-end">
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable className="absolute inset-0" onPress={onClose} />
         <View className="bg-card rounded-tl-[26px] rounded-tr-[26px] p-6 pb-9">
           <View className="w-9 h-1 rounded-[2px] bg-border self-center mb-5" />
           <View className="items-center mb-6">
@@ -1059,7 +1058,6 @@ const ConfirmBottomSheet = ({
 const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
   const sheetInset = useModalBottomInset();
   const { COLORS } = usePalette();
-  const styles = useStyles();
 
   const dispatch = useDispatch<AppDispatch>();
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -1093,7 +1091,7 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
       <KeyboardAvoider>
         <View
           className="flex-1 bg-card"
-          style={sheetBottomPadding(styles.modalContainer, sheetInset)}
+          style={sheetBottomPadding(0, sheetInset)}
         >
           <View className="flex-row justify-between items-center px-4.5 py-4 border-b border-b-border">
             <TouchableOpacity onPress={onClose} className="p-1.5">
@@ -1171,8 +1169,7 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
             <View className="mb-4.5">
               <AppText className="text-[13px] text-text-muted mb-1.5">Bio</AppText>
               <TextInput
-                className="bg-background rounded-[14px] p-3.5 text-[15px] text-text border border-border h-25"
-                style={styles.textArea}
+                className="bg-background rounded-[14px] p-3.5 text-[15px] text-text border border-border h-25 align-top"
                 value={form.bio}
                 multiline
                 placeholderTextColor={COLORS.muted}
@@ -1258,18 +1255,5 @@ const NavRow = ({
     </TouchableOpacity>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { COLORS } = buildPalette(c);
-  return {
-
-    // Modals
-    modalContainer: {
-      flex: 1,
-      backgroundColor: COLORS.surface,
-    },
-    textArea: { textAlignVertical: "top" },
-  };
-});
 
 export default ProfilePage;

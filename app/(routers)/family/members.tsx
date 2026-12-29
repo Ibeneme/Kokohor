@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Image,
   ActivityIndicator,
   RefreshControl,

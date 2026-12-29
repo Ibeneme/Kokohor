@@ -16,7 +16,6 @@ import { RootState } from "@/src/redux/store";
 import { AppText } from "@/src/ui/AppText";
 import { TextInput } from "@/src/ui/TextInput";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import {
   Announcement,
@@ -45,7 +44,6 @@ const fmt = (d: Date) =>
   })}`;
 
 export default function AnnouncementsScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const user = useSelector((s: RootState) => s.user.user);
@@ -240,8 +238,7 @@ export default function AnnouncementsScreen() {
             onChangeText={setMessage}
             placeholder="What do you want everyone to know?"
             placeholderTextColor={tc.placeholder}
-            className="bg-input-background text-text rounded-[12px] px-3.5 py-[11px] text-[14.5px] min-h-23"
-            style={styles.inputMultiline}
+            className="bg-input-background text-text rounded-[12px] px-3.5 py-[11px] text-[14.5px] min-h-23 align-top"
             multiline
           />
 
@@ -438,6 +435,3 @@ export default function AnnouncementsScreen() {
   );
 }
 
-const useStyles = makeThemedStyles((c) => ({
-  inputMultiline: { textAlignVertical: "top" },
-}));

@@ -10,7 +10,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   RefreshControl,
   Animated,
 } from "react-native";
@@ -50,9 +49,9 @@ import {
   FeedContent,
 } from "@/src/redux/slices/feedSlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { appAlert } from "@/src/ui/Dialog";
+import { hairline } from "@/src/theme/hairline";
 
 const ShimmerPlaceholder = ({ style }: { style?: any }) => {
   const animatedValue = useRef(new Animated.Value(0)).current;
@@ -184,7 +183,6 @@ function previewLabelFor(content?: FeedContent) {
 }
 
 const HomePage = () => {
-  const styles = useStyles();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const { colors } = useTheme();
@@ -452,7 +450,7 @@ const HomePage = () => {
                 </TouchableOpacity>
 
                 {inviteOpen && (
-                  <View className="flex-row items-center gap-2 px-3.5 pb-3.5 pt-1 border-t-border" style={styles.inviteInlineBar}>
+                  <View className="flex-row items-center gap-2 px-3.5 pb-3.5 pt-1 border-t-border" style={{ borderTopWidth: hairline }}>
                     <TextInput
                       placeholder="Paste or type invite code"
                       className="flex-1 bg-background rounded-[12px] px-3 h-10.5 text-[14px] text-text border border-border"
@@ -542,7 +540,7 @@ const HomePage = () => {
                     <TouchableOpacity
                       key={item?._id || index}
                       className="flex-row items-center py-[13px] px-3.5 border-b-border gap-3"
-                      style={[styles.chatRow, isLast && { borderBottomWidth: 0 }]}
+                      style={[{ borderBottomWidth: hairline }, isLast && { borderBottomWidth: 0 }]}
                       onPress={() =>
                         router.push({
                           pathname: "/(routers)/family/[id]",
@@ -627,10 +625,3 @@ const HomePage = () => {
 
 export default HomePage;
 
-const useStyles = makeThemedStyles((c) => ({
-
-  inviteInlineBar: { borderTopWidth: StyleSheet.hairlineWidth },
-
-  chatRow: { borderBottomWidth: StyleSheet.hairlineWidth },
-
-}));

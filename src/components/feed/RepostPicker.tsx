@@ -4,11 +4,11 @@ import {
   Text,
   TouchableOpacity,
   FlatList,
-  StyleSheet,
 } from "react-native";
 import { Modal } from "@/src/ui/AppModal";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { Family } from "@/src/redux/slices/familySlice";
+import { hairline } from "@/src/theme/hairline";
 
 interface Props {
   visible: boolean;
@@ -40,7 +40,7 @@ export function RepostPicker({ visible, families, onSelect, onClose }: Props) {
               renderItem={({ item }) => (
                 <TouchableOpacity
                   className="py-3.5 border-border"
-                  style={styles.row}
+                  style={{ borderBottomWidth: hairline }}
                   onPress={() => onSelect(item._id)}
                 >
                   <Text style={[typeStyle.bodyMedium, { color: colors.text }]}>{item.familyName}</Text>
@@ -54,6 +54,3 @@ export function RepostPicker({ visible, families, onSelect, onClose }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  row: { borderBottomWidth: StyleSheet.hairlineWidth },
-});

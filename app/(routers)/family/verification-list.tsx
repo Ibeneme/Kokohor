@@ -4,7 +4,6 @@ import {
   FlatList,
   TouchableOpacity,
   Image,
-  StyleSheet,
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
@@ -23,11 +22,9 @@ import {
   verifyContribution,
 } from "@/src/redux/slices/donationSlice";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 const VerificationListPage = () => {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const router = useRouter();
@@ -192,7 +189,7 @@ const VerificationListPage = () => {
     <View className="flex-1" style={{ backgroundColor: tc.card }}>
       {/* Full-Screen Activity Indicator Overlay */}
       {(loading || isSubmitting) && (
-        <View style={styles.loadingOverlay}>
+        <View className="absolute inset-0 bg-[rgba(0,0,0,0.6)] z-99999 justify-center items-center">
           <View className="bg-card p-7 rounded-[20px] items-center">
             <ActivityIndicator size="large" color={tc.primary} />
             <AppText type="bold" className="mt-3" style={{ color: tc.text }}>
@@ -375,17 +372,5 @@ const VerificationListPage = () => {
     </View>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-  loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    zIndex: 99999,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-};
-});
 
 export default VerificationListPage;

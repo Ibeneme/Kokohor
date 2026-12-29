@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   View,
-  StyleSheet,
   TouchableOpacity,
   Dimensions,
+  Platform,
   SafeAreaView,
   ActivityIndicator,
 } from "react-native";
@@ -345,7 +345,16 @@ export default function AudioCallScreen({
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      style={{
+        flex: 1,
+        backgroundColor: "#09090B",
+        justifyContent: "space-between",
+        alignItems: "center",
+        // In browsers the safe area sets this padding.
+        paddingVertical: Platform.OS === "web" ? 0 : 36,
+      }}
+    >
       {/* CALL HEADER & METADATA */}
       <View className="items-center mt-7 px-6">
         <View className="bg-[rgba(255,193,7,0.16)] border border-[#FFC107] px-2.5 py-1 rounded-[10px] mb-4.5">
@@ -397,7 +406,7 @@ export default function AudioCallScreen({
       </View>
 
       {/* CONTROLS */}
-      <View className="flex-row items-center justify-evenly mb-6" style={styles.controlsContainer}>
+      <View className="flex-row items-center justify-evenly mb-6" style={{ width: width * 0.8 }}>
         <TouchableOpacity
           className={`w-14 h-14 rounded-[28px] border justify-center items-center ${isMuted ? "bg-[#EF4444] border-[#EF4444]" : "bg-[#141416] border-[#26262A]"}`}
           onPress={toggleMute}
@@ -426,13 +435,3 @@ export default function AudioCallScreen({
 
 const { width } = Dimensions.get("window");
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#09090B",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 36,
-  },
-  controlsContainer: { width: width * 0.8 },
-});

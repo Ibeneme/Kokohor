@@ -4,7 +4,6 @@ import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  StyleSheet,
   View,
   Text,
   TouchableOpacity,
@@ -91,7 +90,6 @@ import { onWebNotificationOpened } from "@/src/services/webPush";
 import { hrefForNotification } from "@/src/utils/notificationRouting";
 import { getAppVersion } from "@/src/utils/appVersion";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 const isCallPush = (data: any) =>
   data?.type === "incoming_call" ||
   data?.type === "/call/audio-call" ||
@@ -131,7 +129,6 @@ export const unstable_settings = {
 };
 
 function RootLayoutNav() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const realInsets = useSafeAreaInsets();
   const { anyBannerVisible } = useTopBanner();
@@ -582,14 +579,13 @@ function RootLayoutNav() {
               style={{ marginBottom: 16, marginTop: 12 }}
             />
             <View className="flex-row items-center justify-center mb-2.5">
-              <Text className="text-[20px] text-center text-text" style={styles.modalTitle}>
+              <Text className="text-[20px] text-center text-text font-[DMSansBold]">
                 {appUpdateInfo?.title || "New Version Available!"}
               </Text>
             </View>
 
             <Text
-              className="text-[15px] text-center leading-[22px] mb-6 text-text-muted"
-              style={styles.modalDescription}
+              className="text-[15px] text-center leading-[22px] mb-6 text-text-muted font-[DMSansRegular]"
             >
               {appUpdateInfo?.description ||
                 "A newer, improved version of Kokohor is available. Please update your app to continue."}
@@ -610,8 +606,7 @@ function RootLayoutNav() {
                 style={{ marginRight: 8 }}
               />
               <Text
-                className="text-[16px] text-primary-text"
-                style={styles.updateButtonText}
+                className="text-[16px] text-primary-text font-[DMSansBold]"
               >
                 Update Now
               </Text>
@@ -623,8 +618,7 @@ function RootLayoutNav() {
                 onPress={() => setShowUpdateModal(false)}
               >
                 <Text
-                  className="text-[15px] text-text-muted"
-                  style={styles.laterButtonText}
+                  className="text-[15px] text-text-muted font-[DMSansMedium]"
                 >
                   Later
                 </Text>
@@ -674,11 +668,3 @@ export default function RootLayout() {
   );
 }
 
-const useStyles = makeThemedStyles((c) => {
-  return {
-    modalTitle: { fontFamily: "DMSansBold" },
-    modalDescription: { fontFamily: "DMSansRegular" },
-    updateButtonText: { fontFamily: "DMSansBold" },
-    laterButtonText: { fontFamily: "DMSansMedium" },
-  };
-});

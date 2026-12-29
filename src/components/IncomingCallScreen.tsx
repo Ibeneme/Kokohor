@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import {
   View,
-  StyleSheet,
   TouchableOpacity,
   Animated,
   Easing,
@@ -216,7 +215,7 @@ export default function IncomingCallScreen() {
   if (Platform.OS === "ios") {
     return (
       <FullWindowOverlay>
-        <View style={StyleSheet.absoluteFill}>{body}</View>
+        <View className="absolute inset-0">{body}</View>
       </FullWindowOverlay>
     );
   }

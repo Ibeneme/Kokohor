@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   Dimensions,
   Platform,
@@ -28,7 +27,7 @@ import { createContentWithMedia } from "@/src/redux/slices/feedSlice";
 import { AppDispatch } from "@/src/redux/store";
 import { Image } from "expo-image";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { appAlert } from "@/src/ui/Dialog";
 const { width } = Dimensions.get("window");
@@ -42,7 +41,6 @@ const usePalette = makeThemedPalette(buildPalette);
 
 const CreateNewsPage = () => {
   const { DARK, GRAY, BORDER } = usePalette();
-  const styles = useStyles();
 
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -169,8 +167,7 @@ const CreateNewsPage = () => {
               DESCRIPTION
             </AppText>
             <TextInput
-              className="bg-card rounded-[16px] p-4.5 text-[16px] border border-border h-45 text-text"
-              style={styles.contentInput}
+              className="bg-card rounded-[16px] p-4.5 text-[16px] border border-border h-45 text-text align-top"
               placeholder="Share the full story with the family..."
               placeholderTextColor={GRAY}
               multiline
@@ -228,14 +225,5 @@ const CreateNewsPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { PRIMARY_YELLOW, DARK, GRAY, BORDER } = buildPalette(c);
-  return {
-
-  contentInput: { textAlignVertical: "top" },
-
-};
-});
 
 export default CreateNewsPage;

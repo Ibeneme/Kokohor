@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
-  StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -42,7 +41,7 @@ import * as ImagePicker from "expo-image-picker";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import { AppDispatch, RootState } from "@/src/redux/store";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 const { height } = Dimensions.get("window");
@@ -64,7 +63,6 @@ const usePalette = makeThemedPalette(buildPalette);
 
 const EditFamily = () => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const { familyId } = useLocalSearchParams<{ familyId: string }>();
@@ -750,13 +748,13 @@ const EditFamily = () => {
         onRequestClose={() => setShowRemoveOwnerModal(false)}
       >
         <Pressable
-          style={styles.modalOverlay}
+          className="absolute inset-0"
           onPress={() => setShowRemoveOwnerModal(false)}
         >
-          <View style={styles.backdrop} />
+          <View className="absolute inset-0 bg-[rgba(0,0,0,0.45)]" />
         </Pressable>
 
-        <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center">
+        <View className="absolute inset-0 justify-center items-center">
           <View className="w-[85%] bg-modal-background p-5 rounded-[20px] items-center">
             <AppText type="bold" className="text-[18px]">
               Remove Owner?
@@ -798,13 +796,13 @@ const EditFamily = () => {
         onRequestClose={() => setShowRemoveMemberModal(false)}
       >
         <Pressable
-          style={styles.modalOverlay}
+          className="absolute inset-0"
           onPress={() => setShowRemoveMemberModal(false)}
         >
-          <View style={styles.backdrop} />
+          <View className="absolute inset-0 bg-[rgba(0,0,0,0.45)]" />
         </Pressable>
 
-        <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center">
+        <View className="absolute inset-0 justify-center items-center">
           <View className="w-[85%] bg-modal-background p-5 rounded-[20px] items-center">
             <AppText type="bold" className="text-[18px]">
               Remove Member?
@@ -844,8 +842,8 @@ const EditFamily = () => {
         animationType="none"
         onRequestClose={closeLeaveModal}
       >
-        <Pressable style={styles.modalOverlay} onPress={closeLeaveModal}>
-          <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]} />
+        <Pressable className="absolute inset-0" onPress={closeLeaveModal}>
+          <Animated.View className="absolute inset-0 bg-[rgba(0,0,0,0.45)]" style={{ opacity: backdropAnim }} />
         </Pressable>
         <Animated.View
           className="absolute bottom-0 left-0 right-0 bg-card rounded-tl-[28px] rounded-tr-[28px] px-6 pb-10 pt-3 items-center"
@@ -894,9 +892,10 @@ const EditFamily = () => {
         animationType="none"
         onRequestClose={closeTransferModal}
       >
-        <Pressable style={styles.modalOverlay} onPress={closeTransferModal}>
+        <Pressable className="absolute inset-0" onPress={closeTransferModal}>
           <Animated.View
-            style={[styles.backdrop, { opacity: transferBackdropAnim }]}
+            className="absolute inset-0 bg-[rgba(0,0,0,0.45)]"
+            style={{ opacity: transferBackdropAnim }}
           />
         </Pressable>
         <Animated.View
@@ -968,18 +967,5 @@ const EditFamily = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { COLORS } = buildPalette(c);
-  return {
-
-  modalOverlay: { ...StyleSheet.absoluteFillObject },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.45)",
-  },
-
-};
-});
 
 export default EditFamily;

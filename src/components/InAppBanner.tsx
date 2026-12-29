@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bell } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 
 /**
  * In-app top banner for notifications that arrive while the app is open
@@ -38,7 +37,6 @@ export const useInAppBanner = () => useContext(BannerContext);
 const VISIBLE_MS = 4200;
 
 export function InAppBannerProvider({ children }: { children: React.ReactNode }) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const [current, setCurrent] = useState<BannerPayload | null>(null);
@@ -113,7 +111,7 @@ export function InAppBannerProvider({ children }: { children: React.ReactNode })
           {...pan.panHandlers}
           pointerEvents="box-none"
           className="absolute left-2.5 right-2.5 z-9999"
-          style={[styles.wrap, { top: insets.top + 6, transform: [{ translateY }] }]}
+          style={[{ elevation: 30 }, { top: insets.top + 6, transform: [{ translateY }] }]}
         >
           <TouchableOpacity
             activeOpacity={0.9}
@@ -148,6 +146,3 @@ export function InAppBannerProvider({ children }: { children: React.ReactNode })
   );
 }
 
-const useStyles = makeThemedStyles((c) => ({
-  wrap: { elevation: 30 },
-}));

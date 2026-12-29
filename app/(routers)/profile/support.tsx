@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Linking,
   TextInput as RNTextInput,
 } from "react-native";
@@ -32,7 +31,7 @@ import {
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 
 const BRAND = "#ffd000";
@@ -176,7 +175,6 @@ const TOPICS: Topic[] = [
 
 const SupportPage = () => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
   const router = useRouter();
 
   const [query, setQuery] = useState("");
@@ -217,52 +215,52 @@ const SupportPage = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
+      <View className="flex-row items-center justify-between px-5 py-3 bg-card border-b border-b-border">
+        <TouchableOpacity onPress={() => router.back()} className="w-10.5 h-10.5 rounded-[12px] bg-background justify-center items-center">
           <ArrowLeft size={22} color={COLORS.slateText} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[16px] text-text uppercase tracking-[1px]">
           Help Center
         </AppText>
         <View className="w-10.5" />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerClassName="px-5" showsVerticalScrollIndicator={false}>
         {/* Contact Support Hero Card */}
-        <View style={styles.heroSection}>
-          <View style={styles.heroIconCircle}>
+        <View className="items-center mt-7.5 mb-5">
+          <View className="w-17.5 h-17.5 rounded-[25px] bg-card justify-center items-center mb-[15px]">
             <LifeBuoy size={32} color={COLORS.primaryGold} />
           </View>
-          <AppText type="bold" style={styles.heroTitle}>
+          <AppText type="bold" className="text-[24px] text-text tracking-[-0.5px]">
             How can we help?
           </AppText>
-          <AppText style={styles.heroSubtitle}>Our team typically responds within 24 hours.</AppText>
+          <AppText className="text-[14px] text-text-muted mt-1">Our team typically responds within 24 hours.</AppText>
         </View>
 
         {/* Search */}
-        <View style={styles.searchBar}>
+        <View className="flex-row items-center gap-2 bg-card rounded-[14px] border border-border px-3.5 py-2.5 mt-1">
           <Search size={16} color={COLORS.slateLight} />
           <RNTextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Search help articles"
             placeholderTextColor={COLORS.slateLight}
-            style={styles.searchInput}
+            className="flex-1 text-[14px] text-text p-0"
           />
         </View>
 
         {/* Recent */}
         {!query && recentTopics.length > 0 && (
-          <View style={styles.section}>
-            <AppText type="bold" style={styles.sectionHeading}>
+          <View className="mt-[25px]">
+            <AppText type="bold" className="text-[18px] text-text mb-[15px] ml-1">
               Recent
             </AppText>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
               {recentTopics.map((t) => (
-                <TouchableOpacity key={t.id} style={styles.recentChip} onPress={() => openTopic(t.id)}>
-                  <AppText style={styles.recentChipText} numberOfLines={1}>
+                <TouchableOpacity key={t.id} className="bg-[#FFF7CC] rounded-[16px] px-3.5 py-2 max-w-55" onPress={() => openTopic(t.id)}>
+                  <AppText className="text-[12.5px] text-text font-semibold" numberOfLines={1}>
                     {t.title}
                   </AppText>
                 </TouchableOpacity>
@@ -271,27 +269,27 @@ const SupportPage = () => {
           </View>
         )}
 
-        <View style={styles.section}>
-          <TouchableOpacity style={styles.contactCard} onPress={openEmail}>
-            <View style={styles.iconBox}>
+        <View className="mt-[25px]">
+          <TouchableOpacity className="flex-row items-center bg-card p-4.5 rounded-[20px] mb-3 gap-[15px] border border-border" onPress={openEmail}>
+            <View className="w-11 h-11 rounded-[14px] bg-[#FFF7CC] justify-center items-center">
               <Mail size={20} color={COLORS.primaryGold} />
             </View>
-            <View style={styles.flexOne}>
-              <AppText style={styles.cardLabel}>Email Support</AppText>
-              <AppText type="bold" style={styles.cardValue}>
+            <View className="flex-1">
+              <AppText className="text-[12px] text-text-muted uppercase font-bold">Email Support</AppText>
+              <AppText type="bold" className="text-[15px] text-text mt-px">
                 kokohorcircle@gmail.com
               </AppText>
             </View>
             <ChevronRight size={18} color={COLORS.slateLight} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.contactCard} onPress={openPhone}>
-            <View style={styles.iconBox}>
+          <TouchableOpacity className="flex-row items-center bg-card p-4.5 rounded-[20px] mb-3 gap-[15px] border border-border" onPress={openPhone}>
+            <View className="w-11 h-11 rounded-[14px] bg-[#FFF7CC] justify-center items-center">
               <Phone size={20} color={COLORS.primaryGold} />
             </View>
-            <View style={styles.flexOne}>
-              <AppText style={styles.cardLabel}>Call Support</AppText>
-              <AppText type="bold" style={styles.cardValue}>
+            <View className="flex-1">
+              <AppText className="text-[12px] text-text-muted uppercase font-bold">Call Support</AppText>
+              <AppText type="bold" className="text-[15px] text-text mt-px">
                 1 (800) 546-3733
               </AppText>
             </View>
@@ -300,11 +298,11 @@ const SupportPage = () => {
         </View>
 
         {/* Guides */}
-        <View style={styles.section}>
-          <AppText type="bold" style={styles.sectionHeading}>
+        <View className="mt-[25px]">
+          <AppText type="bold" className="text-[18px] text-text mb-[15px] ml-1">
             {query ? `Results for "${query}"` : "Guides"}
           </AppText>
-          <View style={styles.articleList}>
+          <View className="bg-card rounded-[24px] px-4 border border-border">
             {filtered.length === 0 ? (
               <AppText className="text-text-muted py-5 text-center">
                 No matching articles — try a different search.
@@ -313,15 +311,15 @@ const SupportPage = () => {
               filtered.map((t, i) => (
                 <View key={t.id}>
                   <TouchableOpacity
-                    style={[styles.articleRow, i === filtered.length - 1 && { borderBottomWidth: 0 }]}
+                    className={`flex-row items-center py-4.5 border-b-background gap-[15px] ${i === filtered.length - 1 ? "border-b-0" : "border-b"}`}
                     onPress={() => openTopic(t.id)}
                   >
-                    <View style={styles.articleIcon}>{t.icon}</View>
-                    <View style={styles.flexOne}>
-                      <AppText type="bold" style={styles.articleTitle}>
+                    <View className="w-9 h-9 rounded-[10px] bg-background justify-center items-center">{t.icon}</View>
+                    <View className="flex-1">
+                      <AppText type="bold" className="text-[15px] text-text">
                         {t.title}
                       </AppText>
-                      <AppText style={styles.articleDesc}>{t.desc}</AppText>
+                      <AppText className="text-[13px] text-text-muted mt-0.5">{t.desc}</AppText>
                     </View>
                     {expandedId === t.id ? (
                       <ChevronDown size={16} color={COLORS.border} />
@@ -330,8 +328,8 @@ const SupportPage = () => {
                     )}
                   </TouchableOpacity>
                   {expandedId === t.id && (
-                    <View style={styles.articleBody}>
-                      <AppText style={styles.articleBodyText}>{t.body}</AppText>
+                    <View className="px-0.5 pb-4">
+                      <AppText className="text-[13.5px] text-text-muted leading-[20px]">{t.body}</AppText>
                     </View>
                   )}
                 </View>
@@ -345,138 +343,5 @@ const SupportPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { COLORS } = buildPalette(c);
-  return StyleSheet.create({
-    container: { flex: 1, backgroundColor: COLORS.bg },
-    flexOne: { flex: 1 },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 20,
-      paddingVertical: 12,
-      backgroundColor: COLORS.card,
-      borderBottomWidth: 1,
-      borderBottomColor: COLORS.border,
-    },
-    headerBtn: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      backgroundColor: COLORS.bg,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    headerTitle: {
-      fontSize: 16,
-      color: COLORS.slateText,
-      textTransform: "uppercase",
-      letterSpacing: 1,
-    },
-
-    scrollContent: { paddingHorizontal: 20 },
-
-    heroSection: { alignItems: "center", marginTop: 30, marginBottom: 20 },
-    heroIconCircle: {
-      width: 70,
-      height: 70,
-      borderRadius: 25,
-      backgroundColor: COLORS.card,
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 15,
-    },
-    heroTitle: { fontSize: 24, color: COLORS.slateText, letterSpacing: -0.5 },
-    heroSubtitle: { fontSize: 14, color: COLORS.slateLight, marginTop: 4 },
-
-    searchBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      backgroundColor: COLORS.card,
-      borderRadius: 14,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      marginTop: 4,
-    },
-    searchInput: { flex: 1, fontSize: 14, color: COLORS.slateText, padding: 0 },
-
-    recentChip: {
-      backgroundColor: COLORS.goldLight,
-      borderRadius: 16,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      maxWidth: 220,
-    },
-    recentChipText: { fontSize: 12.5, color: COLORS.slateDark, fontWeight: "600" },
-
-    section: { marginTop: 25 },
-    sectionHeading: {
-      fontSize: 18,
-      color: COLORS.slateText,
-      marginBottom: 15,
-      marginLeft: 4,
-    },
-
-    contactCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: COLORS.card,
-      padding: 18,
-      borderRadius: 20,
-      marginBottom: 12,
-      gap: 15,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    iconBox: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: COLORS.goldLight,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    cardLabel: {
-      fontSize: 12,
-      color: COLORS.slateLight,
-      textTransform: "uppercase",
-      fontWeight: "700",
-    },
-    cardValue: { fontSize: 15, color: COLORS.slateText, marginTop: 1 },
-
-    articleList: {
-      backgroundColor: COLORS.card,
-      borderRadius: 24,
-      paddingHorizontal: 16,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    articleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 18,
-      borderBottomWidth: 1,
-      borderBottomColor: COLORS.bg,
-      gap: 15,
-    },
-    articleIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 10,
-      backgroundColor: COLORS.bg,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    articleTitle: { fontSize: 15, color: COLORS.slateText },
-    articleDesc: { fontSize: 13, color: COLORS.slateLight, marginTop: 2 },
-    articleBody: { paddingHorizontal: 2, paddingBottom: 16 },
-    articleBodyText: { fontSize: 13.5, color: COLORS.slateLight, lineHeight: 20 },
-  });
-});
 
 export default SupportPage;

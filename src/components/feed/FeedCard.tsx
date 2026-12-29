@@ -3,7 +3,6 @@ import { LinkifiedText } from "@/src/components/feed/LinkifiedText";
 import {
   View,
   TouchableOpacity,
-  StyleSheet,
   Share,
   Pressable,
   ActivityIndicator,
@@ -37,7 +36,6 @@ import { CommentCampaignSheet } from "@/src/components/feed/CommentCampaignSheet
 import { canModerate, adminDeletePost } from "@/src/services/moderationApi";
 import { useSingleFlight } from "@/src/utils/useSingleFlight";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { RootState, AppDispatch } from "@/src/redux/store";
 import { postShareUrl } from "@/src/redux/services/config";
 import { getMyReferralCode, withRef } from "@/src/services/referral";
@@ -56,6 +54,7 @@ import { appAlert } from "@/src/ui/Dialog";
 import { VerifiedBadge } from "@/src/components/VerifiedBadge";
 import { Avatar } from "@/src/components/Avatar";
 import { formatRelative } from "@/src/utils/timeFormat";
+import { hairline } from "@/src/theme/hairline";
 
 // Browsers: the post fills the whole card, with only the name beside the avatar.
 const isWeb = Platform.OS === "web";
@@ -155,8 +154,7 @@ export function FeedCard({
   onVotePoll,
   expanded = false,
 }: FeedCardProps) {
-  const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
   const families = useSelector((s: RootState) => s.family.families);
@@ -410,10 +408,10 @@ export function FeedCard({
   return (
     <Pressable
       onPress={openDetail}
-      style={({ pressed }) => [
-        styles.row,
-        pressed && !expanded && styles.rowPressed,
-      ]}
+      // Light: each post is a white, rounded card on the grey canvas.
+      // Dark: a flat list with hairline dividers.
+      className={`${isDark ? "m-3.5 web:m-0 px-3.5 web:px-4 pt-3 pb-2 border-b-border bg-background" : "mx-3 web:mx-2 my-1.5 px-4 pt-4 pb-2.5 rounded-[28px] web:rounded-[14px] bg-card web:border web:border-border"} ${expanded ? "" : isDark ? "active:bg-surface" : "active:bg-surface-alt"}`}
+      style={isDark && { borderBottomWidth: hairline }}
     >
       {/* Repost strip */}
       {content.repostOf && (
@@ -427,7 +425,7 @@ export function FeedCard({
 
       <View className="flex-row items-start">
         {/* Left avatar column */}
-        <View style={styles.avatar}>
+        <View className="w-10.5 h-10.5 rounded-[21px] web:rounded-[12px] bg-surface-alt items-center justify-center overflow-hidden mr-2.5 web:absolute web:top-0 web:left-0">
           <Avatar
             profilePicture={
               typeof author !== "string" ? author?.profilePicture : undefined
@@ -462,13 +460,13 @@ export function FeedCard({
                 setMenuVisible(true);
               }}
               hitSlop={8}
-              style={styles.moreBtn}
+              className="native:pl-1.5 py-0.5 web:px-[9px] web:py-[5px] web:-mb-2 web:rounded-[8px] web:border web:border-border"
             >
               <MoreIcon size={16} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.metaRow}>
+          <View className="flex-row items-center mt-px web:pl-13 web:min-h-6">
             {content.type !== "message" && (
               <AppText className="text-[13px] text-primary shrink-[0]" numberOfLines={1}>
                 {(content as any).meta?.educative
@@ -518,7 +516,7 @@ export function FeedCard({
           {!!content.body && (
             <View>
               <LinkifiedText
-                style={styles.body}
+                className="text-[15px] text-text mt-0.5 leading-[21px]"
                 numberOfLines={
                   shouldClampBody ? COLLAPSED_MAX_LINES : undefined
                 }
@@ -551,7 +549,7 @@ export function FeedCard({
 
           {/* Media grid (1 / 2 / 3+) */}
           {images.length > 0 && (
-            <View className={`flex-row flex-wrap mt-2.5 rounded-[16px] overflow-hidden border-border gap-0.5 ${(isWeb && images.length === 3) ? "aspect-[1.6]" : ""}`} style={styles.mediaGrid}>
+            <View className={`flex-row flex-wrap mt-2.5 rounded-[16px] overflow-hidden border-border gap-0.5 ${(isWeb && images.length === 3) ? "aspect-[1.6]" : ""}`} style={{ borderWidth: isWeb ? 0 : hairline }}>
               {images.slice(0, 4).map((img, idx) => (
                 <TouchableOpacity
                   key={`${img.url}-${idx}`}
@@ -575,7 +573,7 @@ export function FeedCard({
                     }
                   />
                   {idx === 3 && images.length > 4 && (
-                    <View style={styles.moreOverlay}>
+                    <View className="absolute inset-0 bg-overlay items-center justify-center">
                       <AppText type="bold" className="text-on-color text-[20px]">
                         +{images.length - 4}
                       </AppText>
@@ -707,7 +705,7 @@ export function FeedCard({
                       </AppText>
                       {c.createdAt ? ` · ${timeAgo(c.createdAt)}` : ""}
                     </AppText>
-                    <LinkifiedText style={styles.replyText}>{c.text || ""}</LinkifiedText>
+                    <LinkifiedText className="text-[14px] text-text mt-px leading-[19px]">{c.text || ""}</LinkifiedText>
                     <TouchableOpacity
                       onPress={() => startReply(c._id, authorName(c.author))}
                       hitSlop={6}
@@ -989,8 +987,7 @@ export function FeedCard({
               value={editBody}
               onChangeText={setEditBody}
               multiline
-              className="min-h-25 text-[15px] text-text mb-3.5"
-              style={styles.editInput}
+              className="min-h-25 text-[15px] text-text mb-3.5 align-top"
               placeholder="What's on your mind?"
               placeholderTextColor={colors.placeholder}
             />
@@ -1009,59 +1006,3 @@ export function FeedCard({
     </Pressable>
   );
 }
-
-const useStyles = makeThemedStyles((c, isDark) => ({
-  editInput: { textAlignVertical: "top" },
-  // Light: each post is a white, borderless, rounded card floating on the
-  // grey canvas. Dark keeps the flat list with hairline dividers.
-  row: isDark
-    ? {
-        margin: isWeb ? 0 : 14,
-        paddingHorizontal: isWeb ? 16 : 14,
-        paddingTop: 12,
-        paddingBottom: 8,
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: c.border,
-        backgroundColor: c.background,
-      }
-    : {
-        marginHorizontal: isWeb ? 8 : 12,
-        marginVertical: 6,
-        paddingHorizontal: 16,
-        paddingTop: 16,
-        paddingBottom: 10,
-        borderRadius: isWeb ? 14 : 28,
-        backgroundColor: c.card,
-        ...(isWeb && { borderWidth: 1, borderColor: c.border }),
-      },
-  rowPressed: { backgroundColor: isDark ? c.surface : c.surfaceAlt },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: isWeb ? 12 : 21,
-    backgroundColor: c.surfaceAlt,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    marginRight: 10,
-    ...(isWeb && { position: "absolute", top: 0, left: 0 }),
-  },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 1,
-    ...(isWeb && { paddingLeft: 52, minHeight: 24 }),
-  },
-  moreBtn: isWeb
-    ? { paddingHorizontal: 9, paddingVertical: 5, marginBottom: -8, borderRadius: 8, borderWidth: 1, borderColor: c.border }
-    : { paddingLeft: 6, paddingVertical: 2 },
-  body: { fontSize: 15, color: c.text, marginTop: 2, lineHeight: 21 },
-  mediaGrid: { borderWidth: isWeb ? 0 : StyleSheet.hairlineWidth },
-  moreOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: c.overlay,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  replyText: { fontSize: 14, color: c.text, marginTop: 1, lineHeight: 19 },
-}));

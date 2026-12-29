@@ -9,7 +9,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  StyleSheet,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -22,6 +21,7 @@ import {
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
+import { hairline } from "@/src/theme/hairline";
 
 /**
  * App-wide confirm / alert dialog in the app's own theme, replacing the
@@ -117,7 +117,7 @@ function TopLayer({
   if (Platform.OS === "ios") {
     return (
       <FullWindowOverlay>
-        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+        <View className="absolute inset-0" pointerEvents="box-none">
           {children}
         </View>
       </FullWindowOverlay>
@@ -315,20 +315,18 @@ function DialogView({
   return (
     <TopLayer onRequestClose={dismiss}>
       <Animated.View
-        style={[
-          styles.backdrop,
-          { backgroundColor: colors.overlay, opacity: anim },
-        ]}
+        className="absolute inset-0 z-9999 items-center justify-center p-6 bg-overlay"
+        style={{ opacity: anim }}
       >
         <Pressable
-          style={StyleSheet.absoluteFill}
+          className="absolute inset-0"
           onPress={dismiss}
           accessibilityLabel="Close dialog"
         />
         <Animated.View
           accessibilityRole="alert"
           className="w-full max-w-95 rounded-[22px] px-5 pt-5.5 pb-4.5 items-center bg-modal-background border-border"
-          style={[styles.card, { opacity: anim, transform: [
+          style={[{ borderWidth: hairline }, { opacity: anim, transform: [
                 {
                   scale: anim.interpolate({
                     inputRange: [0, 1],
@@ -387,13 +385,3 @@ function DialogView({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    zIndex: 9999,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  card: { borderWidth: StyleSheet.hairlineWidth },
-});

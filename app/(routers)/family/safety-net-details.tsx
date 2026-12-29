@@ -39,7 +39,6 @@ import {
   updateSafetyNet,
 } from "@/src/redux/slices/safetyNet";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { appAlert } from "@/src/ui/Dialog";
@@ -54,7 +53,6 @@ const { width, height } = Dimensions.get("window");
 
 const SafetyNetDetails = () => {
   const sheetInset = useModalBottomInset();
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const router = useRouter();
@@ -532,7 +530,7 @@ const SafetyNetDetails = () => {
           <View className="flex-1 bg-[rgba(0,0,0,0.6)] justify-center p-6">
             <View
               className="bg-modal-background rounded-[24px] p-6"
-              style={sheetBottomPadding(styles.editModalContent, sheetInset)}
+              style={sheetBottomPadding(24, sheetInset)}
             >
               <View className="flex-row justify-between items-center mb-4">
                 <AppText type="bold" className="text-[18px] text-text">
@@ -604,7 +602,7 @@ const SafetyNetDetails = () => {
           {selectedImage && (
             <Image
               source={{ uri: selectedImage }}
-              style={styles.zoomedImage}
+              style={{ width: width, height: height * 0.8 }}
               resizeMode="contain"
             />
           )}
@@ -616,7 +614,7 @@ const SafetyNetDetails = () => {
         <View className="flex-1 bg-[rgba(0,0,0,0.6)] justify-center p-6">
           <View
             className="bg-modal-background rounded-[28px] p-6 items-center"
-            style={sheetBottomPadding(styles.modalContent, sheetInset)}
+            style={sheetBottomPadding(24, sheetInset)}
           >
             <View className="w-14 h-14 rounded-[28px] bg-danger-soft justify-center items-center mb-4">
               <Trash2 size={28} color={tc.danger} />
@@ -658,23 +656,6 @@ const SafetyNetDetails = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-    editModalContent: {
-      backgroundColor: c.modalBackground,
-      borderRadius: 24,
-      padding: 24,
-    },
-    zoomedImage: { width: width, height: height * 0.8 },
-    modalContent: {
-      backgroundColor: c.modalBackground,
-      borderRadius: 28,
-      padding: 24,
-      alignItems: "center",
-    },
-  };
-});
 
 // A vault opened from a notification or link is locked too.
 export default withVaultLock(SafetyNetDetails);

@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Switch,
   TextInput,
   TouchableOpacity,
@@ -22,6 +21,7 @@ import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 import axiosInstance from "@/src/redux/services/axiosInstance";
+import { hairline } from "@/src/theme/hairline";
 
 /**
  * Referral wallet: what you've earned from referrals, withdrawals to your
@@ -221,7 +221,7 @@ export default function WalletScreen() {
 
   const card = { backgroundColor: colors.card, borderColor: colors.border };
   const inputStyle = [
-    s.input,
+    { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
     { color: colors.text, borderColor: colors.border, backgroundColor: colors.inputBackground },
   ];
   const label = (t: string) => (
@@ -251,7 +251,7 @@ export default function WalletScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-3 border-b-border" style={s.header}>
+      <View className="flex-row items-center justify-between px-4 py-3 border-b-border" style={{ borderBottomWidth: hairline }}>
         <TouchableOpacity
           hitSlop={12}
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/home"))}
@@ -281,7 +281,7 @@ export default function WalletScreen() {
         {loading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : !data ? (
-          <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+          <View className="rounded-[24px] p-4.5" style={[{ borderWidth: hairline }, card]}>
             <AppText className="text-danger">{error}</AppText>
             <TouchableOpacity onPress={load} className="mt-2.5">
               <AppText type="bold" className="text-primary">
@@ -292,7 +292,7 @@ export default function WalletScreen() {
         ) : (
           <>
             {/* Balance */}
-            <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+            <View className="rounded-[24px] p-4.5" style={[{ borderWidth: hairline }, card]}>
               <AppText className="text-text-muted text-[12px]">AVAILABLE BALANCE</AppText>
               <AppText type="bold" className="text-text text-[34px] mt-1">
                 {money(data.wallet.balance)}
@@ -330,7 +330,7 @@ export default function WalletScreen() {
             </View>
 
             {/* Withdraw */}
-            <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+            <View className="rounded-[24px] p-4.5" style={[{ borderWidth: hairline }, card]}>
               <AppText type="bold" className="text-text text-[16px]">
                 Withdraw to your bank
               </AppText>
@@ -420,7 +420,7 @@ export default function WalletScreen() {
                       : "Rejected · refunded"
                     : "";
                 return (
-                  <View key={t._id} className="flex-row items-center gap-3 rounded-[20px] p-3.5" style={[s.txRow, card]}>
+                  <View key={t._id} className="flex-row items-center gap-3 rounded-[20px] p-3.5" style={[{ borderWidth: hairline }, card]}>
                     <View
                       className={`w-9.5 h-9.5 rounded-[19px] items-center justify-center ${credit ? "bg-success-soft" : "bg-surface-alt"}`}
                     >
@@ -467,7 +467,7 @@ export default function WalletScreen() {
                 </View>
 
                 {admin && (
-                  <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+                  <View className="rounded-[24px] p-4.5" style={[{ borderWidth: hairline }, card]}>
                     <AppText className="text-text-muted text-[12px]">ALL USERS</AppText>
                     <View className="flex-row gap-2 mt-3.5">
                       {[
@@ -486,7 +486,7 @@ export default function WalletScreen() {
                   </View>
                 )}
 
-                <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+                <View className="rounded-[24px] p-4.5" style={[{ borderWidth: hairline }, card]}>
                   <AppText type="bold" className="text-text">
                     Bonus & limits
                   </AppText>
@@ -560,7 +560,7 @@ export default function WalletScreen() {
                   <AppText className="text-text-muted">No requests waiting.</AppText>
                 ) : (
                   admin!.withdrawals.map((w) => (
-                    <View key={w._id} className="rounded-[24px] p-4.5" style={[s.card, card]}>
+                    <View key={w._id} className="rounded-[24px] p-4.5" style={[{ borderWidth: hairline }, card]}>
                       <View className="flex-row justify-between">
                         <AppText type="bold" className="text-text">
                           {w.user?.name || "Unknown user"}
@@ -616,15 +616,3 @@ export default function WalletScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  header: { borderBottomWidth: StyleSheet.hairlineWidth },
-  card: { borderWidth: StyleSheet.hairlineWidth },
-  input: {
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-  },
-  txRow: { borderWidth: StyleSheet.hairlineWidth },
-});

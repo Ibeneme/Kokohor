@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import {
   View,
-  StyleSheet,
   TouchableOpacity,
   Animated,
   BackHandler,
@@ -313,7 +312,7 @@ export default function CallScreen() {
             <RTCView
               key={remoteVideoURL}
               streamURL={remoteVideoURL}
-              style={styles.absoluteBackground}
+              style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, width: "100%", height: "100%" }}
               // A phone's upright picture would be mostly cut off on a wide screen.
               objectFit={Platform.OS === "web" ? "contain" : "cover"}
               mirror={false}
@@ -322,11 +321,11 @@ export default function CallScreen() {
           ) : remotePicture ? (
             <Image
               source={{ uri: remotePicture }}
-              style={styles.absoluteBackground}
+              className="absolute inset-0 w-full h-full"
               contentFit="cover"
             />
           ) : (
-            <View style={[styles.absoluteBackground, styles.fallbackBg]} />
+            <View className="absolute inset-0 w-full h-full bg-[#141416]" />
           )}
 
           <View className="absolute top-22.5 right-5 w-25 h-35 bg-[#141416] rounded-[12px] border border-[#26262A] z-2 overflow-hidden justify-end items-center pb-1.5">
@@ -334,13 +333,13 @@ export default function CallScreen() {
               <RTCView
                 key={localVideoURL}
                 streamURL={localVideoURL}
-                style={styles.previewImage}
+                style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, width: "100%", height: "100%" }}
                 objectFit="cover"
                 mirror={isFrontCamera}
                 zOrder={1}
               />
             ) : (
-              <View style={styles.previewFallback} />
+              <View className="absolute inset-0 bg-[#141416]" />
             )}
             <AppText className="text-[#FAFAFA] text-[10px] bg-[rgba(0,0,0,0.6)] px-1.5 py-0.5 rounded-[4px] overflow-hidden">
               {localVideoStream
@@ -353,7 +352,7 @@ export default function CallScreen() {
 
           <View
             pointerEvents="none"
-            style={remoteVideoURL ? styles.overlayLight : styles.overlay}
+            className={`${remoteVideoURL ? "absolute inset-0 bg-[rgba(9,9,11,0.2)] z-0" : "absolute inset-0 bg-[rgba(9,9,11,0.55)] z-0"}`}
           />
 
           <SafeAreaView className="flex-1 justify-between z-1">
@@ -383,7 +382,7 @@ export default function CallScreen() {
                   {callStatus === "connected" && (
                     <View className="w-[7px] h-[7px] rounded-[4px] bg-[#22C55E]" />
                   )}
-                  <AppText type="medium" className="text-white text-[13px]" style={styles.topTimer}>
+                  <AppText type="medium" className="text-white text-[13px] tabular-nums">
                     {callStatus === "connected"
                       ? formatDuration(callDuration)
                       : callStatus === "ringing"
@@ -519,14 +518,14 @@ export default function CallScreen() {
           {remotePicture ? (
             <Image
               source={{ uri: remotePicture }}
-              style={styles.absoluteBackground}
+              className="absolute inset-0 w-full h-full"
               contentFit="cover"
             />
           ) : (
-            <View style={[styles.absoluteBackground, styles.fallbackBg]} />
+            <View className="absolute inset-0 w-full h-full bg-[#141416]" />
           )}
 
-          <View style={styles.overlay} />
+          <View className="absolute inset-0 bg-[rgba(9,9,11,0.55)] z-0" />
 
           <SafeAreaView className="flex-1 justify-between z-1">
             <View
@@ -672,33 +671,3 @@ export default function CallScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  absoluteBackground: {
-    ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
-  },
-  fallbackBg: {
-    backgroundColor: "#141416",
-  },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(9, 9, 11, 0.55)",
-    zIndex: 0,
-  },
-  overlayLight: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(9, 9, 11, 0.2)",
-    zIndex: 0,
-  },
-  topTimer: { fontVariant: ["tabular-nums"] },
-  previewImage: {
-    ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
-  },
-  previewFallback: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: COLORS.surface,
-  },
-});

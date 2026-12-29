@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import {
   View,
   TouchableOpacity,
-  StyleSheet,
   Platform,
   ScrollView,
   FlatList,
@@ -210,8 +209,7 @@ const CreateTaskPage = () => {
 
           <AppText className="text-[11px] tracking-[1px] mb-2 mt-6 font-extrabold text-text-muted">REPORT / DETAILS</AppText>
           <TextInput
-            className="border-b-0 py-3 text-[16px] h-30 p-3 rounded-[12px] mt-2.5 bg-input-background text-text"
-            style={styles.textarea}
+            className="border-b-0 py-3 text-[16px] h-30 p-3 rounded-[12px] mt-2.5 bg-input-background text-text align-top"
             placeholder="Add a long report here..."
             placeholderTextColor={colors.placeholder}
             value={details}
@@ -265,9 +263,5 @@ const CreateTaskPage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  textarea: { textAlignVertical: "top" },
-});
 
 export default CreateTaskPage;

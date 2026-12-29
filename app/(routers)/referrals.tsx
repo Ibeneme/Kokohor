@@ -4,7 +4,6 @@ import {
   RefreshControl,
   ScrollView,
   Share,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
   View,
@@ -24,6 +23,7 @@ import {
   getPendingReferral,
   normalizeReferralCode,
 } from "@/src/services/referral";
+import { hairline } from "@/src/theme/hairline";
 
 /**
  * Invite & referrals: my code and link, how the invites are doing, who
@@ -113,7 +113,7 @@ export default function ReferralsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-3 border-b-border" style={s.header}>
+      <View className="flex-row items-center justify-between px-4 py-3 border-b-border" style={{ borderBottomWidth: hairline }}>
         <TouchableOpacity
           hitSlop={12}
           onPress={() =>
@@ -315,6 +315,3 @@ export default function ReferralsScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  header: { borderBottomWidth: StyleSheet.hairlineWidth },
-});

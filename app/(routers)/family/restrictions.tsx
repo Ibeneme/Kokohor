@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Switch,
   TextInput,
   ActivityIndicator,
@@ -190,8 +189,7 @@ const MemberRestrictionsPage = () => {
             <AppText className="text-[12px] text-[#9CA3AF] mb-[15px]">(optional)</AppText>
           </View>
           <TextInput
-            className="bg-white rounded-[15px] p-[15px] border border-[#E5E7EB] text-[15px]"
-            style={styles.reasonInput}
+            className="bg-white rounded-[15px] p-[15px] border border-[#E5E7EB] text-[15px] align-top"
             placeholder="Why are you restricting/promoting this member?"
             value={reason}
             onChangeText={setReason}
@@ -214,9 +212,5 @@ const MemberRestrictionsPage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  reasonInput: { textAlignVertical: "top" },
-});
 
 export default MemberRestrictionsPage;

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useCallback } from "react";
-import { Animated, StyleSheet, View, Platform } from "react-native";
+import { Animated, View, Platform } from "react-native";
 import { Image } from "expo-image"; // Ensure you use expo-image for better performance
 import { BlurView } from "expo-blur";
 import ImportedImages from "../../../assets/images/kindred.png";
@@ -59,27 +59,28 @@ const SpinnerLoader: React.FC<Props> = ({
 
   return (
     <View
-      className="absolute top-0 bottom-0 left-0 right-0 justify-center items-center z-99999"
+      className="absolute inset-0 justify-center items-center z-99999"
       style={{ backgroundColor: overlayColor }}
       pointerEvents="auto"
     >
       {/* Full-screen blur */}
       {Platform.OS === "android" ? (
-        <View style={StyleSheet.absoluteFill}>
+        <View className="absolute inset-0">
           {/* Fallback overlay for Android */}
           <View
-            style={[StyleSheet.absoluteFill, { backgroundColor: overlayColor }]}
+            className="absolute inset-0"
+            style={{ backgroundColor: overlayColor }}
           />
           <BlurView
             intensity={blurIntensity}
-            style={StyleSheet.absoluteFill}
+            className="absolute inset-0"
             tint="default"
           />
         </View>
       ) : (
         <BlurView
           intensity={blurIntensity}
-          style={StyleSheet.absoluteFill}
+          className="absolute inset-0"
           tint="dark"
         />
       )}

@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Dimensions,
   Platform,
   KeyboardAvoidingView,
@@ -28,7 +27,6 @@ import { useDispatch } from "react-redux";
 import { AppDispatch } from "@/src/redux/store";
 import { createFamily, getFamilies } from "@/src/redux/slices/familySlice";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 const { width } = Dimensions.get("window");
@@ -47,7 +45,6 @@ const categoryThemes: Record<
 };
 
 const CreateFamilyPage = () => {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const router = useRouter();
@@ -210,8 +207,7 @@ const CreateFamilyPage = () => {
                 DESCRIPTION (OPTIONAL)
               </AppText>
               <TextInput
-                className="text-text text-[15px] font-semibold py-2.5 min-h-20"
-                style={styles.textArea}
+                className="text-text text-[15px] font-semibold py-2.5 min-h-20 align-top"
                 placeholder="Share the purpose of this circle..."
                 placeholderTextColor={tc.placeholder}
                 multiline
@@ -252,11 +248,5 @@ const CreateFamilyPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-  textArea: { textAlignVertical: "top" },
-};
-});
 
 export default CreateFamilyPage;

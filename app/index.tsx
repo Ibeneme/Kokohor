@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { View, ActivityIndicator, StyleSheet } from "react-native";
+import { View, ActivityIndicator, } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { AppText } from "@/src/ui/AppText";
 import { getAuthToken } from "@/src/redux/services/secureStore";

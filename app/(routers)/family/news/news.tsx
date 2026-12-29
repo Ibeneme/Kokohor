@@ -4,7 +4,6 @@ import {
   View,
   FlatList,
   TouchableOpacity,
-  StyleSheet,
   RefreshControl,
   KeyboardAvoidingView,
   Platform,
@@ -517,7 +516,7 @@ export default function NewsFeedPage() {
       <Modal visible={!!zoomImage} transparent animationType="fade">
         <View className="flex-1 bg-[rgba(0,0,0,0.95)] justify-center items-center">
           <TouchableOpacity
-            className="absolute top-0 bottom-0 left-0 right-0"
+            className="absolute inset-0"
             onPress={() => setZoomImage(null)}
           />
           <Image

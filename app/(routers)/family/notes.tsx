@@ -55,7 +55,6 @@ import {
   attachmentCount,
 } from "@/src/components/AttachmentsPanel";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { appAlert } from "@/src/ui/Dialog";
@@ -80,7 +79,6 @@ const snapshotKey = (s: Snapshot) =>
 
 const NotesPage = () => {
   const [passcodeSheet, setPasscodeSheet] = useState(false);
-  const styles = useStyles();
   const tc = useTheme().colors;
   const sheetInset = useModalBottomInset();
   const router = useRouter();
@@ -877,7 +875,7 @@ const NotesPage = () => {
           <SafeAreaView
             edges={["bottom"]}
             className="bg-modal-background rounded-[24px] p-6 w-full max-w-90 items-center"
-            style={sheetBottomPadding(styles.confirmCard, sheetInset)}
+            style={sheetBottomPadding(24, sheetInset)}
           >
             <AppText type="bold" className="text-[18px] text-text mb-2">
               {activeTab === "trash" ? "Delete Forever?" : "Delete Note?"}
@@ -927,18 +925,6 @@ const NotesPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => ({
-
-  confirmCard: {
-    backgroundColor: c.modalBackground,
-    borderRadius: 24,
-    padding: 24,
-    width: "100%",
-    maxWidth: 360,
-    alignItems: "center",
-  },
-}));
 
 // Same passcode lock as Safety Net (src/services/vaultLock.ts).
 export default withVaultLock(NotesPage, { area: "notes" });

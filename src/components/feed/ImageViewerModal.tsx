@@ -6,12 +6,10 @@ import {
   TouchableOpacity,
   Text,
   Dimensions,
-  StyleSheet,
 } from "react-native";
 import { Modal } from "@/src/ui/AppModal";
 import { X } from "lucide-react-native";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 export interface ImageViewerModalProps {
   visible: boolean;
   images: { url: string }[];
@@ -27,7 +25,6 @@ export function ImageViewerModal({
   initialIndex = 0,
   onClose,
 }: ImageViewerModalProps) {
-  const styles = useStyles();
 
   const listRef = useRef<FlatList>(null);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
@@ -72,11 +69,11 @@ export function ImageViewerModal({
           }}
           keyExtractor={(item, index) => item.url + index}
           renderItem={({ item }) => (
-            <View className="items-center justify-center" style={styles.page}>
+            <View className="items-center justify-center" style={{ width: SCREEN_WIDTH }}>
               <Image
                 source={{ uri: item.url }}
                 className="h-[80%]"
-                style={styles.fullImage}
+                style={{ width: SCREEN_WIDTH }}
                 resizeMode="contain"
               />
             </View>
@@ -87,9 +84,3 @@ export function ImageViewerModal({
   );
 }
 
-const useStyles = makeThemedStyles((c) => {
-  return {
-  page: { width: SCREEN_WIDTH },
-  fullImage: { width: SCREEN_WIDTH },
-};
-});

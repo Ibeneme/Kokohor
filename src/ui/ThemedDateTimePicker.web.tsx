@@ -4,7 +4,6 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react-
 import { AppText } from "@/src/ui/AppText";
 import { PopupCard } from "@/src/ui/PopupCard";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import type { ThemedDateTimePickerProps } from "./ThemedDateTimePicker";
 
 /**
@@ -58,7 +57,6 @@ function Column({ name, items, selected, onPick }: {
 export function ThemedDateTimePicker({
   value, onChange, mode = "date", minimumDate, maximumDate, testID,
 }: ThemedDateTimePickerProps) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const [draft, setDraft] = useState(() => new Date(value));
@@ -186,7 +184,7 @@ export function ThemedDateTimePicker({
             ) : (
               <View className="flex-row flex-wrap content-start h-73.5">
                 {range(7).map((i) => (
-                  <View key={`w${i}`} className="h-10.5 items-center justify-center" style={styles.cell}>
+                  <View key={`w${i}`} className="h-10.5 items-center justify-center w-1/7">
                     <AppText className="text-[12px] text-text-muted">
                       {/* 1 Jan 2023 was a Sunday. */}
                       {new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
@@ -194,7 +192,7 @@ export function ThemedDateTimePicker({
                   </View>
                 ))}
                 {cells.map((day, i) => {
-                  if (!day) return <View key={`e${i}`} className="h-10.5 items-center justify-center" style={styles.cell} />;
+                  if (!day) return <View key={`e${i}`} className="h-10.5 items-center justify-center w-1/7" />;
                   const d = new Date(year, month.getMonth(), day);
                   const on = dayStart(d) === dayStart(draft);
                   const isToday = dayStart(d) === dayStart(today);
@@ -206,8 +204,7 @@ export function ThemedDateTimePicker({
                       accessibilityRole="button"
                       accessibilityLabel={d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
                       {...{ "aria-pressed": on }}
-                      className="h-10.5 items-center justify-center"
-                      style={styles.cell}
+                      className="h-10.5 items-center justify-center w-1/7"
                       onPress={() => pickDay(d)}
                     >
                       <View
@@ -293,6 +290,3 @@ export function ThemedDateTimePicker({
 
 export default ThemedDateTimePicker;
 
-const useStyles = makeThemedStyles((c) => ({
-  cell: { width: `${100 / 7}%` },
-}));

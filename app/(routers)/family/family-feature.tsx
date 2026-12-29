@@ -4,7 +4,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   Dimensions,
   ActivityIndicator,
   TextInput,
@@ -173,7 +172,7 @@ const FamilyFeaturePage = () => {
           <AppText className="text-text-muted">No {type} yet. Create one!</AppText>
         ) : (
           featureList.map((item) => (
-            <View key={item._id} className="rounded-[16px] p-4 border bg-card border-border" style={styles.itemCard}>
+            <View key={item._id} className="rounded-[16px] p-4 border bg-card border-border" style={{ width: ITEM_WIDTH }}>
               <AppText type="bold" className="text-text">{item.title}</AppText>
               {item.body && <AppText className="text-text-muted">{item.body}</AppText>}
               {item.meta?.deadline && (
@@ -197,9 +196,5 @@ const FamilyFeaturePage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  itemCard: { width: ITEM_WIDTH },
-});
 
 export default FamilyFeaturePage;

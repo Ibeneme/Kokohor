@@ -1,6 +1,6 @@
 import { Tabs, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState, useMemo } from "react";
-import { StyleSheet, View, Platform, TouchableOpacity } from "react-native";
+import { View, Platform, TouchableOpacity } from "react-native";
 import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Modal } from "@/src/ui/AppModal";
 import {
@@ -28,11 +28,12 @@ import { useFamilyActivityTracker } from "@/src/hooks/useFamilyActivityTracker";
 import { isFamilyBlocked } from "@/src/redux/slices/moderationSlice";
 
 import {
-  makeThemedStyles,
+  
   makeThemedPalette,
   withAlpha,
 } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
+import { hairline } from "@/src/theme/hairline";
 
 const buildPalette = (c: ThemeColors) => ({
   BAR_BG: c.tabBarBackground,
@@ -297,13 +298,12 @@ const CustomTabBar = ({
 }: any) => {
   const { INACTIVE_ICON, ACTIVE_ICON } =
     usePalette();
-  const styles = useStyles();
   const insets = useSafeAreaInsets();
 
   const bottomPad = Math.max(insets.bottom, Platform.OS === "ios" ? 12 : 10);
 
   return (
-    <View className="flex-row items-center bg-tab-bar-background border-t-border pt-1.5 px-2" style={[styles.dockBar, { paddingBottom: bottomPad }]}>
+    <View className="flex-row items-center bg-tab-bar-background border-t-border pt-1.5 px-2" style={[{ borderTopWidth: hairline }, { paddingBottom: bottomPad }]}>
       {state.routes.map((route: any, index: number) => {
         const isFocused = state.index === index;
         const label =
@@ -350,7 +350,7 @@ const CustomTabBar = ({
             {/* Top active rail */}
             <View className={`absolute -top-1.5 w-6 h-[2.5px] rounded-bl-[2px] rounded-br-[2px] bg-primary ${isFocused ? "opacity-100" : "opacity-0"}`} />
 
-            <View className="w-11 h-7.5 rounded-[15px] justify-center items-center mb-[3px]" style={[isFocused && styles.iconPillActive]}>
+            <View className={`w-11 h-7.5 rounded-[15px] justify-center items-center mb-[3px] ${isFocused ? "bg-primary/14" : ""}`}>
               <View className="relative justify-center items-center">
                 {route.name === "home" && (
                   <Home color={iconColor} size={20} strokeWidth={strokeWidth} />
@@ -400,14 +400,3 @@ const CustomTabBar = ({
   );
 };
 
-const useStyles = makeThemedStyles((c) => {
-  const { BAR_BG, BAR_BORDER, ACCENT, ACCENT_SOFT, BADGE_RED } =
-    buildPalette(c);
-  return {
-    dockBar: { borderTopWidth: StyleSheet.hairlineWidth },
-    iconPillActive: {
-      backgroundColor: ACCENT_SOFT,
-    },
-
-  };
-});

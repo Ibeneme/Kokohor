@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Keyboard, Platform, StyleSheet } from "react-native";
+import { Keyboard, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSystemInsets } from "@/src/ui/NavBarSafeArea";
 
@@ -55,18 +55,12 @@ function useKeyboardOpen(): boolean {
 }
 
 /**
- * For a bottom sheet's container: its own bottom padding plus the safe-area
- * inset, so the last field / button isn't under the Android nav bar (modals
- * are edge-to-edge on Android too).
- *   <View style={[styles.sheet, sheetBottomPadding(styles.sheet, inset)]}>
+ * For a bottom sheet's container: its own bottom padding (`base`, the same as
+ * its p-* class) plus the safe-area inset, so the last field / button isn't
+ * under the Android nav bar (modals are edge-to-edge on Android too).
+ *   <View className="p-6" style={sheetBottomPadding(24, inset)}>
  */
-export function sheetBottomPadding(style: any, inset: number) {
-  const flat = StyleSheet.flatten(style) || {};
-  const base =
-    (typeof flat.paddingBottom === "number" && flat.paddingBottom) ||
-    (typeof flat.paddingVertical === "number" && flat.paddingVertical) ||
-    (typeof flat.padding === "number" && flat.padding) ||
-    0;
+export function sheetBottomPadding(base: number, inset: number) {
   return { paddingBottom: base + inset };
 }
 

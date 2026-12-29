@@ -6,7 +6,6 @@ import {
   Image,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
 } from "react-native";
 import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
@@ -18,6 +17,7 @@ import { ImageViewerModal } from "@/src/components/feed/ImageViewerModal";
 
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { useModalBottomInset, sheetBottomPadding } from "@/src/hooks/useBottomInset";
+import { hairline } from "@/src/theme/hairline";
 function authorName(author: FeedAuthor | string | null | undefined): string {
   if (!author || typeof author === "string") return "Someone";
   return [author.firstName, author.lastName].filter(Boolean).join(" ") || "Someone";
@@ -74,7 +74,7 @@ export function ContentDetailModal({
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoider>
       <View className="flex-1 pt-12.5 bg-background">
-        <View className="flex-row items-center justify-between px-4.5 pb-3.5 border-b-divider" style={styles.header}>
+        <View className="flex-row items-center justify-between px-4.5 pb-3.5 border-b-divider" style={{ borderBottomWidth: hairline }}>
           <View className="rounded-[8px] px-2.5 py-[5px] bg-input-background">
             <Text style={[typeStyle.label, { color: colors.textMuted }]}>
               {TYPE_LABEL[content.type] || content.type}
@@ -130,7 +130,7 @@ export function ContentDetailModal({
             </ScrollView>
           )}
 
-          <View className="my-4 bg-divider" style={styles.divider} />
+          <View className="my-4 bg-divider" style={{ height: hairline }} />
 
           <View className="flex-row items-center">
             <MessageCircle size={16} color={colors.textMuted} />
@@ -159,7 +159,7 @@ export function ContentDetailModal({
 
         <View
           className="flex-row items-center p-3.5 border-t-divider"
-          style={[styles.commentInputRow, sheetBottomPadding(styles.commentInputRow, sheetInset)]}
+          style={[{ borderTopWidth: hairline }, sheetBottomPadding(14, sheetInset)]}
         >
           <TextInput
             value={draft}
@@ -187,13 +187,3 @@ export function ContentDetailModal({
   );
 }
 
-const styles = StyleSheet.create({
-  header: { borderBottomWidth: StyleSheet.hairlineWidth },
-  divider: { height: StyleSheet.hairlineWidth },
-  commentInputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-});
