@@ -1,7 +1,7 @@
 import { Tabs, useFocusEffect } from "expo-router";
 import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { StyleSheet, View, Platform, TouchableOpacity } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Modal } from "@/src/ui/AppModal";
 import {
   Home,
@@ -46,6 +46,20 @@ const buildPalette = (c: ThemeColors) => ({
   BADGE_RED: c.danger,
 });
 const usePalette = makeThemedPalette(buildPalette);
+
+/**
+ * The tab bar already covers the home-indicator area. Phones work that out by
+ * themselves; browsers don't, and left an empty band above the bar.
+ */
+function AboveTabBar({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  if (Platform.OS !== "web") return <>{children}</>;
+  return (
+    <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
+      {children}
+    </SafeAreaInsetsContext.Provider>
+  );
+}
 
 export default function TabLayout() {
   const { BADGE_RED } = usePalette();
@@ -197,6 +211,7 @@ export default function TabLayout() {
   return (
     <View style={{ flex: 1 }}>
       <Tabs
+        screenLayout={({ children }) => <AboveTabBar>{children}</AboveTabBar>}
         tabBar={(props) =>
           isSuspended || isDesktop ? null : (
             <CustomTabBar
