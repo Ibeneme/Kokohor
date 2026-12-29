@@ -27,7 +27,7 @@ import {
   setLimitReached,
 } from "@/src/redux/slices/aiSlice";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 const buildPalette = (c: ThemeColors) => ({
@@ -41,9 +41,7 @@ const buildPalette = (c: ThemeColors) => ({
 });
 const usePalette = makeThemedPalette(buildPalette);
 
-
 const SanctuaryAI = () => {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const router = useRouter();
@@ -148,47 +146,47 @@ const SanctuaryAI = () => {
   const limit = credits?.limit ?? 0;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* HEADER */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+      <View className="flex-row items-center p-3">
+        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 justify-center items-center">
           <ChevronLeft size={22} />
         </TouchableOpacity>
 
-        <View style={{ flex: 1, alignItems: "center" }}>
+        <View className="flex-1 items-center">
           <AppText type="bold">AI Chat</AppText>
           {/* <AppText style={{ fontSize: 12 }}>{familyName}</AppText> */}
         </View>
 
         <TouchableOpacity
           onPress={() => dispatch(clearAiChat())}
-          style={styles.iconBtn}
+          className="w-10 h-10 justify-center items-center"
         >
           <Trash2 size={20} />
         </TouchableOpacity>
       </View>
 
       {/* CREDITS */}
-      <View style={styles.credits}>
+      <View className="flex-row gap-1.5 px-3 pb-1.5">
         <Zap size={14} color={tc.primaryDark} />
-        <AppText style={{ fontSize: 13 }}>
+        <AppText className="text-[13px]">
           {remaining} / {limit} chats left today
         </AppText>
       </View>
 
       {/* CHAT */}
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <View style={{ flex: 1 }}>
+        <View className="flex-1">
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+            contentContainerClassName="p-4 pb-30"
             keyboardShouldPersistTaps="handled"
           >
             {messages.length === 0 && (
-              <View style={styles.empty}>
+              <View className="items-center mt-20 gap-2">
                 <Sparkles size={30} />
                 <AppText type="bold">Ask anything</AppText>
                 <AppText style={{ color: tc.textMuted }}>
@@ -203,19 +201,16 @@ const SanctuaryAI = () => {
               return (
                 <View
                   key={msg.id}
-                  style={[styles.row, isUser ? styles.userRow : styles.aiRow]}
+                  className={`flex-row mb-3.5 max-w-[85%] ${isUser ? "self-end" : "self-start"}`}
                 >
                   {!isUser && (
-                    <View style={styles.avatar}>
+                    <View className="w-6.5 h-6.5 rounded-[8px] bg-primary-soft justify-center items-center mr-1.5">
                       <Sparkles size={12} />
                     </View>
                   )}
 
                   <View
-                    style={[
-                      styles.bubble,
-                      isUser ? styles.userBubble : styles.aiBubble,
-                    ]}
+                    className={`p-3 rounded-[16px] ${isUser ? "bg-chat-bubble-mine" : "bg-card"} ${isUser ? "" : "border border-border"}`}
                   >
                     <AppText
                       style={{
@@ -230,11 +225,11 @@ const SanctuaryAI = () => {
             })}
 
             {asking && (
-              <View style={styles.row}>
-                <View style={styles.avatar}>
+              <View className="flex-row mb-3.5 max-w-[85%]">
+                <View className="w-6.5 h-6.5 rounded-[8px] bg-primary-soft justify-center items-center mr-1.5">
                   <Sparkles size={12} />
                 </View>
-                <Animated.View style={[styles.bubble, { opacity: pulse }]}>
+                <Animated.View className="p-3 rounded-[16px] bg-card" style={{ opacity: pulse }}>
                   <AppText>Thinking...</AppText>
                 </Animated.View>
               </View>
@@ -243,16 +238,16 @@ const SanctuaryAI = () => {
 
           {/* LIMIT */}
           {limitReached && (
-            <View style={styles.limit}>
+            <View className="m-3 p-3 rounded-[12px] bg-primary-soft items-center">
               <AppText type="bold">Limit reached</AppText>
-              <AppText style={{ fontSize: 12 }}>Come back tomorrow</AppText>
+              <AppText className="text-[12px]">Come back tomorrow</AppText>
             </View>
           )}
 
           {/* INPUT */}
-          <View style={styles.inputWrap}>
+          <View className="flex-row items-center p-2.5 bg-card">
             <TextInput
-              style={styles.input}
+              className="flex-1 bg-surface-alt rounded-[20px] px-3.5 py-2.5 max-h-25"
               value={input}
               onChangeText={setInput}
               placeholder={
@@ -263,10 +258,7 @@ const SanctuaryAI = () => {
             />
 
             <TouchableOpacity
-              style={[
-                styles.send,
-                (!input.trim() || asking || limitReached) && { opacity: 0.4 },
-              ]}
+              className={`ml-2.5 bg-primary p-3 rounded-[14px] ${(!input.trim() || asking || limitReached) ? "opacity-40" : ""}`}
               onPress={handleSend}
               disabled={!input.trim() || asking || limitReached}
             >
@@ -280,106 +272,3 @@ const SanctuaryAI = () => {
 };
 
 export default SanctuaryAI;
-
-const useStyles = makeThemedStyles((c) => {
-  const { COLORS } = buildPalette(c);
-  return {
-  container: { flex: 1, backgroundColor: c.background },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-  },
-
-  iconBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  credits: {
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingBottom: 6,
-  },
-
-  empty: {
-    alignItems: "center",
-    marginTop: 80,
-    gap: 8,
-  },
-
-  row: {
-    flexDirection: "row",
-    marginBottom: 14,
-    maxWidth: "85%",
-  },
-
-  userRow: {
-    alignSelf: "flex-end",
-  },
-
-  aiRow: {
-    alignSelf: "flex-start",
-  },
-
-  avatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 8,
-    backgroundColor: c.primarySoft,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 6,
-  },
-
-  bubble: {
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: c.card,
-  },
-
-  userBubble: {
-    backgroundColor: c.chatBubbleMine,
-  },
-
-  aiBubble: {
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-
-  limit: {
-    margin: 12,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: c.primarySoft,
-    alignItems: "center",
-  },
-
-  inputWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 10,
-    backgroundColor: c.card,
-  },
-
-  input: {
-    flex: 1,
-    backgroundColor: c.surfaceAlt,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    maxHeight: 100,
-  },
-
-  send: {
-    marginLeft: 10,
-    backgroundColor: c.primary,
-    padding: 12,
-    borderRadius: 14,
-  },
-};
-});

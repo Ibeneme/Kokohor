@@ -89,16 +89,16 @@ const MemberRestrictionsPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-[#F9FAFB]">
       {/* HEADER */}
-      <View style={styles.header}>
+      <View className="flex-row items-center justify-between p-4 bg-white border-b border-b-[#F3F4F6]">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="p-1"
         >
           <ArrowLeft size={24} color="#111827" />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[18px] text-[#111827]">
           Manage Permissions
         </AppText>
         <TouchableOpacity onPress={handleApplyRestrictions} disabled={isSaving}>
@@ -112,41 +112,38 @@ const MemberRestrictionsPage = () => {
 
       <KeyboardAvoider>
       <ScrollView keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scrollBody}
+        contentContainerClassName="p-5"
         showsVerticalScrollIndicator={false}
       >
         {/* MEMBER PROFILE CARD */}
-        <View style={styles.profileCard}>
+        <View className="flex-row bg-white p-5 rounded-[20px] items-center mb-[25px] border border-[#F3F4F6]">
           <Image
             source={{
               uri:
                 member.user.profilePicture || "https://via.placeholder.com/100",
             }}
-            style={styles.avatar}
+            className="w-17.5 h-17.5 rounded-[35px] bg-[#F3F4F6]"
           />
-          <View style={styles.profileInfo}>
-            <AppText type="bold" style={styles.memberName}>
+          <View className="ml-4 flex-1">
+            <AppText type="bold" className="text-[18px] text-[#111827]">
               {member.user.firstName} {member.user.lastName}
             </AppText>
-            <AppText style={styles.memberEmail}>{member.user.email}</AppText>
-            <View style={styles.roleBadge}>
-              <AppText style={styles.roleText}>{role.toUpperCase()}</AppText>
+            <AppText className="text-[14px] text-[#6B7280] mt-0.5">{member.user.email}</AppText>
+            <View className="bg-[#FEF3C7] self-start px-2.5 py-1 rounded-[8px] mt-2">
+              <AppText className="text-[10px] font-black text-[#B45309]">{role.toUpperCase()}</AppText>
             </View>
           </View>
         </View>
 
         {/* ROLE SELECTION */}
-        <AppText type="bold" style={styles.sectionTitle}>
+        <AppText type="bold" className="text-[16px] text-[#374151] mb-[15px]">
           Assign Role
         </AppText>
-        <View style={styles.roleGrid}>
+        <View className="flex-row gap-2.5 mb-[25px]">
           {ROLES.map((r) => (
             <TouchableOpacity
               key={r.value}
-              style={[
-                styles.roleItem,
-                role === r.value && styles.roleItemActive,
-              ]}
+              className={`flex-1 flex-row items-center justify-center gap-2 py-3 rounded-[12px] border ${role === r.value ? "bg-[#111827] border-[#111827]" : "bg-white border-[#E5E7EB]"}`}
               onPress={() => setRole(r.value)}
             >
               <UserCog
@@ -154,10 +151,7 @@ const MemberRestrictionsPage = () => {
                 color={role === r.value ? "#FFF" : "#6B7280"}
               />
               <AppText
-                style={[
-                  styles.roleItemLabel,
-                  role === r.value && { color: "#FFF" },
-                ]}
+                className={`text-[13px] font-semibold ${role === r.value ? "text-white" : "text-[#4B5563]"}`}
               >
                 {r.label}
               </AppText>
@@ -166,17 +160,17 @@ const MemberRestrictionsPage = () => {
         </View>
 
         {/* PERMISSIONS LIST */}
-        <View style={styles.sectionHeader}>
-          <AppText type="bold" style={styles.sectionTitle}>
+        <View className="flex-row items-center gap-2 mt-2.5">
+          <AppText type="bold" className="text-[16px] text-[#374151] mb-[15px]">
             Granular Rights
           </AppText>
           <ShieldCheck size={18} color="#6B7280" />
         </View>
 
-        <View style={styles.rightsContainer}>
+        <View className="bg-white rounded-[20px] px-4 mb-[25px] border border-[#F3F4F6]">
           {PERMISSION_CONFIG.map((item) => (
-            <View key={item.key} style={styles.rightRow}>
-              <AppText style={styles.rightLabel}>{item.label}</AppText>
+            <View key={item.key} className="flex-row justify-between items-center py-4 border-b border-b-[#F9FAFB]">
+              <AppText className="text-[15px] text-[#4B5563]">{item.label}</AppText>
               <Switch
                 value={!!rights[item.key]}
                 onValueChange={() => toggleRight(item.key)}
@@ -188,14 +182,15 @@ const MemberRestrictionsPage = () => {
         </View>
 
         {/* RESTRICTION REASON */}
-        <View style={styles.reasonSection}>
-          <View style={styles.row}>
-            <AppText type="bold" style={styles.sectionTitle}>
+        <View className="mb-7.5">
+          <View className="flex-row items-center gap-2">
+            <AppText type="bold" className="text-[16px] text-[#374151] mb-[15px]">
               Restriction Note
             </AppText>
-            <AppText style={styles.optionalText}>(optional)</AppText>
+            <AppText className="text-[12px] text-[#9CA3AF] mb-[15px]">(optional)</AppText>
           </View>
           <TextInput
+            className="bg-white rounded-[15px] p-[15px] border border-[#E5E7EB] text-[15px]"
             style={styles.reasonInput}
             placeholder="Why are you restricting/promoting this member?"
             value={reason}
@@ -206,11 +201,11 @@ const MemberRestrictionsPage = () => {
         </View>
 
         <TouchableOpacity
-          style={[styles.applyButton, isSaving && { opacity: 0.7 }]}
+          className={`bg-[#111827] p-4.5 rounded-[16px] items-center mb-12.5 ${isSaving ? "opacity-70" : ""}`}
           onPress={handleApplyRestrictions}
           disabled={isSaving}
         >
-          <AppText type="bold" style={styles.applyButtonText}>
+          <AppText type="bold" className="text-white text-[16px]">
             {isSaving ? "Updating..." : "Apply Changes"}
           </AppText>
         </TouchableOpacity>
@@ -221,106 +216,7 @@ const MemberRestrictionsPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F9FAFB" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 16,
-    backgroundColor: "#FFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-  },
-  headerTitle: { fontSize: 18, color: "#111827" },
-  backButton: { padding: 4 },
-  scrollBody: { padding: 20 },
-  profileCard: {
-    flexDirection: "row",
-    backgroundColor: "#FFF",
-    padding: 20,
-    borderRadius: 20,
-    alignItems: "center",
-    marginBottom: 25,
-    borderWidth: 1,
-    borderColor: "#F3F4F6",
-  },
-  avatar: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: "#F3F4F6",
-  },
-  profileInfo: { marginLeft: 16, flex: 1 },
-  memberName: { fontSize: 18, color: "#111827" },
-  memberEmail: { fontSize: 14, color: "#6B7280", marginTop: 2 },
-  roleBadge: {
-    backgroundColor: "#FEF3C7",
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    marginTop: 8,
-  },
-  roleText: { fontSize: 10, fontWeight: "900", color: "#B45309" },
-  sectionTitle: { fontSize: 16, color: "#374151", marginBottom: 15 },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 10,
-  },
-  roleGrid: { flexDirection: "row", gap: 10, marginBottom: 25 },
-  roleItem: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 12,
-    backgroundColor: "#FFF",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-  roleItemActive: { backgroundColor: "#111827", borderColor: "#111827" },
-  roleItemLabel: { fontSize: 13, color: "#4B5563", fontWeight: "600" },
-  rightsContainer: {
-    backgroundColor: "#FFF",
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    marginBottom: 25,
-    borderWidth: 1,
-    borderColor: "#F3F4F6",
-  },
-  rightRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F9FAFB",
-  },
-  rightLabel: { fontSize: 15, color: "#4B5563" },
-  reasonSection: { marginBottom: 30 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  optionalText: { fontSize: 12, color: "#9CA3AF", marginBottom: 15 },
-  reasonInput: {
-    backgroundColor: "#FFF",
-    borderRadius: 15,
-    padding: 15,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    textAlignVertical: "top",
-    fontSize: 15,
-  },
-  applyButton: {
-    backgroundColor: "#111827",
-    padding: 18,
-    borderRadius: 16,
-    alignItems: "center",
-    marginBottom: 50,
-  },
-  applyButtonText: { color: "#FFF", fontSize: 16 },
+  reasonInput: { textAlignVertical: "top" },
 });
 
 export default MemberRestrictionsPage;

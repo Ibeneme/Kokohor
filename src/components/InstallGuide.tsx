@@ -4,7 +4,6 @@ import { Bell, EllipsisVertical, Share, Smartphone, SquarePlus, X } from "lucide
 import { AppText } from "@/src/ui/AppText";
 import { PopupCard } from "@/src/ui/PopupCard";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { isInstalledWebApp, isIosBrowser } from "@/src/services/webPush";
 
 const DISMISSED = "kokohor_install_dismissed";
@@ -38,7 +37,6 @@ const GUIDES = {
 
 /** Step-by-step "add to home screen", opened on the visitor's own kind of phone. */
 export function InstallGuide({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const [phone, setPhone] = useState<keyof typeof GUIDES>(() => (isIosBrowser() ? "ios" : "android"));
   // Chrome on Android can install in one tap; public/index.html keeps its offer.
@@ -52,37 +50,37 @@ export function InstallGuide({ visible, onClose }: { visible: boolean; onClose: 
 
   return (
     <PopupCard visible={visible} onClose={onClose} width={400}>
-      <View style={styles.header}>
-        <AppText type="bold" style={{ fontSize: 18, flex: 1 }}>Add Kokohor to your home screen</AppText>
+      <View className="flex-row items-center gap-3 p-5 pb-3">
+        <AppText type="bold" className="text-[18px] flex-1">Add Kokohor to your home screen</AppText>
         <TouchableOpacity accessibilityLabel="Close guide" onPress={onClose} hitSlop={10}>
           <X size={20} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.body}>
-        <View style={styles.tabs}>
+      <ScrollView className="shrink" contentContainerClassName="px-5 pb-5 gap-3.5">
+        <View className="flex-row p-1 rounded-[12px] bg-surface-alt">
           {(Object.keys(GUIDES) as (keyof typeof GUIDES)[]).map((key) => (
             <TouchableOpacity
               key={key}
               accessibilityRole="button"
               aria-selected={phone === key}
               onPress={() => setPhone(key)}
-              style={[styles.tab, phone === key && styles.tabOn]}
+              className={`flex-1 py-[9px] rounded-[9px] items-center ${phone === key ? "bg-modal-background" : ""}`}
             >
               <AppText type={phone === key ? "bold" : "medium"}>{GUIDES[key].label}</AppText>
             </TouchableOpacity>
           ))}
         </View>
         {GUIDES[phone].steps.map(({ Icon, text }, i) => (
-          <View key={text} style={styles.step}>
-            <View style={styles.icon}>
+          <View key={text} className="flex-row items-center gap-3">
+            <View className="w-10 h-10 rounded-[12px] bg-primary-soft items-center justify-center">
               <Icon size={19} color={colors.primaryDark} />
             </View>
-            <AppText style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{`${i + 1}. ${text}`}</AppText>
+            <AppText className="flex-1 text-[15px] leading-[21px]">{`${i + 1}. ${text}`}</AppText>
           </View>
         ))}
         {!!offer && (
-          <TouchableOpacity accessibilityRole="button" style={styles.install} onPress={install}>
-            <AppText type="bold" style={{ color: colors.primaryText }}>Install now</AppText>
+          <TouchableOpacity accessibilityRole="button" className="py-[13px] rounded-[12px] items-center bg-primary" onPress={install}>
+            <AppText type="bold" className="text-primary-text">Install now</AppText>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -92,7 +90,6 @@ export function InstallGuide({ visible, onClose }: { visible: boolean; onClose: 
 
 /** One line above the feed in phone browsers, until it is closed or installed. */
 export function InstallBanner() {
-  const styles = useStyles();
   const { colors } = useTheme();
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState(false);
@@ -101,11 +98,11 @@ export function InstallBanner() {
   }, []);
   if (!shown) return null;
   return (
-    <View style={styles.banner}>
+    <View className="flex-row items-center gap-3 mx-2 mt-2.5 mb-2.5 p-3.5 rounded-[14px] border border-border bg-card">
       <Smartphone size={20} color={colors.primaryDark} />
-      <TouchableOpacity accessibilityRole="button" style={{ flex: 1 }} onPress={() => setOpen(true)}>
-        <AppText type="bold" style={{ fontSize: 14 }}>Add Kokohor to your home screen</AppText>
-        <AppText style={{ fontSize: 13, color: colors.textMuted }}>Tap to see how</AppText>
+      <TouchableOpacity accessibilityRole="button" className="flex-1" onPress={() => setOpen(true)}>
+        <AppText type="bold" className="text-[14px]">Add Kokohor to your home screen</AppText>
+        <AppText className="text-[13px] text-text-muted">Tap to see how</AppText>
       </TouchableOpacity>
       <TouchableOpacity
         accessibilityLabel="Dismiss"
@@ -121,21 +118,3 @@ export function InstallBanner() {
     </View>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  header: { flexDirection: "row", alignItems: "center", gap: 12, padding: 20, paddingBottom: 12 },
-  body: { paddingHorizontal: 20, paddingBottom: 20, gap: 14 },
-  tabs: { flexDirection: "row", padding: 4, borderRadius: 12, backgroundColor: c.surfaceAlt },
-  tab: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center" },
-  tabOn: { backgroundColor: c.modalBackground },
-  step: { flexDirection: "row", alignItems: "center", gap: 12 },
-  icon: {
-    width: 40, height: 40, borderRadius: 12, backgroundColor: c.primarySoft,
-    alignItems: "center", justifyContent: "center",
-  },
-  install: { paddingVertical: 13, borderRadius: 12, alignItems: "center", backgroundColor: c.primary },
-  banner: {
-    flexDirection: "row", alignItems: "center", gap: 12, marginHorizontal: 8, marginTop: 10, marginBottom: 10,
-    padding: 14, borderRadius: 14, borderWidth: 1, borderColor: c.border, backgroundColor: c.card,
-  },
-}));

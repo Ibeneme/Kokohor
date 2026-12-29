@@ -147,29 +147,28 @@ export default function AnnouncementBanner() {
         return (
           <View
             key={a._id}
-            style={[
-              styles.wrap,
-              {
+            className="flex-row items-start px-3.5 pt-2.5 pb-2.5 gap-2.5"
+            style={{
                 backgroundColor: a.backgroundColor,
                 // Hairline between stacked banners so two similar colours
                 // don't read as one tall block.
                 borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
                 borderTopColor: a.textColor,
-              },
-            ]}
+              }}
           >
             <Icon size={17} color={a.textColor} style={styles.icon} />
-            <View style={styles.body}>
-              <View style={styles.topLine}>
+            <View className="flex-1 min-w-0">
+              <View className="flex-row items-center gap-2">
                 <AppText
                   type="bold"
-                  style={[styles.tag, { color: a.textColor }]}
+                  className="text-[10.5px] tracking-[1px] shrink"
+                  style={{ color: a.textColor }}
                   numberOfLines={1}
                 >
                   {(a.displayType || a.type).toUpperCase()}
                 </AppText>
                 {visible.length > 1 && (
-                  <AppText style={[styles.count, { color: a.textColor }]}>
+                  <AppText className="text-[10.5px] opacity-80" style={{ color: a.textColor }}>
                     {i + 1} of {visible.length}
                   </AppText>
                 )}
@@ -177,14 +176,16 @@ export default function AnnouncementBanner() {
               {!!a.title && (
                 <AppText
                   type="bold"
-                  style={[styles.title, { color: a.textColor }]}
+                  className="text-[14px] mt-0.5"
+                  style={{ color: a.textColor }}
                   numberOfLines={2}
                 >
                   {a.title}
                 </AppText>
               )}
               <AppText
-                style={[styles.message, { color: a.textColor }]}
+                className="text-[13px] mt-px leading-[18px]"
+                style={{ color: a.textColor }}
                 numberOfLines={4}
               >
                 {a.message}
@@ -195,7 +196,7 @@ export default function AnnouncementBanner() {
               <TouchableOpacity
                 onPress={() => dismiss(a._id)}
                 hitSlop={10}
-                style={styles.closeBtn}
+                className="p-0.5 mt-px"
                 accessibilityLabel="Dismiss announcement"
               >
                 <X size={17} color={a.textColor} />
@@ -209,20 +210,5 @@ export default function AnnouncementBanner() {
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 10,
-    gap: 10,
-  },
   icon: { marginTop: 2 },
-  body: { flex: 1, minWidth: 0 },
-  topLine: { flexDirection: "row", alignItems: "center", gap: 8 },
-  tag: { fontSize: 10.5, letterSpacing: 1, flexShrink: 1 },
-  count: { fontSize: 10.5, opacity: 0.8 },
-  title: { fontSize: 14, marginTop: 2 },
-  message: { fontSize: 13, marginTop: 1, lineHeight: 18 },
-  closeBtn: { padding: 2, marginTop: 1 },
 });

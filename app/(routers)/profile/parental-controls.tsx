@@ -24,7 +24,6 @@ import { AppText } from "@/src/ui/AppText";
 import { TextInput } from "@/src/ui/TextInput";
 import { Avatar } from "@/src/components/Avatar";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import {
   ManagedChild,
@@ -43,7 +42,6 @@ import {
 import { enterViewOnlySession } from "@/src/services/viewOnlySession";
 
 export default function ParentalControlsScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
 
@@ -219,17 +217,17 @@ export default function ParentalControlsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-3 py-2.5">
+        <TouchableOpacity onPress={() => router.back()} className="p-2 w-10">
           <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[17px] text-text">
           Parental Controls
         </AppText>
         <TouchableOpacity
           onPress={() => router.push("/(routers)/profile/add-child" as any)}
-          style={styles.addBtn}
+          className="w-9 h-9 rounded-[18px] bg-primary items-center justify-center"
           accessibilityLabel="Add a child"
         >
           <UserPlus size={18} color="#1A1A1A" />
@@ -240,18 +238,18 @@ export default function ParentalControlsScreen() {
         <ActivityIndicator color={tc.primary} style={{ marginTop: 40 }} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
+          contentContainerClassName="p-4 pb-12"
           keyboardShouldPersistTaps="handled"
         >
           {/* PIN */}
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
+          <View className="bg-card rounded-[16px] border border-border p-3.5 mb-3">
+            <View className="flex-row items-center gap-2">
               <KeyRound size={17} color={tc.primary} />
-              <AppText type="bold" style={styles.cardTitle}>
+              <AppText type="bold" className="text-[14.5px] text-text">
                 Parental PIN
               </AppText>
             </View>
-            <AppText style={styles.cardDesc}>
+            <AppText className="text-[12.5px] text-text-muted mt-1 leading-[18px]">
               {hasPin
                 ? "Enter your PIN here to unlock changes on this screen."
                 : "Set a PIN so only you can change controls or leave view-only mode."}
@@ -265,10 +263,10 @@ export default function ParentalControlsScreen() {
                 keyboardType="number-pad"
                 secureTextEntry
                 maxLength={6}
-                style={styles.input}
+                className="bg-input-background text-text rounded-[12px] px-3.5 py-2.5 text-[14.5px] mt-2.5"
               />
             ) : (
-              <View style={styles.pinRow}>
+              <View className="flex-row items-center gap-2">
                 <TextInput
                   value={pinDraft}
                   onChangeText={setPinDraft}
@@ -277,10 +275,10 @@ export default function ParentalControlsScreen() {
                   keyboardType="number-pad"
                   secureTextEntry
                   maxLength={6}
-                  style={[styles.input, { flex: 1 }]}
+                  className="bg-input-background text-text rounded-[12px] px-3.5 py-2.5 text-[14.5px] mt-2.5 flex-1"
                 />
-                <TouchableOpacity style={styles.smallBtn} onPress={savePin}>
-                  <AppText type="bold" style={styles.smallBtnText}>
+                <TouchableOpacity className="bg-primary px-4 py-[11px] rounded-[12px] mt-2.5" onPress={savePin}>
+                  <AppText type="bold" className="text-[#1A1A1A] text-[13.5px]">
                     Save
                   </AppText>
                 </TouchableOpacity>
@@ -290,27 +288,27 @@ export default function ParentalControlsScreen() {
 
           {/* Pending invites */}
           {pending.length > 0 && (
-            <View style={styles.card}>
-              <View style={styles.cardHead}>
+            <View className="bg-card rounded-[16px] border border-border p-3.5 mb-3">
+              <View className="flex-row items-center gap-2">
                 <MailCheck size={17} color={tc.warning} />
-                <AppText type="bold" style={styles.cardTitle}>
+                <AppText type="bold" className="text-[14.5px] text-text">
                   Waiting for verification
                 </AppText>
               </View>
               {pending.map((p) => (
-                <View key={p._id} style={{ marginTop: 8 }}>
-                  <AppText style={styles.pendingLine}>
+                <View key={p._id} className="mt-2">
+                  <AppText className="text-[13px] text-text-secondary mt-1.5">
                     {p.email}
                     {p.childAgeAtSetup ? ` · age ${p.childAgeAtSetup}` : ""} — code sent
                   </AppText>
-                  <View style={{ flexDirection: "row", gap: 18, marginTop: 4 }}>
+                  <View className="flex-row gap-4.5 mt-1">
                     <TouchableOpacity onPress={() => resendInvite(p)} hitSlop={8}>
-                      <AppText type="bold" style={styles.actionText}>
+                      <AppText type="bold" className="text-[13px] text-text">
                         Resend code
                       </AppText>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => cancelInvite(p)} hitSlop={8}>
-                      <AppText type="bold" style={[styles.actionText, { color: tc.danger }]}>
+                      <AppText type="bold" className="text-[13px] text-text" style={{ color: tc.danger }}>
                         Cancel
                       </AppText>
                     </TouchableOpacity>
@@ -321,12 +319,12 @@ export default function ParentalControlsScreen() {
           )}
 
           {children.length === 0 && pending.length === 0 && (
-            <View style={styles.empty}>
+            <View className="items-center px-6 py-10 gap-2">
               <ShieldCheck size={26} color={tc.textMuted} />
-              <AppText type="bold" style={styles.emptyTitle}>
+              <AppText type="bold" className="text-[16px] text-text">
                 No children added
               </AppText>
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[13.5px] text-text-muted text-center leading-[19px]">
                 Add a child with their email and age. They'll get a code to verify, then
                 you can manage what they can do.
               </AppText>
@@ -338,24 +336,24 @@ export default function ParentalControlsScreen() {
             const quiet = r.quietHours || { enabled: false, startMinute: 1260, endMinute: 420 };
             const busy = busyChild === child._id;
             return (
-              <View key={child._id} style={styles.childCard}>
-                <View style={styles.childHead}>
+              <View key={child._id} className="bg-card rounded-[18px] border border-border p-3.5 mb-3.5">
+                <View className="flex-row items-center gap-3 mb-1.5">
                   <Avatar
                     profilePicture={child.profilePicture}
                     avatarConfig={child.avatarConfig}
                     size={44}
                   />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText type="bold" style={styles.childName} numberOfLines={1}>
+                  <View className="flex-1 min-w-0">
+                    <AppText type="bold" className="text-[15.5px] text-text" numberOfLines={1}>
                       {[child.firstName, child.lastName].filter(Boolean).join(" ") ||
                         child.email}
                     </AppText>
-                    <AppText style={styles.childMeta} numberOfLines={1}>
+                    <AppText className="text-[12.5px] text-text-muted mt-0.5" numberOfLines={1}>
                       {child.age !== null ? `${child.age} years old` : "Age unknown"}
                       {child.onboardingComplete ? "" : " · setup not finished"}
                     </AppText>
                     {!!child.screenTime && (
-                      <AppText style={styles.childMeta} numberOfLines={1}>
+                      <AppText className="text-[12.5px] text-text-muted mt-0.5" numberOfLines={1}>
                         {child.quietHoursActive
                           ? "Quiet hours now · "
                           : child.screenTime.limitReached
@@ -408,22 +406,22 @@ export default function ParentalControlsScreen() {
                 />
 
                 {quiet.enabled && (
-                  <View style={styles.quietRow}>
+                  <View className="flex-row gap-2 pb-1.5">
                     <TouchableOpacity
-                      style={styles.timeChip}
+                      className="flex-row items-center gap-1.5 px-3 py-2 rounded-[12px] bg-surface border border-border"
                       onPress={() => setPicking({ childId: child._id, which: "start" })}
                     >
                       <Clock size={14} color={tc.textMuted} />
-                      <AppText style={styles.timeText}>
+                      <AppText className="text-[12.5px] text-text">
                         From {minutesToLabel(quiet.startMinute)}
                       </AppText>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={styles.timeChip}
+                      className="flex-row items-center gap-1.5 px-3 py-2 rounded-[12px] bg-surface border border-border"
                       onPress={() => setPicking({ childId: child._id, which: "end" })}
                     >
                       <Clock size={14} color={tc.textMuted} />
-                      <AppText style={styles.timeText}>
+                      <AppText className="text-[12.5px] text-text">
                         To {minutesToLabel(quiet.endMinute)}
                       </AppText>
                     </TouchableOpacity>
@@ -457,20 +455,20 @@ export default function ParentalControlsScreen() {
                 )}
 
                 {/* Screen time */}
-                <View style={styles.screenTimeRow}>
-                  <AppText style={styles.toggleLabel}>Daily screen time</AppText>
-                  <View style={styles.screenChips}>
+                <View className="pt-2.5 border-t border-t-border gap-2">
+                  <AppText className="text-[14px] text-text">Daily screen time</AppText>
+                  <View className="flex-row flex-wrap gap-2">
                     {[0, 30, 60, 120, 180].map((m) => {
                       const active = (r.dailyScreenMinutes || 0) === m;
                       return (
                         <TouchableOpacity
                           key={m}
-                          style={[styles.chip, active && styles.chipActive]}
+                          className={`px-[13px] py-[7px] rounded-[11px] border ${active ? "border-primary bg-primary" : "border-border bg-surface"}`}
                           disabled={busy}
                           onPress={() => patch(child, { dailyScreenMinutes: m })}
                         >
                           <AppText
-                            style={[styles.chipText, active && styles.chipTextActive]}
+                            className={`text-[12.5px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                           >
                             {m === 0 ? "Off" : `${m}m`}
                           </AppText>
@@ -481,23 +479,23 @@ export default function ParentalControlsScreen() {
                 </View>
 
                 {/* Actions */}
-                <View style={styles.actionRow}>
+                <View className="flex-row gap-2.5 mt-3.5">
                   <TouchableOpacity
-                    style={styles.actionBtn}
+                    className="flex-1 flex-row items-center justify-center gap-[7px] py-[11px] rounded-[12px] border border-border bg-surface"
                     onPress={() => openViewOnly(child)}
                     disabled={busy}
                   >
                     <Eye size={16} color={tc.primary} />
-                    <AppText type="bold" style={styles.actionText}>
+                    <AppText type="bold" className="text-[13px] text-text">
                       View only
                     </AppText>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={styles.actionBtn}
+                    className="flex-1 flex-row items-center justify-center gap-[7px] py-[11px] rounded-[12px] border border-border bg-surface"
                     onPress={() => toggleActivity(child)}
                   >
                     <ScrollText size={16} color={tc.primary} />
-                    <AppText type="bold" style={styles.actionText}>
+                    <AppText type="bold" className="text-[13px] text-text">
                       {expanded === child._id ? "Hide activity" : "Activity"}
                     </AppText>
                   </TouchableOpacity>
@@ -506,24 +504,24 @@ export default function ParentalControlsScreen() {
                 <TouchableOpacity
                   onPress={() => release(child)}
                   disabled={busy}
-                  style={{ alignSelf: "center", paddingVertical: 10 }}
+                  className="self-center py-2.5"
                 >
-                  <AppText style={[styles.childMeta, { color: tc.danger }]}>
+                  <AppText className="text-[12.5px] text-text-muted mt-0.5" style={{ color: tc.danger }}>
                     Turn off parental controls
                   </AppText>
                 </TouchableOpacity>
 
                 {expanded === child._id && (
-                  <View style={styles.activityWrap}>
+                  <View className="mt-3 gap-2.5">
                     {(activity[child._id] || []).length === 0 ? (
-                      <AppText style={styles.activityEmpty}>Nothing logged yet.</AppText>
+                      <AppText className="text-[12.5px] text-text-muted">Nothing logged yet.</AppText>
                     ) : (
                       (activity[child._id] || []).map((e) => (
-                        <View key={e._id} style={styles.activityRow}>
-                          <View style={styles.activityDot} />
-                          <View style={{ flex: 1 }}>
-                            <AppText style={styles.activityText}>{e.summary}</AppText>
-                            <AppText style={styles.activityTime}>
+                        <View key={e._id} className="flex-row gap-2.5">
+                          <View className="w-[7px] h-[7px] rounded-[4px] bg-primary mt-[5px]" />
+                          <View className="flex-1">
+                            <AppText className="text-[13px] text-text leading-[18px]">{e.summary}</AppText>
+                            <AppText className="text-[11px] text-text-muted mt-0.5">
                               {new Date(e.createdAt).toLocaleString()}
                             </AppText>
                           </View>
@@ -554,13 +552,12 @@ function ToggleLine({
   onChange: (v: boolean) => void;
   disabled?: boolean;
 }) {
-  const styles = useStyles();
   const tc = useTheme().colors;
   return (
-    <View style={styles.toggleRow}>
-      <View style={{ flex: 1 }}>
-        <AppText style={styles.toggleLabel}>{label}</AppText>
-        <AppText style={styles.toggleHint}>{hint}</AppText>
+    <View className="flex-row items-center gap-3 py-2.5 border-t border-t-border">
+      <View className="flex-1">
+        <AppText className="text-[14px] text-text">{label}</AppText>
+        <AppText className="text-[11.5px] text-text-muted mt-0.5 leading-[16px]">{hint}</AppText>
       </View>
       <Switch
         value={value}
@@ -571,139 +568,3 @@ function ToggleLine({
     </View>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backBtn: { padding: 8, width: 40 },
-  headerTitle: { fontSize: 17, color: c.text },
-  addBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  card: {
-    backgroundColor: c.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: c.border,
-    padding: 14,
-    marginBottom: 12,
-  },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: 8 },
-  cardTitle: { fontSize: 14.5, color: c.text },
-  cardDesc: { fontSize: 12.5, color: c.textMuted, marginTop: 4, lineHeight: 18 },
-  input: {
-    backgroundColor: c.inputBackground,
-    color: c.text,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14.5,
-    marginTop: 10,
-  },
-  pinRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  smallBtn: {
-    backgroundColor: c.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    borderRadius: 12,
-    marginTop: 10,
-  },
-  smallBtnText: { color: "#1A1A1A", fontSize: 13.5 },
-  pendingLine: { fontSize: 13, color: c.textSecondary, marginTop: 6 },
-  empty: { alignItems: "center", paddingHorizontal: 24, paddingVertical: 40, gap: 8 },
-  emptyTitle: { fontSize: 16, color: c.text },
-  emptyText: { fontSize: 13.5, color: c.textMuted, textAlign: "center", lineHeight: 19 },
-  childCard: {
-    backgroundColor: c.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: c.border,
-    padding: 14,
-    marginBottom: 14,
-  },
-  childHead: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 6 },
-  childName: { fontSize: 15.5, color: c.text },
-  childMeta: { fontSize: 12.5, color: c.textMuted, marginTop: 2 },
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: c.border,
-  },
-  toggleLabel: { fontSize: 14, color: c.text },
-  toggleHint: { fontSize: 11.5, color: c.textMuted, marginTop: 2, lineHeight: 16 },
-  quietRow: { flexDirection: "row", gap: 8, paddingBottom: 6 },
-  timeChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  timeText: { fontSize: 12.5, color: c.text },
-  screenTimeRow: {
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: c.border,
-    gap: 8,
-  },
-  screenChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 7,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  },
-  chipActive: { backgroundColor: c.primary, borderColor: c.primary },
-  chipText: { fontSize: 12.5, color: c.text },
-  chipTextActive: { color: "#1A1A1A" },
-  actionRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 14,
-  },
-  actionBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    paddingVertical: 11,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  },
-  actionText: { fontSize: 13, color: c.text },
-  activityWrap: { marginTop: 12, gap: 10 },
-  activityEmpty: { fontSize: 12.5, color: c.textMuted },
-  activityRow: { flexDirection: "row", gap: 10 },
-  activityDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: c.primary,
-    marginTop: 5,
-  },
-  activityText: { fontSize: 13, color: c.text, lineHeight: 18 },
-  activityTime: { fontSize: 11, color: c.textMuted, marginTop: 2 },
-}));

@@ -111,13 +111,12 @@ export default function PasscodeSettingsSheet({
     }
   };
 
-
   const codeEntry = (title: string, hint: string, cta: string, onSubmit: () => void) => (
     <View>
-      <AppText type="bold" style={[styles.title, { color: tc.text }]}>
+      <AppText type="bold" className="text-[20px] mb-1.5 pr-7.5" style={{ color: tc.text }}>
         {title}
       </AppText>
-      <AppText style={[styles.hint, { color: tc.textMuted }]}>{hint}</AppText>
+      <AppText className="text-[14px] leading-[20px] mb-3.5" style={{ color: tc.textMuted }}>{hint}</AppText>
       <TextInput
         value={code}
         onChangeText={(v: string) => setCode(v.replace(/\D/g, "").slice(0, 6))}
@@ -127,24 +126,26 @@ export default function PasscodeSettingsSheet({
         maxLength={6}
         placeholder="••••••"
         placeholderTextColor={tc.placeholder}
-        style={[styles.codeInput, { backgroundColor: tc.surfaceAlt, color: tc.text }]}
+        className="rounded-[16px] text-[24px] tracking-[10px] text-center py-3.5 mb-2.5"
+        style={{ backgroundColor: tc.surfaceAlt, color: tc.text }}
         onSubmitEditing={onSubmit}
       />
-      {!!error && <AppText style={[styles.error, { color: tc.danger }]}>{error}</AppText>}
+      {!!error && <AppText className="text-[13px] mb-2.5" style={{ color: tc.danger }}>{error}</AppText>}
       <TouchableOpacity
-        style={[styles.primary, { backgroundColor: tc.primary }, (busy || code.length !== 6) && { opacity: 0.5 }]}
+        className={`rounded-[999px] py-[15px] items-center mt-1 ${(busy || code.length !== 6) ? "opacity-50" : ""}`}
+        style={{ backgroundColor: tc.primary }}
         disabled={busy || code.length !== 6}
         onPress={onSubmit}
       >
         {busy ? (
           <ActivityIndicator color={tc.primaryText} />
         ) : (
-          <AppText type="bold" style={{ color: tc.primaryText, fontSize: 15 }}>
+          <AppText type="bold" className="text-[15px]" style={{ color: tc.primaryText }}>
             {cta}
           </AppText>
         )}
       </TouchableOpacity>
-      <TouchableOpacity onPress={reset} style={styles.secondary}>
+      <TouchableOpacity onPress={reset} className="items-center py-3.5">
         <AppText style={{ color: tc.textMuted }}>Back</AppText>
       </TouchableOpacity>
     </View>
@@ -156,12 +157,12 @@ export default function PasscodeSettingsSheet({
       disabled={!onPress}
       style={({ pressed }) => [styles.row, { borderBottomColor: tc.divider }, pressed && onPress ? { opacity: 0.6 } : null]}
     >
-      <View style={[styles.rowIcon, { backgroundColor: tc.surfaceAlt }]}>{icon}</View>
-      <View style={{ flex: 1 }}>
-        <AppText type="bold" style={{ color: tc.text, fontSize: 15 }}>
+      <View className="w-9.5 h-9.5 rounded-[19px] items-center justify-center" style={{ backgroundColor: tc.surfaceAlt }}>{icon}</View>
+      <View className="flex-1">
+        <AppText type="bold" className="text-[15px]" style={{ color: tc.text }}>
           {title}
         </AppText>
-        <AppText style={{ color: tc.textMuted, fontSize: 13, marginTop: 2 }}>{desc}</AppText>
+        <AppText className="text-[13px] mt-0.5" style={{ color: tc.textMuted }}>{desc}</AppText>
       </View>
       {right}
     </Pressable>
@@ -186,10 +187,10 @@ export default function PasscodeSettingsSheet({
     const iconColor = tc.text;
     body = (
       <View>
-        <AppText type="bold" style={[styles.title, { color: tc.text }]}>
+        <AppText type="bold" className="text-[20px] mb-1.5 pr-7.5" style={{ color: tc.text }}>
           Passcode settings
         </AppText>
-        <AppText style={[styles.hint, { color: tc.textMuted }]}>
+        <AppText className="text-[14px] leading-[20px] mb-3.5" style={{ color: tc.textMuted }}>
           One passcode protects Safety Net and Personal Notes.
         </AppText>
         {!hasPasscode ? (
@@ -222,7 +223,7 @@ export default function PasscodeSettingsSheet({
             )
           )}
         {row(<ShieldCheck size={18} color={iconColor} />, "Safety Net is always locked", "It asks for your passcode every time, whatever the Notes setting.")}
-        {!!error && <AppText style={[styles.error, { color: tc.danger }]}>{error}</AppText>}
+        {!!error && <AppText className="text-[13px] mb-2.5" style={{ color: tc.danger }}>{error}</AppText>}
       </View>
     );
   }
@@ -230,9 +231,9 @@ export default function PasscodeSettingsSheet({
   return (
     <>
       <Modal visible={visible && !flow} transparent animationType="slide" onRequestClose={onClose}>
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.sheet, { backgroundColor: tc.card }]}>
-          <TouchableOpacity onPress={onClose} style={styles.close} hitSlop={10} accessibilityLabel="Close">
+        <Pressable className="flex-1 bg-[rgba(0,0,0,0.4)]" onPress={onClose} />
+        <View className="rounded-tl-[28px] rounded-tr-[28px] p-5.5 pb-9" style={{ backgroundColor: tc.card }}>
+          <TouchableOpacity onPress={onClose} className="absolute right-4.5 top-4.5 z-2" hitSlop={10} accessibilityLabel="Close">
             <X size={20} color={tc.textMuted} />
           </TouchableOpacity>
           {body}
@@ -262,15 +263,5 @@ export default function PasscodeSettingsSheet({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
-  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 22, paddingBottom: 36 },
-  close: { position: "absolute", right: 18, top: 18, zIndex: 2 },
-  title: { fontSize: 20, marginBottom: 6, paddingRight: 30 },
-  hint: { fontSize: 14, lineHeight: 20, marginBottom: 14 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
-  rowIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  codeInput: { borderRadius: 16, fontSize: 24, letterSpacing: 10, textAlign: "center", paddingVertical: 14, marginBottom: 10 },
-  error: { fontSize: 13, marginBottom: 10 },
-  primary: { borderRadius: 999, paddingVertical: 15, alignItems: "center", marginTop: 4 },
-  secondary: { alignItems: "center", paddingVertical: 14 },
 });

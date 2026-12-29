@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,7 +12,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { ChevronLeft, Hash } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import axiosInstance from "@/src/redux/services/axiosInstance";
@@ -37,7 +35,6 @@ const PAGE = 20;
  * voting here behave exactly as on Home.
  */
 export default function TrendPostsScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -147,17 +144,17 @@ export default function TrendPostsScreen() {
   const posts = ids.map((id) => byId[id]).filter(Boolean) as FeedContent[];
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={10}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right"]}>
+      <View className="flex-row items-center gap-2.5 px-3.5 py-3 border-b-[0.5px] border-b-border">
+        <TouchableOpacity onPress={goBack} className="p-0.5" hitSlop={10}>
           <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <AppText type="bold" style={styles.title} numberOfLines={1}>
+        <View className="flex-1">
+          <AppText type="bold" className="text-[18px] text-text" numberOfLines={1}>
             #{tag}
           </AppText>
           {!loading && !error && (
-            <AppText style={styles.sub}>
+            <AppText className="text-[12.5px] text-text-muted mt-px">
               {total} {total === 1 ? "post" : "posts"}
             </AppText>
           )}
@@ -165,7 +162,7 @@ export default function TrendPostsScreen() {
       </View>
 
       {loading ? (
-        <View style={styles.center}>
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={tc.primary} />
         </View>
       ) : (
@@ -173,7 +170,7 @@ export default function TrendPostsScreen() {
           data={posts}
           keyExtractor={(item) => item._id}
           renderItem={({ item }) => (
-            <View style={{ padding: Platform.OS === "web" ? 0 : 14 }}>
+            <View className="p-3.5 web:p-0">
               <FeedCard
                 content={item}
                 currentUserId={userId}
@@ -193,17 +190,17 @@ export default function TrendPostsScreen() {
             loadingMore ? <ActivityIndicator style={{ marginVertical: 16 }} color={tc.primary} /> : null
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
+            <View className="items-center pt-20 px-7.5 gap-2">
               <Hash size={26} color={tc.textMuted} />
-              <AppText type="bold" style={styles.emptyTitle}>
+              <AppText type="bold" className="text-[16px] text-text">
                 {error ? "Couldn't load posts" : "No posts yet"}
               </AppText>
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[13.5px] text-text-muted text-center">
                 {error || `Nothing you can see uses #${tag} right now.`}
               </AppText>
             </View>
           }
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerClassName="pb-10"
         />
       )}
 
@@ -216,23 +213,3 @@ export default function TrendPostsScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  backBtn: { padding: 2 },
-  title: { fontSize: 18, color: c.text },
-  sub: { fontSize: 12.5, color: c.textMuted, marginTop: 1 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  empty: { alignItems: "center", paddingTop: 80, paddingHorizontal: 30, gap: 8 },
-  emptyTitle: { fontSize: 16, color: c.text },
-  emptyText: { fontSize: 13.5, color: c.textMuted, textAlign: "center" },
-}));

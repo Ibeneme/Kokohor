@@ -1,6 +1,6 @@
 const path = require("path");
 const { getDefaultConfig } = require("expo/metro-config");
-const { withNativeWind } = require("nativewind/metro");
+const { withHeadwind } = require("react-native-headwind/metro");
 
 const config = getDefaultConfig(__dirname);
 
@@ -17,4 +17,4 @@ config.resolver.resolveRequest = (context, name, platform) =>
     ? { type: "sourceFile", filePath: path.join(__dirname, "web-shims", WEB_SHIMS[name]) }
     : context.resolveRequest(context, name, platform);
 
-module.exports = withNativeWind(config, { input: "./global.css" });
+module.exports = withHeadwind(config);

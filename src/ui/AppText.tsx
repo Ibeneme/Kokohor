@@ -1,6 +1,5 @@
 import React from "react";
 import { Text, TextProps } from "react-native";
-import { useTheme } from "@/src/contexts/ThemeProvider";
 
 interface AppTextProps extends TextProps {
   type?: "regular" | "medium" | "semibold" | "bold";
@@ -20,10 +19,10 @@ const FONT_BY_TYPE: Record<NonNullable<AppTextProps["type"]>, string> = {
  * dark themes); any `color` in `style` still wins.
  */
 export const AppText = ({ style, type = "regular", ...props }: AppTextProps) => {
-  const { colors } = useTheme();
   return (
     <Text
-      style={[{ fontFamily: FONT_BY_TYPE[type] || FONT_BY_TYPE.regular, color: colors.text }, style]}
+      className="text-text"
+      style={[{ fontFamily: FONT_BY_TYPE[type] || FONT_BY_TYPE.regular }, style]}
       {...props}
     />
   );

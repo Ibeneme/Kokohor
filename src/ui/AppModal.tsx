@@ -29,7 +29,7 @@ function AboveNavBar({ children }: { children?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <SystemInsetsContext.Provider value={{ ...insets, bottom: 0 }}>
-      <View style={{ flex: 1, paddingBottom: insets.bottom }}>
+      <View className="flex-1" style={{ paddingBottom: insets.bottom }}>
         <SafeAreaProvider style={{ flex: 1 }}>{children}</SafeAreaProvider>
       </View>
     </SystemInsetsContext.Provider>

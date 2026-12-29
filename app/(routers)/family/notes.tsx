@@ -14,7 +14,6 @@ import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
-  Platform,
 } from "react-native";
 import { Modal } from "@/src/ui/AppModal";
 import { TextInput } from "@/src/ui/TextInput";
@@ -489,33 +488,33 @@ const NotesPage = () => {
   const renderDraftStatus = () => {
     if (isLocked) {
       return (
-        <View style={styles.draftBadge}>
+        <View className="flex-row items-center gap-1 bg-surface-alt px-2 py-[5px] rounded-[10px]">
           <BookLock size={13} color={tc.accent} />
-          <AppText style={styles.draftBadgeText}>Locked · read only</AppText>
+          <AppText className="text-[11.5px] text-text-muted font-semibold">Locked · read only</AppText>
         </View>
       );
     }
     if (uploading) {
       return (
-        <View style={styles.draftBadge}>
+        <View className="flex-row items-center gap-1 bg-surface-alt px-2 py-[5px] rounded-[10px]">
           <CloudUpload size={13} color={tc.textMuted} />
-          <AppText style={styles.draftBadgeText}>Uploading files...</AppText>
+          <AppText className="text-[11.5px] text-text-muted font-semibold">Uploading files...</AppText>
         </View>
       );
     }
     if (draftState === "saving") {
       return (
-        <View style={styles.draftBadge}>
+        <View className="flex-row items-center gap-1 bg-surface-alt px-2 py-[5px] rounded-[10px]">
           <CloudUpload size={13} color={tc.textMuted} />
-          <AppText style={styles.draftBadgeText}>Saving...</AppText>
+          <AppText className="text-[11.5px] text-text-muted font-semibold">Saving...</AppText>
         </View>
       );
     }
     if (draftState === "queued") {
       return (
-        <View style={styles.draftBadge}>
+        <View className="flex-row items-center gap-1 bg-surface-alt px-2 py-[5px] rounded-[10px]">
           <CloudUpload size={13} color={tc.accent} />
-          <AppText style={styles.draftBadgeText}>
+          <AppText className="text-[11.5px] text-text-muted font-semibold">
             Saved on this phone · will sync
           </AppText>
         </View>
@@ -524,12 +523,12 @@ const NotesPage = () => {
     if (draftState === "error") {
       return (
         <TouchableOpacity
-          style={[styles.draftBadge, styles.draftBadgeError]}
+          className="flex-row items-center gap-1 bg-[#FEE2E2] px-2 py-[5px] rounded-[10px]"
           onPress={() =>
             requestSave({ title, body, attachments, publish: publishFlag }, "now")
           }
         >
-          <AppText style={[styles.draftBadgeText, { color: tc.danger }]}>
+          <AppText className="text-[11.5px] text-text-muted font-semibold" style={{ color: tc.danger }}>
             Not saved — tap to retry
           </AppText>
         </TouchableOpacity>
@@ -537,9 +536,9 @@ const NotesPage = () => {
     }
     if (draftState === "saved") {
       return (
-        <View style={styles.draftBadge}>
+        <View className="flex-row items-center gap-1 bg-surface-alt px-2 py-[5px] rounded-[10px]">
           <Check size={13} color={tc.success} />
-          <AppText style={styles.draftBadgeText}>
+          <AppText className="text-[11.5px] text-text-muted font-semibold">
             {isDraft && !isVaultNote ? "Draft saved" : "Saved"}
           </AppText>
         </View>
@@ -559,26 +558,26 @@ const NotesPage = () => {
         activeOpacity={0.8}
         disabled={isTrashed}
         onPress={() => openEditPage(item)}
-        style={styles.noteCard}
+        className="bg-card rounded-[18px] p-4 mb-3.5 border border-border"
       >
-        <View style={styles.noteHeader}>
-          <View style={{ flex: 1, paddingRight: 10 }}>
-            <View style={styles.titleRow}>
-              <AppText type="bold" style={styles.noteTitle} numberOfLines={1}>
+        <View className="flex-row justify-between items-start mb-2">
+          <View className="flex-1 pr-2.5">
+            <View className="flex-row items-center gap-2">
+              <AppText type="bold" className="text-[16px] text-text shrink" numberOfLines={1}>
                 {item.title || "Untitled Note"}
               </AppText>
               {noteIsDraft && !isTrashed && (
-                <View style={styles.draftPill}>
-                  <AppText type="bold" style={styles.draftPillText}>
+                <View className="bg-[#FEF3C7] px-[7px] py-0.5 rounded-[6px]">
+                  <AppText type="bold" className="text-[10px] text-[#92400E] tracking-[0.4px]">
                     DRAFT
                   </AppText>
                 </View>
               )}
             </View>
             {isFromSafetyNet && (
-              <View style={styles.safetyNetPill}>
+              <View className="flex-row items-center gap-[5px] mt-[5px]">
                 <BookLock size={12} color={tc.accent} />
-                <AppText style={styles.safetyNetPillText}>
+                <AppText className="text-[11px] text-accent font-semibold">
                   {item.safetyNetRole === "recipient"
                     ? "Delivered by a Safety Net · Locked"
                     : item.safetyNetStatus === "RELEASED"
@@ -594,29 +593,29 @@ const NotesPage = () => {
               </View>
             )}
             {(item.pendingSync || pendingIds.has(item._id)) && (
-              <View style={styles.safetyNetPill}>
+              <View className="flex-row items-center gap-[5px] mt-[5px]">
                 <CloudUpload size={12} color={tc.accent} />
-                <AppText style={styles.safetyNetPillText}>
+                <AppText className="text-[11px] text-accent font-semibold">
                   Waiting to sync
                 </AppText>
               </View>
             )}
           </View>
 
-          <View style={styles.actionRow}>
+          <View className="flex-row items-center gap-2.5">
             {!isTrashed ? (
               <>
                 <TouchableOpacity
                   onPress={() => openEditPage(item)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  style={styles.iconBtn}
+                  className="p-1"
                 >
                   <Edit3 size={17} color={tc.accent} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setNoteToDelete(item)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  style={styles.iconBtn}
+                  className="p-1"
                 >
                   <Trash2 size={17} color={tc.danger} />
                 </TouchableOpacity>
@@ -626,14 +625,14 @@ const NotesPage = () => {
                 <TouchableOpacity
                   onPress={() => handleRestoreNote(item._id)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  style={styles.iconBtn}
+                  className="p-1"
                 >
                   <RotateCcw size={17} color={tc.success} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setNoteToDelete(item)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                  style={styles.iconBtn}
+                  className="p-1"
                 >
                   <Trash2 size={17} color={tc.danger} />
                 </TouchableOpacity>
@@ -642,21 +641,21 @@ const NotesPage = () => {
           </View>
         </View>
 
-        <AppText style={styles.noteBody} numberOfLines={4}>
+        <AppText className="text-[14px] text-text-secondary leading-[20px] mb-3" numberOfLines={4}>
           {item.body ||
             (noteAttachmentCount(item) > 0 ? "Attachments only" : "Empty draft...")}
         </AppText>
         {noteAttachmentCount(item) > 0 && (
-          <AppText style={styles.metaText}>
+          <AppText className="text-[12px] text-text-muted">
             {noteAttachmentCount(item)} attachment
             {noteAttachmentCount(item) === 1 ? "" : "s"}
           </AppText>
         )}
 
-        <View style={styles.noteFooter}>
-          <View style={styles.metaRow}>
+        <View className="flex-row justify-between items-center border-t border-t-border pt-2.5">
+          <View className="flex-row items-center gap-[5px]">
             <Clock size={12} color={tc.textMuted} />
-            <AppText style={styles.metaText}>
+            <AppText className="text-[12px] text-text-muted">
               {new Date(item.updatedAt || item.createdAt).toLocaleString([], {
                 dateStyle: "medium",
                 timeStyle: "short",
@@ -665,7 +664,7 @@ const NotesPage = () => {
           </View>
 
           {isTrashed && item.purgeAfter && (
-            <AppText style={styles.purgeText}>
+            <AppText className="text-[11px] text-danger font-semibold">
               Purges {new Date(item.purgeAfter).toLocaleDateString()}
             </AppText>
           )}
@@ -675,18 +674,18 @@ const NotesPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
       {/* HEADER */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+      <View className="flex-row items-center justify-between px-4 py-3.5 border-b border-b-border bg-background">
+        <TouchableOpacity onPress={() => router.back()} className="w-9.5 h-9.5 rounded-[19px] bg-surface-alt justify-center items-center">
           <ChevronLeft size={22} color={tc.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[18px] text-text">
           Personal Notes
         </AppText>
         <TouchableOpacity
           onPress={() => setPasscodeSheet(true)}
-          style={styles.backBtn}
+          className="w-9.5 h-9.5 rounded-[19px] bg-surface-alt justify-center items-center"
           accessibilityLabel="Passcode settings"
         >
           <LockKeyhole size={20} color={tc.text} />
@@ -699,31 +698,25 @@ const NotesPage = () => {
       />
 
       {/* ACTIVE / TRASH TABS */}
-      <View style={styles.tabContainer}>
+      <View className="flex-row bg-card p-[5px] mx-4.5 mt-3 rounded-[14px] border border-border">
         <TouchableOpacity
           onPress={() => setActiveTab("active")}
-          style={[styles.tab, activeTab === "active" && styles.activeTab]}
+          className={`flex-1 py-2.5 rounded-[10px] items-center ${activeTab === "active" ? "bg-text" : ""}`}
         >
           <AppText
             type="bold"
-            style={[
-              styles.tabText,
-              activeTab === "active" && styles.activeTabText,
-            ]}
+            className={`text-[13px] ${activeTab === "active" ? "text-background" : "text-text-muted"}`}
           >
             Notes ({ownedActiveNotes.length})
           </AppText>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setActiveTab("trash")}
-          style={[styles.tab, activeTab === "trash" && styles.activeTab]}
+          className={`flex-1 py-2.5 rounded-[10px] items-center ${activeTab === "trash" ? "bg-text" : ""}`}
         >
           <AppText
             type="bold"
-            style={[
-              styles.tabText,
-              activeTab === "trash" && styles.activeTabText,
-            ]}
+            className={`text-[13px] ${activeTab === "trash" ? "text-background" : "text-text-muted"}`}
           >
             Trash · 90d ({ownedTrashedNotes.length})
           </AppText>
@@ -732,7 +725,7 @@ const NotesPage = () => {
 
       {/* LIST */}
       {loading && !refreshing && displayedNotes.length === 0 ? (
-        <View style={styles.center}>
+        <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color={tc.success} />
         </View>
       ) : (
@@ -740,7 +733,7 @@ const NotesPage = () => {
           data={displayedNotes}
           keyExtractor={(item) => item._id}
           renderItem={renderNoteItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="p-4.5 pb-27.5 grow"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -749,9 +742,9 @@ const NotesPage = () => {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyState}>
+            <View className="flex-1 justify-center items-center px-8 mt-20">
               <FileText size={38} color={tc.placeholder} />
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[14px] text-placeholder text-center mt-3 leading-[20px]">
                 {activeTab === "active"
                   ? "No notes yet. Tap + to start writing — notes save automatically, even offline, and are only ever visible to you."
                   : "Trash is empty. Deleted items stay here for 90 days."}
@@ -763,7 +756,7 @@ const NotesPage = () => {
 
       {/* CREATE FAB */}
       {activeTab === "active" && (
-        <TouchableOpacity style={styles.fab} onPress={openCreatePage}>
+        <TouchableOpacity className="absolute bottom-6 ios:bottom-8 right-5 w-14.5 h-14.5 rounded-[29px] bg-primary justify-center items-center" onPress={openCreatePage}>
           <Plus size={26} color="#FFF" />
         </TouchableOpacity>
       )}
@@ -776,19 +769,19 @@ const NotesPage = () => {
         onRequestClose={handleCloseEditor}
       >
         <KeyboardAvoider>
-          <SafeAreaView style={styles.iosEditorScreen} edges={["top", "bottom"]}>
+          <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
             {/* Top Bar */}
-            <View style={styles.iosTopBar}>
+            <View className="flex-row items-center justify-between px-3.5 py-2.5 border-b border-b-border bg-background pt-0">
               <TouchableOpacity
                 onPress={handleCloseEditor}
-                style={styles.iosBackBtn}
+                className="flex-row items-center gap-0.5 py-1 pr-2"
                 activeOpacity={0.75}
               >
                 <ChevronLeft size={22} color={tc.primary} />
-                <AppText style={styles.iosBackText}>Notes</AppText>
+                <AppText className="text-[16px] text-primary">Notes</AppText>
               </TouchableOpacity>
 
-              <View style={styles.iosTopRight}>
+              <View className="flex-row items-center gap-2.5">
                 {renderDraftStatus()}
                 <TouchableOpacity
                   onPress={handleSaveNote}
@@ -797,19 +790,14 @@ const NotesPage = () => {
                     isLocked ||
                     (!body.trim() && attachmentCount(attachments) === 0)
                   }
-                  style={[
-                    styles.iosDoneBtn,
-                    (isLocked ||
-                      (!body.trim() && attachmentCount(attachments) === 0)) && {
-                      opacity: 0.45,
-                    },
-                  ]}
+                  className={`bg-primary px-3.5 py-[7px] rounded-[12px] ${(isLocked ||
+                      (!body.trim() && attachmentCount(attachments) === 0)) ? "opacity-45" : ""}`}
                   activeOpacity={0.8}
                 >
                   {closing ? (
                     <ActivityIndicator size="small" color="#FFF" />
                   ) : (
-                    <AppText type="bold" style={styles.iosDoneText}>
+                    <AppText type="bold" className="text-white text-[14px]">
                       Done
                     </AppText>
                   )}
@@ -819,12 +807,12 @@ const NotesPage = () => {
 
             {/* Full-Page Paper Canvas */}
             <ScrollView
-              style={styles.iosPaperScroll}
-              contentContainerStyle={styles.iosPaperContent}
+              className="flex-1 bg-background"
+              contentContainerClassName="px-5.5 pt-3.5 pb-30 grow"
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <AppText style={styles.iosTimestamp}>
+              <AppText className="text-[12.5px] text-text-muted text-center mb-3.5">
                 {new Date(editingNote?.updatedAt || Date.now()).toLocaleString(
                   [],
                   {
@@ -835,7 +823,7 @@ const NotesPage = () => {
               </AppText>
 
               <TextInput
-                style={styles.iosTitleInput}
+                className="text-[26px] font-bold text-text py-1.5 mb-2.5 tracking-[-0.4px]"
                 value={title}
                 onChangeText={handleTitleChange}
                 editable={!isLocked}
@@ -845,7 +833,7 @@ const NotesPage = () => {
               />
 
               <TextInput
-                style={styles.iosBodyInput}
+                className="flex-1 min-h-95 text-[17px] leading-[26px] text-text pt-1"
                 value={body}
                 onChangeText={handleBodyChange}
                 editable={!isLocked}
@@ -856,9 +844,9 @@ const NotesPage = () => {
               />
 
               {isVaultNote && (
-                <View style={[styles.safetyNetPill, { marginTop: 14 }]}>
+                <View className="flex-row items-center gap-[5px] mt-3.5">
                   <BookLock size={12} color={tc.accent} />
-                  <AppText style={styles.safetyNetPillText}>
+                  <AppText className="text-[11px] text-accent font-semibold">
                     {isLocked
                       ? "This note is locked to its Safety Net and can't be changed."
                       : "Locked to a Safety Net — changes here update the vault too."}
@@ -885,26 +873,24 @@ const NotesPage = () => {
         animationType="fade"
         onRequestClose={() => setNoteToDelete(null)}
       >
-        <View style={styles.overlay}>
+        <View className="flex-1 bg-[rgba(0,0,0,0.55)] justify-center items-center p-6">
           <SafeAreaView
             edges={["bottom"]}
-            style={[
-              styles.confirmCard,
-              sheetBottomPadding(styles.confirmCard, sheetInset),
-            ]}
+            className="bg-modal-background rounded-[24px] p-6 w-full max-w-90 items-center"
+            style={sheetBottomPadding(styles.confirmCard, sheetInset)}
           >
-            <AppText type="bold" style={styles.confirmTitle}>
+            <AppText type="bold" className="text-[18px] text-text mb-2">
               {activeTab === "trash" ? "Delete Forever?" : "Delete Note?"}
             </AppText>
-            <AppText style={styles.confirmSub}>
+            <AppText className="text-[13px] text-text-muted text-center leading-[19px] mb-5.5">
               {activeTab === "trash"
                 ? "Hard delete will permanently remove this note right away."
                 : "Trash keeps it for 90 days before automatic purge, or you can hard-delete it permanently."}
             </AppText>
 
-            <View style={styles.confirmActions}>
+            <View className="flex-row gap-2 w-full">
               <TouchableOpacity
-                style={styles.cancelBtn}
+                className="flex-1 py-[13px] rounded-[12px] bg-surface-alt items-center"
                 onPress={() => setNoteToDelete(null)}
               >
                 <AppText type="bold" style={{ color: tc.textSecondary }}>
@@ -914,12 +900,12 @@ const NotesPage = () => {
 
               {activeTab !== "trash" && (
                 <TouchableOpacity
-                  style={styles.trashBtn}
+                  className="flex-[1.1] py-[13px] rounded-[12px] bg-[#FEF3C7] items-center"
                   onPress={() => handleDeleteNote(false)}
                 >
                   <AppText
                     type="bold"
-                    style={{ color: "#92400E", fontSize: 13 }}
+                    className="text-[#92400E] text-[13px]"
                   >
                     Trash (90d)
                   </AppText>
@@ -927,10 +913,10 @@ const NotesPage = () => {
               )}
 
               <TouchableOpacity
-                style={styles.hardDeleteBtn}
+                className="flex-[1.1] py-[13px] rounded-[12px] bg-danger items-center"
                 onPress={() => handleDeleteNote(true)}
               >
-                <AppText type="bold" style={{ color: "#FFF", fontSize: 13 }}>
+                <AppText type="bold" className="text-white text-[13px]">
                   Hard Delete
                 </AppText>
               </TouchableOpacity>
@@ -943,320 +929,13 @@ const NotesPage = () => {
 };
 
 const useStyles = makeThemedStyles((c) => ({
-  container: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    backgroundColor: c.background,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: c.surfaceAlt,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 18,
-    color: c.text,
-  },
-  tabContainer: {
-    flexDirection: "row",
-    backgroundColor: c.card,
-    padding: 5,
-    marginHorizontal: 18,
-    marginTop: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  activeTab: {
-    backgroundColor: c.text,
-  },
-  tabText: {
-    fontSize: 13,
-    color: c.textMuted,
-  },
-  activeTabText: {
-    color: c.background,
-  },
-  listContent: {
-    padding: 18,
-    paddingBottom: 110,
-    flexGrow: 1,
-  },
-  noteCard: {
-    backgroundColor: c.card,
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  noteHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 8,
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  noteTitle: {
-    fontSize: 16,
-    color: c.text,
-    flexShrink: 1,
-  },
-  draftPill: {
-    backgroundColor: "#FEF3C7",
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  draftPillText: {
-    fontSize: 10,
-    color: "#92400E",
-    letterSpacing: 0.4,
-  },
-  safetyNetPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 5,
-  },
-  safetyNetPillText: {
-    fontSize: 11,
-    color: c.accent,
-    fontWeight: "600",
-  },
-  actionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  iconBtn: {
-    padding: 4,
-  },
-  noteBody: {
-    fontSize: 14,
-    color: c.textSecondary,
-    lineHeight: 20,
-    marginBottom: 12,
-  },
-  noteFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderTopWidth: 1,
-    borderTopColor: c.border,
-    paddingTop: 10,
-  },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  metaText: {
-    fontSize: 12,
-    color: c.textMuted,
-  },
-  purgeText: {
-    fontSize: 11,
-    color: c.danger,
-    fontWeight: "600",
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 32,
-    marginTop: 80,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: c.placeholder,
-    textAlign: "center",
-    marginTop: 12,
-    lineHeight: 20,
-  },
-  fab: {
-    position: "absolute",
-    bottom: Platform.OS === "ios" ? 32 : 24,
-    right: 20,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: c.primary,
-    justifyContent: "center",
-    alignItems: "center",
-  },
 
-  // Full-page iOS Notes Editor
-  iosEditorScreen: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  iosTopBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    backgroundColor: c.background,
-    paddingTop: 0
-  },
-  iosBackBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    paddingVertical: 4,
-    paddingRight: 8,
-  },
-  iosBackText: {
-    fontSize: 16,
-    color: c.primary,
-  },
-  iosTopRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  draftBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: c.surfaceAlt,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  draftBadgeError: {
-    backgroundColor: "#FEE2E2",
-  },
-  draftBadgeText: {
-    fontSize: 11.5,
-    color: c.textMuted,
-    fontWeight: "600",
-  },
-  iosDoneBtn: {
-    backgroundColor: c.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 12,
-  },
-  iosDoneText: {
-    color: "#FFF",
-    fontSize: 14,
-  },
-  iosPaperScroll: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  iosPaperContent: {
-    paddingHorizontal: 22,
-    paddingTop: 14,
-    paddingBottom: 120,
-    flexGrow: 1,
-  },
-  iosTimestamp: {
-    fontSize: 12.5,
-    color: c.textMuted,
-    textAlign: "center",
-    marginBottom: 14,
-  },
-  iosTitleInput: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: c.text,
-    paddingVertical: 6,
-    marginBottom: 10,
-    letterSpacing: -0.4,
-  },
-  iosBodyInput: {
-    flex: 1,
-    minHeight: 380,
-    fontSize: 17,
-    lineHeight: 26,
-    color: c.text,
-    paddingTop: 4,
-  },
-
-  // Delete modal
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
   confirmCard: {
     backgroundColor: c.modalBackground,
     borderRadius: 24,
     padding: 24,
     width: "100%",
     maxWidth: 360,
-    alignItems: "center",
-  },
-  confirmTitle: {
-    fontSize: 18,
-    color: c.text,
-    marginBottom: 8,
-  },
-  confirmSub: {
-    fontSize: 13,
-    color: c.textMuted,
-    textAlign: "center",
-    lineHeight: 19,
-    marginBottom: 22,
-  },
-  confirmActions: {
-    flexDirection: "row",
-    gap: 8,
-    width: "100%",
-  },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 13,
-    borderRadius: 12,
-    backgroundColor: c.surfaceAlt,
-    alignItems: "center",
-  },
-  trashBtn: {
-    flex: 1.1,
-    paddingVertical: 13,
-    borderRadius: 12,
-    backgroundColor: "#FEF3C7",
-    alignItems: "center",
-  },
-  hardDeleteBtn: {
-    flex: 1.1,
-    paddingVertical: 13,
-    borderRadius: 12,
-    backgroundColor: c.danger,
     alignItems: "center",
   },
 }));

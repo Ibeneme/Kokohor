@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useCallback } from "react";
-import { Animated, StyleSheet, View, Platform, ViewStyle } from "react-native";
+import { Animated, StyleSheet, View, Platform } from "react-native";
 import { Image } from "expo-image"; // Ensure you use expo-image for better performance
 import { BlurView } from "expo-blur";
 import ImportedImages from "../../../assets/images/kindred.png";
@@ -59,7 +59,8 @@ const SpinnerLoader: React.FC<Props> = ({
 
   return (
     <View
-      style={[styles.overlay, { backgroundColor: overlayColor } as ViewStyle]}
+      className="absolute top-0 bottom-0 left-0 right-0 justify-center items-center z-99999"
+      style={{ backgroundColor: overlayColor }}
       pointerEvents="auto"
     >
       {/* Full-screen blur */}
@@ -85,13 +86,11 @@ const SpinnerLoader: React.FC<Props> = ({
 
       {/* Animated Spinner */}
       <Animated.View
-        style={[
-          styles.container,
-          {
+        className="justify-center items-center bg-[rgba(255,255,255,0.9)] rounded-[20px]"
+        style={{
             padding: containerPadding,
             transform: [{ scale: scaleAnim }],
-          },
-        ]}
+          }}
       >
         <Image
           source={ImportedImages}
@@ -104,23 +103,3 @@ const SpinnerLoader: React.FC<Props> = ({
 };
 
 export default SpinnerLoader;
-
-const styles = StyleSheet.create({
-  overlay: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 99999,
-  },
-  container: {
-    justifyContent: "center",
-    alignItems: "center",
-    // Optional: Add a subtle background color here if the spinner image is transparent
-    backgroundColor: "rgba(255, 255, 255, 0.9)",
-    borderRadius: 20,
-  },
-});

@@ -158,7 +158,6 @@ const formatDayLabel = (dateStr: string) => {
 };
 
 const TypingBubble = () => {
-  const styles = useStyles();
 
   const d1 = useRef(new Animated.Value(0)).current;
   const d2 = useRef(new Animated.Value(0)).current;
@@ -196,16 +195,19 @@ const TypingBubble = () => {
   }, [d1, d2, d3]);
 
   return (
-    <View style={styles.typingRow}>
-      <View style={styles.typingBubble}>
+    <View className="self-start mb-2.5">
+      <View className="flex-row items-center bg-card border border-border rounded-[16px] rounded-bl-[4px] px-3.5 py-3 gap-[5px]">
         <Animated.View
-          style={[styles.typingDot, { transform: [{ translateY: d1 }] }]}
+          className="w-1.5 h-1.5 rounded-[3px] bg-text-muted"
+          style={{ transform: [{ translateY: d1 }] }}
         />
         <Animated.View
-          style={[styles.typingDot, { transform: [{ translateY: d2 }] }]}
+          className="w-1.5 h-1.5 rounded-[3px] bg-text-muted"
+          style={{ transform: [{ translateY: d2 }] }}
         />
         <Animated.View
-          style={[styles.typingDot, { transform: [{ translateY: d3 }] }]}
+          className="w-1.5 h-1.5 rounded-[3px] bg-text-muted"
+          style={{ transform: [{ translateY: d3 }] }}
         />
       </View>
     </View>
@@ -1067,10 +1069,8 @@ const ChatScreen = () => {
           part.hit ? (
             <AppText
               key={i}
-              style={{
-                backgroundColor: onPrimary ? "#111111" : tc.warning,
-                color: onPrimary ? "#FFFFFF" : "#111111",
-              }}
+              className={`${onPrimary ? "text-white" : "text-[#111111]"}`}
+              style={{ backgroundColor: onPrimary ? "#111111" : tc.warning }}
             >
               {part.text}
             </AppText>
@@ -1090,8 +1090,8 @@ const ChatScreen = () => {
 
       if (item.messageType === "call") {
         return (
-          <View style={styles.callMsgWrapper}>
-            <View style={styles.callBubble}>
+          <View className="items-center my-2">
+            <View className="flex-row items-center bg-card border border-border px-3 py-1.5 rounded-[14px] gap-1.5">
               {(() => {
                 const missed = !!item.message?.toLowerCase().includes("missed");
                 const CallIcon =
@@ -1108,10 +1108,10 @@ const ChatScreen = () => {
                   />
                 );
               })()}
-              <AppText style={styles.callText}>
+              <AppText className="text-[12.5px] text-text-secondary">
                 {renderHighlighted(cleanSystemText(item.message), false)}
               </AppText>
-              <AppText style={styles.callTime}>· {time}</AppText>
+              <AppText className="text-[11px] text-placeholder">· {time}</AppText>
             </View>
           </View>
         );
@@ -1121,10 +1121,7 @@ const ChatScreen = () => {
 
       return (
         <View
-          style={[
-            styles.msgWrapper,
-            isMe ? styles.myMsgWrapper : styles.theirMsgWrapper,
-          ]}
+          className={`mb-2.5 max-w-[80%] ${isMe ? "self-end" : "self-start"}`}
         >
           <Pressable
             onLongPress={() => {
@@ -1132,42 +1129,28 @@ const ChatScreen = () => {
               setSelectedMessage(item);
               setMessageOptionsVisible(true);
             }}
-            style={[
-              styles.bubble,
-              isMe ? styles.myBubble : styles.theirBubble,
-              (item.messageType === "image" || item.messageType === "gif") &&
-                styles.imageBubble,
-              searchActiveId === item.uuid && {
-                borderWidth: 2,
-                borderColor: isMe ? tc.text : tc.warning,
-              },
-            ]}
+            className={`px-[13px] py-2.5 rounded-[18px] ${isMe ? "bg-primary" : "bg-card"} ${isMe ? "rounded-br-[4px]" : ""} ${isMe ? "" : "rounded-bl-[4px] border-border"} ${searchActiveId === item.uuid ? "border-2" : !isMe ? "border" : ""} ${(item.messageType === "image" || item.messageType === "gif") ? "p-1" : ""}`}
+            style={[searchActiveId === item.uuid && { borderColor: isMe ? tc.text : tc.warning }]}
           >
             {item.replyTo && !item.deleted && (
               <View
-                style={[
-                  styles.replyPreview,
-                  {
+                className="border-l-3 rounded-[8px] px-2 py-[5px] mb-1.5"
+                style={{
                     backgroundColor: isMe ? "rgba(0,0,0,0.08)" : tc.background,
                     borderLeftColor: isMe ? PRIMARY_TEXT : tc.primary,
-                  },
-                ]}
+                  }}
               >
                 <AppText
                   type="bold"
-                  style={[
-                    styles.replyPreviewName,
-                    { color: isMe ? PRIMARY_TEXT : tc.primary },
-                  ]}
+                  className="text-[11.5px]"
+                  style={{ color: isMe ? PRIMARY_TEXT : tc.primary }}
                   numberOfLines={1}
                 >
                   {item.replyTo.senderName}
                 </AppText>
                 <AppText
-                  style={[
-                    styles.replyPreviewText,
-                    { color: isMe ? myMetaColor : tc.textMuted },
-                  ]}
+                  className="text-[12px] mt-px"
+                  style={{ color: isMe ? myMetaColor : tc.textMuted }}
                   numberOfLines={1}
                 >
                   {item.replyTo.preview}
@@ -1177,13 +1160,8 @@ const ChatScreen = () => {
 
             {item.deleted ? (
               <AppText
-                style={[
-                  styles.messageText,
-                  {
-                    fontStyle: "italic",
-                    color: isMe ? myMetaColor : tc.textMuted,
-                  },
-                ]}
+                className="text-[15px] leading-[21px] italic"
+                style={{ color: isMe ? myMetaColor : tc.textMuted }}
               >
                 This message was deleted
               </AppText>
@@ -1197,9 +1175,10 @@ const ChatScreen = () => {
                         setImageViewerVisible(true);
                       }}
                     >
-                      <View style={styles.imageWrapper}>
+                      <View className="rounded-[14px] overflow-hidden">
                         <Image
                           source={{ uri: item.imageuri }}
+                          className="h-50"
                           style={styles.messageImage}
                           contentFit="cover"
                         />
@@ -1215,21 +1194,19 @@ const ChatScreen = () => {
                 {item.messageType === "voice" &&
                   (item.audioUri || item.status === "pending") && (
                     <TouchableOpacity
-                      style={styles.voiceRow}
+                      className="flex-row items-center min-w-[155px]"
                       disabled={item.status === "pending"}
                       onPress={() =>
                         handleToggleAudioPlayback(item.audioUri!, item.uuid)
                       }
                     >
                       <View
-                        style={[
-                          styles.playBtnCircle,
-                          {
+                        className="w-8.5 h-8.5 rounded-[17px] justify-center items-center"
+                        style={{
                             backgroundColor: isMe
                               ? "rgba(0,0,0,0.12)"
                               : tc.background,
-                          },
-                        ]}
+                          }}
                       >
                         {playingId === item.uuid ? (
                           <Pause
@@ -1245,23 +1222,19 @@ const ChatScreen = () => {
                           />
                         )}
                       </View>
-                      <View style={styles.voiceMeta}>
+                      <View className="ml-2.5 flex-1">
                         <AppText
                           type="bold"
-                          style={[
-                            styles.voiceLabel,
-                            { color: isMe ? PRIMARY_TEXT : tc.text },
-                          ]}
+                          className="text-[13.5px]"
+                          style={{ color: isMe ? PRIMARY_TEXT : tc.text }}
                         >
                           {item.status === "pending"
                             ? "Uploading..."
                             : "Voice Note"}
                         </AppText>
                         <AppText
-                          style={[
-                            styles.voiceDuration,
-                            { color: isMe ? myMetaColor : tc.textMuted },
-                          ]}
+                          className="text-[11px] mt-px"
+                          style={{ color: isMe ? myMetaColor : tc.textMuted }}
                         >
                           {Math.floor((item.duration || 0) / 60)}:
                           {((item.duration || 0) % 60)
@@ -1274,10 +1247,7 @@ const ChatScreen = () => {
 
                 {item.messageType === "text" && (
                   <AppText
-                    style={[
-                      styles.messageText,
-                      isMe ? styles.myText : styles.theirText,
-                    ]}
+                    className={`text-[15px] leading-[21px] ${isMe ? "text-primary-text" : "text-text"}`}
                   >
                     {renderHighlighted(item.message, isMe)}
                   </AppText>
@@ -1285,44 +1255,34 @@ const ChatScreen = () => {
               </>
             )}
 
-            <View style={styles.bubbleFooter}>
+            <View className="flex-row items-center justify-end mt-1 gap-[3px]">
               {item.edited && !item.deleted && (
                 <AppText
-                  style={[
-                    styles.msgTime,
-                    {
-                      color: isMe ? myMetaColor : tc.placeholder,
-                      marginRight: 3,
-                    },
-                  ]}
+                  className="text-[10px] mr-[3px]"
+                  style={{ color: isMe ? myMetaColor : tc.placeholder }}
                 >
                   edited
                 </AppText>
               )}
               <AppText
-                style={[
-                  styles.msgTime,
-                  { color: isMe ? myMetaColor : tc.placeholder },
-                ]}
+                className="text-[10px]"
+                style={{ color: isMe ? myMetaColor : tc.placeholder }}
               >
                 {time}
               </AppText>
               {isMe && (
-                <View style={styles.statusIcon}>{renderStatusIcon(item)}</View>
+                <View className="ml-0.5">{renderStatusIcon(item)}</View>
               )}
             </View>
           </Pressable>
 
           {!!item.reactions?.length && !item.deleted && (
             <TouchableOpacity
-              style={[
-                styles.reactionsPill,
-                isMe ? { alignSelf: "flex-end" } : { alignSelf: "flex-start" },
-              ]}
+              className={`bg-card rounded-[12px] px-2 py-0.5 -mt-1.5 mb-1 border border-border ${isMe ? "self-end" : "self-start"}`}
               onPress={() => openReactionPicker(item)}
               activeOpacity={0.7}
             >
-              <AppText style={styles.reactionsPillText}>
+              <AppText className="text-[12px]">
                 {Object.entries(
                   item.reactions!.reduce((acc: Record<string, number>, r) => {
                     acc[r.emoji] = (acc[r.emoji] || 0) + 1;
@@ -1346,12 +1306,12 @@ const ChatScreen = () => {
     ({ item }: { item: ListRow }) => {
       if (item.rowType === "separator") {
         return (
-          <View style={styles.daySeparatorRow}>
-            <View style={styles.dayLine} />
-            <View style={styles.daySeparatorPill}>
-              <AppText style={styles.daySeparatorText}>{item.label}</AppText>
+          <View className="flex-row items-center my-3.5 gap-2.5">
+            <View className="flex-1 bg-border" style={styles.dayLine} />
+            <View className="bg-card border border-border px-2.5 py-1 rounded-[10px]">
+              <AppText className="text-[11px] text-text-muted tracking-[0.2px]">{item.label}</AppText>
             </View>
-            <View style={styles.dayLine} />
+            <View className="flex-1 bg-border" style={styles.dayLine} />
           </View>
         );
       }
@@ -1372,19 +1332,19 @@ const ChatScreen = () => {
       : GRAY;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "left", "right"]}>
       {/* SLIM SINGLE-ROW HEADER */}
-      <View style={styles.header}>
+      <View className="flex-row items-center px-2.5 py-2.5 bg-card border-b-border gap-1.5" style={styles.header}>
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backBtn}
+          className="w-8.5 h-8.5 rounded-[11px] items-center justify-center"
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <ChevronLeft size={22} color={tc.text} />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.headerInfo}
+          className="flex-1 min-w-0 flex-row items-center"
           activeOpacity={0.75}
           onPress={() =>
             router.push({
@@ -1393,30 +1353,29 @@ const ChatScreen = () => {
             })
           }
         >
-          <View style={styles.avatarBox}>
+          <View className="relative">
             {receiverProfilePicture ? (
               <Image
                 source={{ uri: receiverProfilePicture }}
-                style={styles.avatar}
+                className="w-9.5 h-9.5 rounded-[19px]"
               />
             ) : (
-              <View style={[styles.avatar, styles.avatarFallback]}>
+              <View className="w-9.5 h-9.5 rounded-[19px] justify-center items-center bg-surface-alt">
                 <UserIcon size={17} color={GRAY} />
               </View>
             )}
             <View
-              style={[
-                styles.onlineStatus,
-                { backgroundColor: isPeerOnline ? tc.success : GRAY },
-              ]}
+              className="absolute bottom-0 right-0 w-[11px] h-[11px] rounded-[5.5px] border-2 border-card"
+              style={{ backgroundColor: isPeerOnline ? tc.success : GRAY }}
             />
           </View>
-          <View style={styles.nameContainer}>
-            <AppText type="bold" style={styles.receiverName} numberOfLines={1}>
+          <View className="ml-[9px] flex-1 min-w-0">
+            <AppText type="bold" className="text-[15px] text-text" numberOfLines={1}>
               {receiverName || "Chat"}
             </AppText>
             <AppText
-              style={[styles.onlineSub, { color: statusColor }]}
+              className="text-[11.5px] mt-px"
+              style={{ color: statusColor }}
               numberOfLines={1}
             >
               {statusSubtitle}
@@ -1424,14 +1383,14 @@ const ChatScreen = () => {
           </View>
         </TouchableOpacity>
 
-        <View style={styles.headerRight}>
+        <View className="flex-row items-center gap-1.5">
           {/* Hidden while calling is switched off app-wide. The server
               refuses the call either way; this just avoids offering a
               button that cannot work. */}
           {callsEnabled && (
             <>
               <TouchableOpacity
-                style={styles.headerIconBtn}
+                className="w-8.5 h-8.5 rounded-[11px] bg-background border border-border items-center justify-center"
                 onPress={() => handleInitiateCall("audio")}
                 activeOpacity={0.75}
                 accessibilityLabel="Voice call"
@@ -1439,7 +1398,7 @@ const ChatScreen = () => {
                 <Phone size={16} color={tc.text} />
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.headerIconBtn}
+                className="w-8.5 h-8.5 rounded-[11px] bg-background border border-border items-center justify-center"
                 onPress={() => handleInitiateCall("video")}
                 activeOpacity={0.75}
                 accessibilityLabel="Video call"
@@ -1449,10 +1408,7 @@ const ChatScreen = () => {
             </>
           )}
           <TouchableOpacity
-            style={[
-              styles.headerIconBtn,
-              search.open && styles.headerIconBtnActive,
-            ]}
+            className={`w-8.5 h-8.5 rounded-[11px] border items-center justify-center ${search.open ? "bg-primary-soft border-primary" : "bg-background border-border"}`}
             onPress={search.open ? search.close : search.openSearch}
             activeOpacity={0.75}
             accessibilityLabel="Search in chat"
@@ -1460,7 +1416,7 @@ const ChatScreen = () => {
             <Search size={16} color={tc.text} />
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.headerIconBtn}
+            className="w-8.5 h-8.5 rounded-[11px] bg-background border border-border items-center justify-center"
             onPress={() => setMuteSheetVisible(true)}
             activeOpacity={0.75}
             accessibilityLabel="More options"
@@ -1499,7 +1455,7 @@ const ChatScreen = () => {
       />
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={0}
       >
@@ -1508,7 +1464,7 @@ const ChatScreen = () => {
           data={rows}
           renderItem={renderRow}
           keyExtractor={(row) => row.uuid}
-          contentContainerStyle={styles.messagesList}
+          contentContainerClassName="px-3.5 pt-3.5 pb-6"
           initialNumToRender={rows.length > 0 ? rows.length : 15}
           onLayout={() => {
             if (!searchOpenRef.current)
@@ -1537,43 +1493,43 @@ const ChatScreen = () => {
 
         {/* DOCKED COMPOSER */}
         <View
-          style={[
-            styles.bottomWrapper,
-            { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset },
-          ]}
+          className="bg-card border-t-border"
+          style={[styles.bottomWrapper, { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset }]}
         >
           {showOptions && (
-            <View style={styles.attachmentTray}>
+            <View className="flex-row px-4 pt-3 pb-1.5 gap-2.5 border-b-border" style={styles.attachmentTray}>
               <TouchableOpacity
-                style={styles.trayItem}
+                className="flex-1 flex-row items-center justify-center gap-2 py-[9px] rounded-[12px] bg-background border border-border"
                 onPress={handlePickImage}
                 activeOpacity={0.75}
               >
                 <View
-                  style={[styles.trayIcon, { backgroundColor: tc.accentSoft }]}
+                  className="w-7 h-7 rounded-[9px] justify-center items-center"
+                  style={{ backgroundColor: tc.accentSoft }}
                 >
                   <ImageIcon color={tc.accent} size={18} />
                 </View>
-                <AppText type="bold" style={styles.trayLabel}>
+                <AppText type="bold" className="text-[12.5px] text-text">
                   Gallery
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.trayItem}
+                className="flex-1 flex-row items-center justify-center gap-2 py-[9px] rounded-[12px] bg-background border border-border"
                 onPress={startRecording}
                 activeOpacity={0.75}
               >
                 <View
-                  style={[styles.trayIcon, { backgroundColor: tc.successSoft }]}
+                  className="w-7 h-7 rounded-[9px] justify-center items-center"
+                  style={{ backgroundColor: tc.successSoft }}
                 >
                   <Mic color={tc.success} size={18} />
                 </View>
-                <AppText type="bold" style={styles.trayLabel}>
+                <AppText type="bold" className="text-[12.5px] text-text">
                   Voice
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.trayItem}
+                className="flex-1 flex-row items-center justify-center gap-2 py-[9px] rounded-[12px] bg-background border border-border"
                 onPress={() => {
                   setShowOptions(false);
                   setGifPickerVisible(true);
@@ -1581,11 +1537,12 @@ const ChatScreen = () => {
                 activeOpacity={0.75}
               >
                 <View
-                  style={[styles.trayIcon, { backgroundColor: tc.primarySoft }]}
+                  className="w-7 h-7 rounded-[9px] justify-center items-center"
+                  style={{ backgroundColor: tc.primarySoft }}
                 >
                   <Film color={tc.primary} size={18} />
                 </View>
-                <AppText type="bold" style={styles.trayLabel}>
+                <AppText type="bold" className="text-[12.5px] text-text">
                   GIF
                 </AppText>
               </TouchableOpacity>
@@ -1593,12 +1550,13 @@ const ChatScreen = () => {
           )}
 
           {replyingTo && (
-            <View style={styles.contextBanner}>
-              <View style={styles.contextBar} />
-              <View style={{ flex: 1 }}>
+            <View className="flex-row items-center px-3.5 py-2 gap-2.5 bg-background border-b-border" style={styles.contextBanner}>
+              <View className="w-[3px] self-stretch rounded-[2px] bg-primary" />
+              <View className="flex-1">
                 <AppText
                   type="bold"
-                  style={{ color: tc.primary, fontSize: 12 }}
+                  className="text-[12px]"
+                  style={{ color: tc.primary }}
                   numberOfLines={1}
                 >
                   Replying to{" "}
@@ -1607,7 +1565,8 @@ const ChatScreen = () => {
                     : replyingTo.senderName}
                 </AppText>
                 <AppText
-                  style={{ color: tc.textMuted, fontSize: 12 }}
+                  className="text-[12px]"
+                  style={{ color: tc.textMuted }}
                   numberOfLines={1}
                 >
                   {replyingTo.messageType === "text"
@@ -1626,12 +1585,13 @@ const ChatScreen = () => {
           )}
 
           {editingMessageId && (
-            <View style={styles.contextBanner}>
-              <View style={styles.contextBar} />
-              <View style={{ flex: 1 }}>
+            <View className="flex-row items-center px-3.5 py-2 gap-2.5 bg-background border-b-border" style={styles.contextBanner}>
+              <View className="w-[3px] self-stretch rounded-[2px] bg-primary" />
+              <View className="flex-1">
                 <AppText
                   type="bold"
-                  style={{ color: tc.primary, fontSize: 12 }}
+                  className="text-[12px]"
+                  style={{ color: tc.primary }}
                 >
                   Editing message
                 </AppText>
@@ -1648,55 +1608,52 @@ const ChatScreen = () => {
             </View>
           )}
 
-          <View style={styles.inputBarWrapper}>
+          <View className="px-3 pt-2 pb-1">
             {isRecording ? (
-              <View style={styles.recordingPanel}>
-                <View style={styles.recLeft}>
-                  <View style={styles.pulseDot} />
-                  <AppText type="bold" style={styles.recTime}>
+              <View className="flex-row items-center justify-between bg-danger-soft border border-danger rounded-[22px] py-1.5 px-3.5">
+                <View className="flex-row items-center gap-2">
+                  <View className="w-2 h-2 rounded-[4px] bg-danger" />
+                  <AppText type="bold" className="text-danger text-[13.5px]">
                     {recordDuration}s
                   </AppText>
                 </View>
-                <AppText style={styles.recHint}>
+                <AppText className="text-danger text-[12.5px]">
                   Recording voice note...
                 </AppText>
                 <TouchableOpacity
                   onPress={stopRecording}
-                  style={styles.stopRecCircle}
+                  className="w-8 h-8 rounded-[16px] bg-danger justify-center items-center"
                 >
                   <Square size={14} color="#FFF" fill="#FFF" />
                 </TouchableOpacity>
               </View>
             ) : previewUri ? (
-              <View style={styles.previewPanel}>
+              <View className="flex-row items-center bg-success-soft border border-success rounded-[22px] py-[5px] px-2.5 gap-2.5">
                 <TouchableOpacity
                   onPress={() => setPreviewUri(null)}
-                  style={styles.discardBtn}
+                  className="w-8 h-8 rounded-[16px] items-center justify-center"
                 >
                   <Trash2 size={18} color={tc.danger} />
                 </TouchableOpacity>
-                <AppText type="bold" style={styles.previewText}>
+                <AppText type="bold" className="text-success text-[13.5px] flex-1">
                   Voice note ready ({recordDuration}s)
                 </AppText>
                 <TouchableOpacity
                   onPress={sendVoiceNote}
-                  style={styles.sendFab}
+                  className="w-8.5 h-8.5 rounded-[17px] bg-primary justify-center items-center"
                 >
                   <Send size={17} color={PRIMARY_TEXT} />
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={styles.textInputRow}>
+              <View className="flex-row items-end bg-background rounded-[22px] border border-border px-[5px] py-1">
                 <TouchableOpacity
                   onPress={() => {
                     setShowOptions(!showOptions);
                     Keyboard.dismiss();
                     emitStopTyping();
                   }}
-                  style={[
-                    styles.attachBtn,
-                    showOptions && styles.attachBtnActive,
-                  ]}
+                  className={`w-8.5 h-8.5 rounded-[17px] items-center justify-center ${showOptions ? "bg-primary" : ""}`}
                 >
                   <Plus
                     size={20}
@@ -1704,7 +1661,7 @@ const ChatScreen = () => {
                   />
                 </TouchableOpacity>
                 <TextInput
-                  style={styles.mainInput}
+                  className="flex-1 py-[7px] px-2 text-[15px] text-text max-h-27.5"
                   placeholder="Message..."
                   placeholderTextColor={GRAY}
                   value={editingMessageId ? editText : inputText}
@@ -1714,7 +1671,7 @@ const ChatScreen = () => {
                 />
                 <TouchableOpacity
                   onPress={handleSendOrEditMessage}
-                  style={styles.sendFab}
+                  className="w-8.5 h-8.5 rounded-[17px] bg-primary justify-center items-center"
                   activeOpacity={0.82}
                 >
                   <Send size={17} color={PRIMARY_TEXT} />
@@ -1727,15 +1684,16 @@ const ChatScreen = () => {
 
       {/* Full Screen Image Viewer */}
       <Modal visible={imageViewerVisible} transparent animationType="fade">
-        <View style={styles.fullScreenImg}>
+        <View className="flex-1 bg-black justify-center">
           <TouchableOpacity
-            style={styles.fullScreenClose}
+            className="absolute top-14 right-4.5 z-10 bg-[rgba(255,255,255,0.16)] p-2.5 rounded-[20px]"
             onPress={() => setImageViewerVisible(false)}
           >
             <X size={24} color="#FFF" />
           </TouchableOpacity>
           <Image
             source={{ uri: currentImageUri }}
+            className="h-[80%]"
             style={styles.fullImage}
             contentFit="contain"
           />
@@ -1745,13 +1703,14 @@ const ChatScreen = () => {
       {/* Message Options Sheet */}
       <Modal visible={messageOptionsVisible} transparent animationType="slide">
         <Pressable
-          style={styles.sheetBackdrop}
+          className="flex-1 bg-[rgba(0,0,0,0.45)] justify-end"
           onPress={() => setMessageOptionsVisible(false)}
         >
-          <View style={styles.bottomSheet}>
-            <View style={styles.sheetHandle} />
+          <View className="bg-modal-background rounded-tl-[24px] rounded-tr-[24px] border-t border-border px-5 pt-3 pb-8.5">
+            <View className="w-9 h-1 bg-surface-alt rounded-[2px] self-center mb-3.5" />
 
             <TouchableOpacity
+              className="flex-row items-center py-3.5 border-b-border"
               style={styles.sheetAction}
               onPress={() => {
                 setReplyingTo(selectedMessage);
@@ -1759,12 +1718,13 @@ const ChatScreen = () => {
               }}
             >
               <CornerUpLeft size={18} color={tc.text} />
-              <AppText type="bold" style={styles.sheetActionText}>
+              <AppText type="bold" className="text-text text-[14.5px] ml-3">
                 Reply
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
+              className="flex-row items-center py-3.5 border-b-border"
               style={styles.sheetAction}
               onPress={() => {
                 const target = selectedMessage;
@@ -1773,7 +1733,7 @@ const ChatScreen = () => {
               }}
             >
               <Smile size={18} color={tc.text} />
-              <AppText type="bold" style={styles.sheetActionText}>
+              <AppText type="bold" className="text-text text-[14.5px] ml-3">
                 React
               </AppText>
             </TouchableOpacity>
@@ -1785,6 +1745,7 @@ const ChatScreen = () => {
                 60000 <=
                 EDIT_DELETE_WINDOW_MINUTES && (
               <TouchableOpacity
+                className="flex-row items-center py-3.5 border-b-border"
                 style={styles.sheetAction}
                 onPress={() => {
                   if (selectedMessage) {
@@ -1795,13 +1756,14 @@ const ChatScreen = () => {
                 }}
               >
                 <Pencil size={18} color={tc.text} />
-                <AppText type="bold" style={styles.sheetActionText}>
+                <AppText type="bold" className="text-text text-[14.5px] ml-3">
                   Edit
                 </AppText>
               </TouchableOpacity>
             )}
 
             <TouchableOpacity
+              className="flex-row items-center py-3.5 border-b-border"
               style={styles.sheetAction}
               onPress={() => {
                 if (socket && selectedMessage) {
@@ -1816,7 +1778,7 @@ const ChatScreen = () => {
               }}
             >
               <Trash2 size={18} color={tc.text} />
-              <AppText type="bold" style={styles.sheetActionText}>
+              <AppText type="bold" className="text-text text-[14.5px] ml-3">
                 Delete for Me
               </AppText>
             </TouchableOpacity>
@@ -1827,6 +1789,7 @@ const ChatScreen = () => {
                 60000 <=
                 EDIT_DELETE_WINDOW_MINUTES && (
                 <TouchableOpacity
+                  className="flex-row items-center py-3.5 border-b-border"
                   style={[styles.sheetAction, { borderBottomWidth: 0 }]}
                   onPress={() => {
                     if (socket && selectedMessage) {
@@ -1843,7 +1806,8 @@ const ChatScreen = () => {
                   <Trash2 size={18} color={tc.danger} />
                   <AppText
                     type="bold"
-                    style={[styles.sheetActionText, { color: tc.danger }]}
+                    className="text-text text-[14.5px] ml-3"
+                    style={{ color: tc.danger }}
                   >
                     Delete for Everyone
                   </AppText>
@@ -1856,12 +1820,12 @@ const ChatScreen = () => {
       {/* Quick Emoji Reaction Strip */}
       <Modal visible={!!reactionTarget} transparent animationType="fade">
         <Pressable
-          style={styles.sheetBackdrop}
+          className="flex-1 bg-[rgba(0,0,0,0.45)] justify-end"
           onPress={() => setReactionTarget(null)}
         >
-          <View style={[styles.bottomSheet, { paddingVertical: 20 }]}>
+          <View className="bg-modal-background rounded-tl-[24px] rounded-tr-[24px] border-t border-border px-5 pt-3 pb-8.5 py-5">
             <View
-              style={{ flexDirection: "row", justifyContent: "space-around" }}
+              className="flex-row justify-around"
             >
               {["👍", "❤️", "😂", "😮", "😢", "🙏"].map((emoji) => (
                 <TouchableOpacity
@@ -1869,7 +1833,7 @@ const ChatScreen = () => {
                   onPress={() => sendReaction(emoji)}
                   hitSlop={8}
                 >
-                  <AppText style={{ fontSize: 28 }}>{emoji}</AppText>
+                  <AppText className="text-[28px]">{emoji}</AppText>
                 </TouchableOpacity>
               ))}
             </View>
@@ -1879,12 +1843,12 @@ const ChatScreen = () => {
 
       {/* GIF Picker */}
       <Modal visible={gifPickerVisible} transparent animationType="slide">
-        <View style={[styles.sheetBackdrop, { justifyContent: "flex-end" }]}>
-          <View style={[styles.bottomSheet, { height: "75%", padding: 0 }]}>
-            <View style={[styles.sheetHandle, { marginTop: 12 }]} />
-            <View style={styles.gifPickerContainer}>
-              <View style={styles.header2Row}>
-                <AppText type="bold" style={{ fontSize: 16, color: tc.text }}>
+        <View className="flex-1 bg-[rgba(0,0,0,0.45)] justify-end">
+          <View className="bg-modal-background rounded-tl-[24px] rounded-tr-[24px] border-t border-border px-5 pt-3 pb-8.5 h-[75%] p-0">
+            <View className="w-9 h-1 bg-surface-alt rounded-[2px] self-center mb-3.5 mt-3" />
+            <View className="flex-1 px-4 pb-4">
+              <View className="flex-row justify-between items-center mb-3">
+                <AppText type="bold" className="text-[16px]" style={{ color: tc.text }}>
                   Send a GIF
                 </AppText>
                 <TouchableOpacity onPress={() => setGifPickerVisible(false)}>
@@ -1894,9 +1858,9 @@ const ChatScreen = () => {
 
               {tenorApiKey ? (
                 <>
-                  <View style={styles.gifSearchRow}>
+                  <View className="flex-row items-center gap-2 mb-3">
                     <TextInput
-                      style={styles.gifInput}
+                      className="flex-1 h-10.5 bg-background rounded-[12px] border border-border px-3 text-[14px] text-text"
                       placeholder="Search GIFs..."
                       placeholderTextColor={GRAY}
                       value={gifQuery}
@@ -1906,7 +1870,7 @@ const ChatScreen = () => {
                     />
                     <TouchableOpacity
                       onPress={() => searchGifs(gifQuery)}
-                      style={styles.gifActionBtn}
+                      className="w-10.5 h-10.5 rounded-[12px] bg-primary items-center justify-center"
                     >
                       <Search size={18} color={PRIMARY_TEXT} />
                     </TouchableOpacity>
@@ -1921,23 +1885,21 @@ const ChatScreen = () => {
                       columnWrapperStyle={{ justifyContent: "space-between" }}
                       renderItem={({ item }) => (
                         <TouchableOpacity
+                          className="h-28 rounded-[12px] overflow-hidden mb-2 border border-border"
                           style={styles.gifGridItem}
                           onPress={() => sendGif(item.url, item.preview)}
                         >
                           <Image
                             source={{ uri: item.preview }}
-                            style={{ width: "100%", height: "100%" }}
+                            className="w-full h-full"
                             contentFit="cover"
                           />
                         </TouchableOpacity>
                       )}
                       ListEmptyComponent={
                         <AppText
-                          style={{
-                            color: tc.textMuted,
-                            textAlign: "center",
-                            marginTop: 30,
-                          }}
+                          className="text-center mt-7.5"
+                          style={{ color: tc.textMuted }}
                         >
                           No GIFs found
                         </AppText>
@@ -1948,18 +1910,15 @@ const ChatScreen = () => {
               ) : (
                 <View>
                   <AppText
-                    style={{
-                      color: tc.textMuted,
-                      marginBottom: 10,
-                      fontSize: 13,
-                    }}
+                    className="mb-2.5 text-[13px]"
+                    style={{ color: tc.textMuted }}
                   >
                     GIF search isn't configured yet — paste a direct .gif URL
                     below.
                   </AppText>
-                  <View style={styles.gifSearchRow}>
+                  <View className="flex-row items-center gap-2 mb-3">
                     <TextInput
-                      style={styles.gifInput}
+                      className="flex-1 h-10.5 bg-background rounded-[12px] border border-border px-3 text-[14px] text-text"
                       placeholder="Paste a .gif URL..."
                       placeholderTextColor={GRAY}
                       value={gifUrlInput}
@@ -1973,7 +1932,7 @@ const ChatScreen = () => {
                           setGifUrlInput("");
                         }
                       }}
-                      style={styles.gifActionBtn}
+                      className="w-10.5 h-10.5 rounded-[12px] bg-primary items-center justify-center"
                     >
                       <Send size={18} color={PRIMARY_TEXT} />
                     </TouchableOpacity>
@@ -1991,448 +1950,32 @@ const ChatScreen = () => {
 const useStyles = makeThemedStyles((c) => {
   const { PRIMARY_YELLOW, PRIMARY_TEXT, BG_COLOR } = buildPalette(c);
   return {
-    safeArea: { flex: 1, backgroundColor: BG_COLOR },
 
     // Slim Single-Row Header
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 10,
-      paddingVertical: 10,
-      backgroundColor: c.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.border,
-      gap: 6,
-    },
-    backBtn: {
-      width: 34,
-      height: 34,
-      borderRadius: 11,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    headerInfo: {
-      flex: 1,
-      minWidth: 0,
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    avatarBox: { position: "relative" },
-    avatar: { width: 38, height: 38, borderRadius: 19 },
-    avatarFallback: {
-      justifyContent: "center",
-      alignItems: "center",
-      backgroundColor: c.surfaceAlt,
-    },
-    onlineStatus: {
-      position: "absolute",
-      bottom: 0,
-      right: 0,
-      width: 11,
-      height: 11,
-      borderRadius: 5.5,
-      borderWidth: 2,
-      borderColor: c.card,
-    },
-    nameContainer: { marginLeft: 9, flex: 1, minWidth: 0 },
-    receiverName: { fontSize: 15, color: c.text },
-    onlineSub: { fontSize: 11.5, marginTop: 1 },
-    headerRight: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    headerIconBtn: {
-      width: 34,
-      height: 34,
-      borderRadius: 11,
-      backgroundColor: c.background,
-      borderWidth: 1,
-      borderColor: c.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    headerIconBtnActive: {
-      borderColor: c.primary,
-      backgroundColor: c.primarySoft,
-    },
+    header: { borderBottomWidth: StyleSheet.hairlineWidth },
 
-    // Message List
-    messagesList: {
-      paddingHorizontal: 14,
-      paddingTop: 14,
-      paddingBottom: 24,
-    },
-    daySeparatorRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginVertical: 14,
-      gap: 10,
-    },
-    dayLine: {
-      flex: 1,
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: c.border,
-    },
-    daySeparatorPill: {
-      backgroundColor: c.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 10,
-    },
-    daySeparatorText: {
-      fontSize: 11,
-      color: c.textMuted,
-      letterSpacing: 0.2,
-    },
-    msgWrapper: { marginBottom: 10, maxWidth: "80%" },
-    myMsgWrapper: { alignSelf: "flex-end" },
-    theirMsgWrapper: { alignSelf: "flex-start" },
-    bubble: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18 },
-    myBubble: {
-      backgroundColor: PRIMARY_YELLOW,
-      borderBottomRightRadius: 4,
-    },
-    theirBubble: {
-      backgroundColor: c.card,
-      borderBottomLeftRadius: 4,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
-    imageBubble: { padding: 4 },
-    messageText: { fontSize: 15, lineHeight: 21 },
-    myText: { color: PRIMARY_TEXT },
-    theirText: { color: c.text },
-    bubbleFooter: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "flex-end",
-      marginTop: 4,
-      gap: 3,
-    },
-    msgTime: { fontSize: 10 },
-    statusIcon: { marginLeft: 2 },
+    dayLine: { height: StyleSheet.hairlineWidth },
 
-    replyPreview: {
-      borderLeftWidth: 3,
-      borderRadius: 8,
-      paddingHorizontal: 8,
-      paddingVertical: 5,
-      marginBottom: 6,
-    },
-    replyPreviewName: { fontSize: 11.5 },
-    replyPreviewText: { fontSize: 12, marginTop: 1 },
-    reactionsPill: {
-      backgroundColor: c.card,
-      borderRadius: 12,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      marginTop: -6,
-      marginBottom: 4,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
-    reactionsPillText: { fontSize: 12 },
-
-    imageWrapper: { borderRadius: 14, overflow: "hidden" },
-    messageImage: { width: Math.min(SCREEN_WIDTH * 0.64, 360), height: 200 },
+    messageImage: { width: Math.min(SCREEN_WIDTH * 0.64, 360) },
     pendingOverlay: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: "rgba(0,0,0,0.3)",
       justifyContent: "center",
       alignItems: "center",
     },
-    voiceRow: { flexDirection: "row", alignItems: "center", minWidth: 155 },
-    playBtnCircle: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    voiceMeta: { marginLeft: 10, flex: 1 },
-    voiceLabel: { fontSize: 13.5 },
-    voiceDuration: { fontSize: 11, marginTop: 1 },
 
     // Docked Flat Composer
-    bottomWrapper: {
-      backgroundColor: c.card,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: c.border,
-    },
-    attachmentTray: {
-      flexDirection: "row",
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 6,
-      gap: 10,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.border,
-    },
-    trayItem: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      paddingVertical: 9,
-      borderRadius: 12,
-      backgroundColor: c.background,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
-    trayIcon: {
-      width: 28,
-      height: 28,
-      borderRadius: 9,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    trayLabel: { fontSize: 12.5, color: c.text },
+    bottomWrapper: { borderTopWidth: StyleSheet.hairlineWidth },
+    attachmentTray: { borderBottomWidth: StyleSheet.hairlineWidth },
 
-    contextBanner: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      gap: 10,
-      backgroundColor: c.background,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.border,
-    },
-    contextBar: {
-      width: 3,
-      alignSelf: "stretch",
-      borderRadius: 2,
-      backgroundColor: c.primary,
-    },
-    inputBarWrapper: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 },
-    textInputRow: {
-      flexDirection: "row",
-      alignItems: "flex-end",
-      backgroundColor: c.background,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 5,
-      paddingVertical: 4,
-    },
-    attachBtn: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    attachBtnActive: {
-      backgroundColor: c.primary,
-    },
-    mainInput: {
-      flex: 1,
-      paddingVertical: 7,
-      paddingHorizontal: 8,
-      fontSize: 15,
-      color: c.text,
-      maxHeight: 110,
-    },
-    sendFab: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      backgroundColor: PRIMARY_YELLOW,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    recordingPanel: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      backgroundColor: c.dangerSoft,
-      borderWidth: 1,
-      borderColor: c.danger,
-      borderRadius: 22,
-      paddingVertical: 6,
-      paddingHorizontal: 14,
-    },
-    recLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
-    pulseDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: c.danger,
-    },
-    recTime: { color: c.danger, fontSize: 13.5 },
-    recHint: { color: c.danger, fontSize: 12.5 },
-    stopRecCircle: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: c.danger,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    previewPanel: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: c.successSoft,
-      borderWidth: 1,
-      borderColor: c.success,
-      borderRadius: 22,
-      paddingVertical: 5,
-      paddingHorizontal: 10,
-      gap: 10,
-    },
-    discardBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    previewText: { color: c.success, fontSize: 13.5, flex: 1 },
+    contextBanner: { borderBottomWidth: StyleSheet.hairlineWidth },
 
-    // Fullscreen image
-    fullScreenImg: {
-      flex: 1,
-      backgroundColor: "#000",
-      justifyContent: "center",
-    },
-    fullScreenClose: {
-      position: "absolute",
-      top: 56,
-      right: 18,
-      zIndex: 10,
-      backgroundColor: "rgba(255,255,255,0.16)",
-      padding: 10,
-      borderRadius: 20,
-    },
-    fullImage: { width: SCREEN_WIDTH, height: "80%" },
+    fullImage: { width: SCREEN_WIDTH },
 
-    // Flat Bottom Sheets
-    sheetBackdrop: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.45)",
-      justifyContent: "flex-end",
-    },
-    bottomSheet: {
-      backgroundColor: c.modalBackground,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      borderTopWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 20,
-      paddingTop: 12,
-      paddingBottom: 34,
-    },
-    sheetHandle: {
-      width: 36,
-      height: 4,
-      backgroundColor: c.surfaceAlt,
-      borderRadius: 2,
-      alignSelf: "center",
-      marginBottom: 14,
-    },
-    sheetAction: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 14,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: c.border,
-    },
-    sheetActionText: {
-      color: c.text,
-      fontSize: 14.5,
-      marginLeft: 12,
-    },
+    sheetAction: { borderBottomWidth: StyleSheet.hairlineWidth },
 
-    // GIF Picker
-    gifPickerContainer: { flex: 1, paddingHorizontal: 16, paddingBottom: 16 },
-    header2Row: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 12,
-    },
-    gifSearchRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      marginBottom: 12,
-    },
-    gifInput: {
-      flex: 1,
-      height: 42,
-      backgroundColor: c.background,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 12,
-      fontSize: 14,
-      color: c.text,
-    },
-    gifActionBtn: {
-      width: 42,
-      height: 42,
-      borderRadius: 12,
-      backgroundColor: c.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    gifGridItem: {
-      width: (SCREEN_WIDTH - 40) / 2,
-      height: 112,
-      borderRadius: 12,
-      overflow: "hidden",
-      marginBottom: 8,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
+    gifGridItem: { width: (SCREEN_WIDTH - 40) / 2 },
 
-    // System Call Pill & Typing
-    callMsgWrapper: {
-      alignItems: "center",
-      marginVertical: 8,
-    },
-    callBubble: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: c.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: 14,
-      gap: 6,
-    },
-    callText: {
-      fontSize: 12.5,
-      color: c.textSecondary,
-    },
-    callTime: { fontSize: 11, color: c.placeholder },
-    typingRow: {
-      alignSelf: "flex-start",
-      marginBottom: 10,
-    },
-    typingBubble: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: c.card,
-      borderWidth: 1,
-      borderColor: c.border,
-      borderRadius: 16,
-      borderBottomLeftRadius: 4,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      gap: 5,
-    },
-    typingDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: c.textMuted,
-    },
   };
 });
 

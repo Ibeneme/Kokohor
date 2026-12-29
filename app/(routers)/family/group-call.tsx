@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { View, TouchableOpacity, StyleSheet, FlatList, Platform } from "react-native";
+import { View, TouchableOpacity, FlatList, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { Redirect, useRouter } from "expo-router";
@@ -84,18 +84,15 @@ export default function GroupCallScreen() {
 
   const renderBetaNotice = () => (
     <View
-      style={[
-        styles.betaNoticeBox,
-        { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-      ]}
+      className="mt-3.5 border rounded-[14px] px-3.5 py-[9px] max-w-80 gap-0.5 bg-primary-soft border-primary"
     >
       <AppText
         type="bold"
-        style={[styles.betaNoticeTitle, { color: colors.text }]}
+        className="text-[12px] text-center text-text"
       >
         Group Calls are in Beta
       </AppText>
-      <AppText style={[styles.betaNoticeBody, { color: colors.textSecondary }]}>
+      <AppText className="text-[11.5px] text-center leading-[16px] text-text-secondary">
         You may experience occasional call bugs or connection drops while we
         improve calling.
       </AppText>
@@ -106,36 +103,28 @@ export default function GroupCallScreen() {
     // A refreshed browser page has no screen to go back to.
     if (!router.canGoBack()) return <Redirect href="/(tabs)/home" />;
     router.back();
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+    return <View className="flex-1 bg-background" />;
   }
 
   if (status === "incoming") {
     return (
       <SafeAreaView
-        style={[styles.container, { backgroundColor: colors.background }]}
+        className="flex-1 bg-background"
       >
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center px-6">
           <View
-            style={[
-              styles.betaBadge,
-              {
-                backgroundColor: colors.primarySoft,
-                borderColor: colors.primary,
-              },
-            ]}
+            className="border px-2 py-0.5 rounded-[8px] mb-2.5 bg-primary-soft border-primary"
           >
             <AppText
               type="bold"
-              style={[styles.betaBadgeText, { color: colors.text }]}
+              className="text-[10px] tracking-[0.4px] text-text"
             >
               BETA CALL
             </AppText>
           </View>
           <View
-            style={[
-              styles.bigAvatar,
-              { backgroundColor: colors.primary + "33", overflow: "hidden" },
-            ]}
+            className="w-24 h-24 rounded-[48px] items-center justify-center overflow-hidden"
+            style={{ backgroundColor: colors.primary + "33" }}
           >
             <Avatar
               size={96}
@@ -162,9 +151,9 @@ export default function GroupCallScreen() {
           {renderBetaNotice()}
         </View>
 
-        <View style={styles.incomingActions}>
+        <View className="flex-row justify-evenly pb-12">
           <TouchableOpacity
-            style={[styles.roundBtn, { backgroundColor: colors.danger }]}
+            className="w-16 h-16 rounded-[32px] items-center justify-center bg-danger"
             onPress={decline.run}
             accessibilityLabel="Decline call"
             disabled={ringBusy}
@@ -173,7 +162,7 @@ export default function GroupCallScreen() {
             <X size={26} color="#FFFFFF" />
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.roundBtn, { backgroundColor: colors.success }]}
+            className="w-16 h-16 rounded-[32px] items-center justify-center bg-success"
             onPress={accept.run}
             accessibilityLabel="Accept call"
             disabled={ringBusy}
@@ -189,25 +178,19 @@ export default function GroupCallScreen() {
   // "outgoing" or "active"
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      className="flex-1 bg-background"
     >
-      <View style={styles.header}>
-        <View style={styles.headerTitleRow}>
+      <View className="px-5 pt-3 items-center">
+        <View className="flex-row items-center gap-2">
           <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
             {status === "outgoing" ? "Calling..." : "Family Call"}
           </AppText>
           <View
-            style={[
-              styles.betaBadge,
-              {
-                backgroundColor: colors.primarySoft,
-                borderColor: colors.primary,
-              },
-            ]}
+            className="border px-2 py-0.5 rounded-[8px] mb-2.5 bg-primary-soft border-primary"
           >
             <AppText
               type="bold"
-              style={[styles.betaBadgeText, { color: colors.text }]}
+              className="text-[10px] tracking-[0.4px] text-text"
             >
               BETA
             </AppText>
@@ -223,19 +206,12 @@ export default function GroupCallScreen() {
         data={participants}
         keyExtractor={(p) => p.socketId}
         numColumns={3}
-        contentContainerStyle={{ padding: 16, gap: 16 }}
+        contentContainerClassName="p-4 gap-4"
         columnWrapperStyle={{ gap: 16 }}
         renderItem={({ item }: { item: GroupCallParticipant }) => (
-          <View style={styles.participantTile}>
+          <View className="flex-1 items-center gap-1.5">
             <View
-              style={[
-                styles.participantAvatar,
-                {
-                  backgroundColor: colors.card,
-                  borderColor: item.audioMuted ? colors.danger : colors.border,
-                  overflow: "hidden",
-                },
-              ]}
+              className={`w-16 h-16 rounded-[32px] border-2 items-center justify-center bg-card overflow-hidden ${item.audioMuted ? "border-danger" : "border-border"}`}
             >
               <Avatar
                 size={56}
@@ -272,12 +248,9 @@ export default function GroupCallScreen() {
         }
       />
 
-      <View style={styles.controls}>
+      <View className="flex-row justify-center gap-6 py-6">
         <TouchableOpacity
-          style={[
-            styles.controlBtn,
-            { backgroundColor: isMuted ? colors.danger : colors.card },
-          ]}
+          className={`w-14 h-14 rounded-[28px] items-center justify-center ${isMuted ? "bg-danger" : "bg-card"}`}
           onPress={guardedToggleMute}
           accessibilityLabel={isMuted ? "Unmute" : "Mute"}
           activeOpacity={0.85}
@@ -291,10 +264,7 @@ export default function GroupCallScreen() {
 
         {Platform.OS !== "web" && (
         <TouchableOpacity
-          style={[
-            styles.controlBtn,
-            { backgroundColor: isSpeakerOn ? colors.primary : colors.card },
-          ]}
+          className={`w-14 h-14 rounded-[28px] items-center justify-center ${isSpeakerOn ? "bg-primary" : "bg-card"}`}
           onPress={guardedToggleSpeaker}
           activeOpacity={0.85}
         >
@@ -306,7 +276,7 @@ export default function GroupCallScreen() {
         )}
 
         <TouchableOpacity
-          style={[styles.controlBtn, { backgroundColor: colors.danger }]}
+          className="w-14 h-14 rounded-[28px] items-center justify-center bg-danger"
           onPress={leave.run}
           accessibilityLabel="Leave call"
           disabled={leave.busy}
@@ -318,97 +288,3 @@ export default function GroupCallScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 24,
-  },
-  betaBadge: {
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-    marginBottom: 10,
-  },
-  betaBadgeText: {
-    fontSize: 10,
-    letterSpacing: 0.4,
-  },
-  betaNoticeBox: {
-    marginTop: 14,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    maxWidth: 320,
-    gap: 2,
-  },
-  betaNoticeTitle: {
-    fontSize: 12,
-    textAlign: "center",
-  },
-  betaNoticeBody: {
-    fontSize: 11.5,
-    textAlign: "center",
-    lineHeight: 16,
-  },
-  bigAvatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  incomingActions: {
-    flexDirection: "row",
-    justifyContent: "space-evenly",
-    paddingBottom: 48,
-  },
-  roundBtn: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    alignItems: "center",
-  },
-  headerTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  participantTile: {
-    flex: 1,
-    alignItems: "center",
-    gap: 6,
-  },
-  participantAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  controls: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 24,
-    paddingVertical: 24,
-  },
-  controlBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

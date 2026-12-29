@@ -40,7 +40,6 @@ const buildPalette = (c: ThemeColors) => ({
 });
 const usePalette = makeThemedPalette(buildPalette);
 
-
 const CreateNewsPage = () => {
   const { DARK, GRAY, BORDER } = usePalette();
   const styles = useStyles();
@@ -116,22 +115,22 @@ const CreateNewsPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* --- HEADER --- */}
-      <View style={styles.header}>
+      <View className="flex-row justify-between items-center px-5 py-[15px] bg-background border-b border-border">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.headerBtn}
+          className="w-10 h-10 rounded-[12px] bg-surface-alt items-center justify-center"
         >
           <ArrowLeft color={DARK} size={22} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[18px] text-text">
           Create Update
         </AppText>
         <TouchableOpacity
           onPress={handlePost}
           disabled={loading}
-          style={[styles.sendBtn, (!title || !content) && { opacity: 0.5 }]}
+          className={`w-[45px] h-[45px] rounded-[12px] bg-primary items-center justify-center ${(!title || !content) ? "opacity-50" : ""}`}
         >
           {loading ? (
             <ActivityIndicator color={DARK} size="small" />
@@ -142,22 +141,22 @@ const CreateNewsPage = () => {
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollBody}
+          contentContainerClassName="p-5 pb-10"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {/* --- INPUTS --- */}
-          <View style={styles.inputGroup}>
-            <AppText style={styles.label} type="bold">
+          <View className="mb-[25px]">
+            <AppText className="text-[11px] text-text-muted tracking-[1.5px] mb-2.5" type="bold">
               HEADING
             </AppText>
             <TextInput
-              style={styles.titleInput}
+              className="bg-card rounded-[16px] p-4.5 text-[18px] font-bold border border-border text-text"
               placeholder="What's the highlight?"
               placeholderTextColor={GRAY}
               value={title}
@@ -165,11 +164,12 @@ const CreateNewsPage = () => {
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <AppText style={styles.label} type="bold">
+          <View className="mb-[25px]">
+            <AppText className="text-[11px] text-text-muted tracking-[1.5px] mb-2.5" type="bold">
               DESCRIPTION
             </AppText>
             <TextInput
+              className="bg-card rounded-[16px] p-4.5 text-[16px] border border-border h-45 text-text"
               style={styles.contentInput}
               placeholder="Share the full story with the family..."
               placeholderTextColor={GRAY}
@@ -180,24 +180,24 @@ const CreateNewsPage = () => {
           </View>
 
           {/* --- MEDIA ACTIONS --- */}
-          <AppText style={styles.label} type="bold">
+          <AppText className="text-[11px] text-text-muted tracking-[1.5px] mb-2.5" type="bold">
             ATTACHMENTS
           </AppText>
-          <View style={styles.mediaActions}>
-            <TouchableOpacity style={styles.mediaBtn} onPress={pickImage}>
+          <View className="flex-row gap-3 mb-5">
+            <TouchableOpacity className="flex-1 flex-row items-center justify-center gap-2.5 py-[15px] bg-card rounded-[16px] border border-border" onPress={pickImage}>
               <Camera color={DARK} size={20} />
-              <AppText type="bold" style={styles.mediaBtnText}>
+              <AppText type="bold" className="text-[14px] text-text">
                 Photos
               </AppText>
             </TouchableOpacity>
           </View>
 
           {/* --- PREVIEWS --- */}
-          <View style={styles.previewContainer}>
+          <View className="mt-2.5">
             {images.length === 0 && (
-              <View style={styles.placeholderBox}>
+              <View className="h-25 rounded-[20px] border-2 border-border border-dashed items-center justify-center">
                 <ImageIcon size={30} color={BORDER} />
-                <AppText style={styles.placeholderText}>
+                <AppText className="text-border text-[12px] mt-2">
                   No media attached yet
                 </AppText>
               </View>
@@ -207,13 +207,13 @@ const CreateNewsPage = () => {
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={styles.imageScroll}
+                className="flex-row"
               >
                 {images.map((img, i) => (
-                  <View key={i} style={styles.thumbWrapper}>
-                    <Image source={{ uri: img.uri }} style={styles.thumb} />
+                  <View key={i} className="mr-3 relative">
+                    <Image source={{ uri: img.uri }} className="w-22.5 h-22.5 rounded-[16px]" />
                     <TouchableOpacity
-                      style={styles.removeImgBtn}
+                      className="absolute -top-[5px] -right-[5px] bg-text w-5.5 h-5.5 rounded-[11px] items-center justify-center border-2 border-card"
                       onPress={() => removeImage(i)}
                     >
                       <X color="#FFF" size={12} />
@@ -232,104 +232,9 @@ const CreateNewsPage = () => {
 const useStyles = makeThemedStyles((c) => {
   const { PRIMARY_YELLOW, DARK, GRAY, BORDER } = buildPalette(c);
   return {
-  container: { flex: 1, backgroundColor: c.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: c.background,
-    borderBottomWidth: 1,
-    borderColor: BORDER,
-  },
-  headerBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: c.surfaceAlt,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: { fontSize: 18, color: DARK },
-  sendBtn: {
-    width: 45,
-    height: 45,
-    borderRadius: 12,
-    backgroundColor: PRIMARY_YELLOW,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
-  scrollBody: { padding: 20, paddingBottom: 40 },
-  inputGroup: { marginBottom: 25 },
-  label: { fontSize: 11, color: GRAY, letterSpacing: 1.5, marginBottom: 10 },
+  contentInput: { textAlignVertical: "top" },
 
-  titleInput: {
-    backgroundColor: c.card,
-    borderRadius: 16,
-    padding: 18,
-    fontSize: 18,
-    fontWeight: "bold",
-    borderWidth: 1,
-    borderColor: BORDER,
-    color: DARK,
-  },
-  contentInput: {
-    backgroundColor: c.card,
-    borderRadius: 16,
-    padding: 18,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-    height: 180,
-    textAlignVertical: "top",
-    color: DARK,
-  },
-
-  mediaActions: { flexDirection: "row", gap: 12, marginBottom: 20 },
-  mediaBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingVertical: 15,
-    backgroundColor: c.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-  },
-  mediaBtnText: { fontSize: 14, color: DARK },
-
-  previewContainer: { marginTop: 10 },
-  placeholderBox: {
-    height: 100,
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: BORDER,
-    borderStyle: "dashed",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  placeholderText: { color: BORDER, fontSize: 12, marginTop: 8 },
-
-  imageScroll: { flexDirection: "row" },
-  thumbWrapper: { marginRight: 12, position: "relative" },
-  thumb: { width: 90, height: 90, borderRadius: 16 },
-  removeImgBtn: {
-    position: "absolute",
-    top: -5,
-    right: -5,
-    backgroundColor: DARK,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: c.card,
-  },
 };
 });
 

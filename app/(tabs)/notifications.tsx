@@ -164,7 +164,6 @@ const ShimmerBlock = ({
   height: number;
   style?: any;
 }) => {
-  const { COLORS } = usePalette();
   const anim = useRef(new Animated.Value(0.35)).current;
 
   useEffect(() => {
@@ -188,16 +187,8 @@ const ShimmerBlock = ({
 
   return (
     <Animated.View
-      style={[
-        {
-          width,
-          height,
-          backgroundColor: COLORS.border,
-          borderRadius: 6,
-          opacity: anim,
-        },
-        style,
-      ]}
+      className="bg-border rounded-[6px]"
+      style={[{ width, height, opacity: anim }, style]}
     />
   );
 };
@@ -205,29 +196,23 @@ const ShimmerBlock = ({
 const ShimmerList = () => {
   const styles = useStyles();
   return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>
+    <View className="px-4 pt-3.5">
       <ShimmerBlock width={58} height={11} style={{ marginBottom: 10 }} />
-      <View style={styles.sectionGroup}>
+      <View className="bg-card rounded-[16px] border border-border overflow-hidden">
         {[1, 2, 3, 4, 5].map((i, idx, arr) => (
           <View
             key={i}
-            style={[
-              styles.row,
-              idx === arr.length - 1 && { borderBottomWidth: 0 },
-            ]}
+            className="relative flex-row items-center py-3 px-3.5 bg-card border-l border-r border-border"
+            style={[styles.row, idx === arr.length - 1 && { borderBottomWidth: 0 }]}
           >
             <ShimmerBlock
               width={38}
               height={38}
               style={{ borderRadius: 19, marginRight: 12 }}
             />
-            <View style={{ flex: 1 }}>
+            <View className="flex-1">
               <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  marginBottom: 8,
-                }}
+                className="flex-row justify-between mb-2"
               >
                 <ShimmerBlock width="60%" height={14} />
                 <ShimmerBlock width={40} height={11} />
@@ -378,29 +363,25 @@ const NotificationsPage = () => {
       <TouchableOpacity
         activeOpacity={0.72}
         onPress={() => handleNotificationPress(item)}
-        style={[
-          styles.row,
-          unread && styles.rowUnread,
-          isFirst && styles.rowFirst,
-          isLast && styles.rowLast,
-        ]}
+        className={`relative flex-row items-center py-3 px-3.5 border-l border-r border-border ${unread ? "bg-surface-alt" : "bg-card"} ${isFirst ? "border-t rounded-tl-[16px] rounded-tr-[16px]" : ""} ${isLast ? "rounded-bl-[16px] rounded-br-[16px]" : ""}`}
+        style={[styles.row, isLast && styles.rowLast]}
       >
-        {unread && <View style={styles.unreadBar} />}
+        {unread && <View className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-tr-[3px] rounded-br-[3px] bg-primary" />}
 
-        <View style={[styles.iconCircle, { backgroundColor: config.bg }]}>
+        <View className="w-9.5 h-9.5 rounded-[19px] items-center justify-center mr-3" style={{ backgroundColor: config.bg }}>
           {config.icon}
         </View>
 
-        <View style={styles.rowBody}>
-          <View style={styles.rowTopLine}>
+        <View className="flex-1">
+          <View className="flex-row items-center justify-between gap-2 mb-0.5">
             <AppText
               type="bold"
-              style={[styles.notifTitle, !unread && styles.notifTitleRead]}
+              className={`flex-1 text-[14px] text-text ${!unread ? "opacity-82" : ""}`}
               numberOfLines={1}
             >
               {item.title}
             </AppText>
-            <AppText style={styles.timeLabel}>
+            <AppText className="text-[11px] text-placeholder">
               {item.createdAt
                 ? formatDistanceToNow(new Date(item.createdAt), {
                     addSuffix: false,
@@ -409,20 +390,21 @@ const NotificationsPage = () => {
             </AppText>
           </View>
 
-          <AppText style={styles.notifMessage} numberOfLines={2}>
+          <AppText className="text-[12.5px] text-text-muted leading-[17.5px] mb-1.5" numberOfLines={2}>
             {item.message}
           </AppText>
 
-          <View style={styles.metaRow}>
-            <View style={[styles.typePill, { backgroundColor: config.bg }]}>
+          <View className="flex-row items-center gap-[7px]">
+            <View className="px-2 py-0.5 rounded-[6px]" style={{ backgroundColor: config.bg }}>
               <AppText
                 type="bold"
-                style={[styles.typePillText, { color: config.accent }]}
+                className="text-[10.5px] tracking-[0.2px]"
+                style={{ color: config.accent }}
               >
                 {getTypeLabel(item.type)}
               </AppText>
             </View>
-            {unread && <View style={styles.unreadDot} />}
+            {unread && <View className="w-1.5 h-1.5 rounded-[3px] bg-primary" />}
           </View>
         </View>
 
@@ -439,23 +421,23 @@ const NotificationsPage = () => {
   const hasActiveFilter = activeTab !== "all" || searchQuery.trim().length > 0;
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row justify-between items-center px-4.5 pt-2.5 pb-3">
         <View>
-          <AppText type="bold" style={styles.headerTitle}>
+          <AppText type="bold" className="text-[24px] text-text tracking-[-0.4px]">
             Notifications
           </AppText>
-          <AppText style={styles.headerSub}>
+          <AppText className="text-[12.5px] text-text-muted mt-px">
             {unreadCount > 0
               ? `${unreadCount} unread update${unreadCount === 1 ? "" : "s"}`
               : "All caught up"}
           </AppText>
         </View>
 
-        <View style={styles.headerActions}>
+        <View className="flex-row items-center gap-2">
           <TouchableOpacity
-            style={[styles.iconBtn, searchOpen && styles.iconBtnActive]}
+            className={`w-9 h-9 rounded-[12px] border items-center justify-center ${searchOpen ? "bg-primary-soft border-primary" : "bg-card border-border"}`}
             onPress={() => {
               if (searchOpen) setSearchQuery("");
               setSearchOpen((v) => !v);
@@ -471,13 +453,13 @@ const NotificationsPage = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.markAllBtn, unreadCount === 0 && { opacity: 0.45 }]}
+            className={`flex-row items-center gap-1.5 h-9 px-3 rounded-[12px] bg-card border border-border ${unreadCount === 0 ? "opacity-45" : ""}`}
             onPress={() => unreadCount > 0 && dispatch(markAllAsRead())}
             disabled={unreadCount === 0}
             activeOpacity={0.75}
           >
             <CheckCheck size={15} color={COLORS.black} />
-            <AppText type="bold" style={styles.markAllText}>
+            <AppText type="bold" className="text-[12.5px] text-text">
               Read all
             </AppText>
           </TouchableOpacity>
@@ -486,12 +468,12 @@ const NotificationsPage = () => {
 
       {/* Expandable Search Bar */}
       {searchOpen && (
-        <View style={styles.searchWrap}>
-          <View style={styles.searchBar}>
+        <View className="px-4 pb-2.5">
+          <View className="flex-row items-center bg-card px-3.5 rounded-[12px] h-10.5 border border-border">
             <Search size={16} color={COLORS.muted} />
             <TextInput
               placeholder="Search title, message, or type..."
-              style={styles.input}
+              className="flex-1 ml-2 text-text text-[14px]"
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholderTextColor={COLORS.muted}
@@ -507,11 +489,11 @@ const NotificationsPage = () => {
       )}
 
       {/* Filter Pills */}
-      <View style={styles.tabsWrap}>
+      <View className="pb-3 border-b-border" style={styles.tabsWrap}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabsScroll}
+          contentContainerClassName="px-4 gap-2"
         >
           {tabs.map((t) => {
             const active = activeTab === t.key;
@@ -520,24 +502,21 @@ const NotificationsPage = () => {
                 key={t.key}
                 onPress={() => setActiveTab(t.key)}
                 activeOpacity={0.75}
-                style={[styles.tabPill, active && styles.tabPillActive]}
+                className={`flex-row items-center gap-1.5 px-3.5 py-[7px] rounded-[20px] border ${active ? "bg-text border-text" : "bg-card border-border"}`}
               >
                 <AppText
                   type="bold"
-                  style={[styles.tabText, active && styles.tabTextActive]}
+                  className={`text-[13px] ${active ? "text-text-inverse" : "text-text-muted"}`}
                 >
                   {t.label}
                 </AppText>
                 {typeof t.count === "number" && t.count > 0 && (
                   <View
-                    style={[styles.tabCount, active && styles.tabCountActive]}
+                    className="px-1.5 py-px rounded-[8px] bg-primary"
                   >
                     <AppText
                       type="bold"
-                      style={[
-                        styles.tabCountText,
-                        active && styles.tabCountTextActive,
-                      ]}
+                      className="text-[10.5px] text-[#1A1A1A]"
                     >
                       {t.count > 99 ? "99+" : t.count}
                     </AppText>
@@ -559,16 +538,16 @@ const NotificationsPage = () => {
           renderItem={renderItem}
           stickySectionHeadersEnabled={false}
           renderSectionHeader={({ section }) => (
-            <View style={styles.sectionHeader}>
-              <AppText type="bold" style={styles.sectionHeaderText}>
+            <View className="flex-row items-center justify-between pt-4 pb-2 px-1">
+              <AppText type="bold" className="text-[11px] text-placeholder uppercase tracking-[0.8px]">
                 {section.title}
               </AppText>
-              <AppText style={styles.sectionCount}>
+              <AppText className="text-[11px] text-placeholder">
                 {section.data.length}
               </AppText>
             </View>
           )}
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="px-4 pt-1 pb-24"
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -578,18 +557,18 @@ const NotificationsPage = () => {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <View style={styles.emptyIconCircle}>
+            <View className="items-center justify-center mt-14 p-7 rounded-[18px] bg-card border border-border">
+              <View className="w-13.5 h-13.5 rounded-[27px] bg-background border border-border items-center justify-center mb-3">
                 <Bell size={26} color={COLORS.muted} />
               </View>
-              <AppText type="bold" style={styles.emptyTitle}>
+              <AppText type="bold" className="text-[15.5px] text-text">
                 {activeTab === "unread"
                   ? "All caught up"
                   : searchQuery.trim()
                     ? "No matching notifications"
                     : "Nothing here yet"}
               </AppText>
-              <AppText style={styles.emptySubtitle}>
+              <AppText className="text-[13px] text-text-muted mt-[5px] text-center leading-[18px]">
                 {activeTab === "unread"
                   ? "You have no unread notifications right now."
                   : searchQuery.trim()
@@ -598,11 +577,11 @@ const NotificationsPage = () => {
               </AppText>
               {hasActiveFilter && (
                 <TouchableOpacity
-                  style={styles.resetBtn}
+                  className="mt-3.5 bg-text px-4 py-[9px] rounded-[14px]"
                   onPress={resetFilters}
                   activeOpacity={0.8}
                 >
-                  <AppText type="bold" style={styles.resetBtnText}>
+                  <AppText type="bold" className="text-[12.5px] text-text-inverse">
                     Reset filters
                   </AppText>
                 </TouchableOpacity>
@@ -618,305 +597,14 @@ const NotificationsPage = () => {
 const useStyles = makeThemedStyles((c) => {
   const { COLORS } = buildPalette(c);
   return {
-    container: {
-      flex: 1,
-      backgroundColor: COLORS.background,
-    },
-
-    // Header
-    header: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 18,
-      paddingTop: 10,
-      paddingBottom: 12,
-    },
-    headerTitle: {
-      fontSize: 24,
-      color: COLORS.black,
-      letterSpacing: -0.4,
-    },
-    headerSub: {
-      fontSize: 12.5,
-      color: COLORS.textGrey,
-      marginTop: 1,
-    },
-    headerActions: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    iconBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    iconBtnActive: {
-      borderColor: COLORS.primary,
-      backgroundColor: COLORS.primaryMuted,
-    },
-    markAllBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      height: 36,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    markAllText: {
-      fontSize: 12.5,
-      color: COLORS.black,
-    },
-
-    // Search
-    searchWrap: {
-      paddingHorizontal: 16,
-      paddingBottom: 10,
-    },
-    searchBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: COLORS.surface,
-      paddingHorizontal: 14,
-      borderRadius: 12,
-      height: 42,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    input: {
-      flex: 1,
-      marginLeft: 8,
-      color: COLORS.black,
-      fontSize: 14,
-    },
 
     // Filter Pills
-    tabsWrap: {
-      paddingBottom: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: COLORS.border,
-    },
-    tabsScroll: {
-      paddingHorizontal: 16,
-      gap: 8,
-    },
-    tabPill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: 20,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    tabPillActive: {
-      backgroundColor: COLORS.black,
-      borderColor: COLORS.black,
-    },
-    tabText: {
-      fontSize: 13,
-      color: COLORS.textGrey,
-    },
-    tabTextActive: {
-      color: COLORS.inverse,
-    },
-    tabCount: {
-      backgroundColor: COLORS.primary,
-      paddingHorizontal: 6,
-      paddingVertical: 1,
-      borderRadius: 8,
-    },
-    tabCountActive: {
-      backgroundColor: COLORS.primary,
-    },
-    tabCountText: {
-      fontSize: 10.5,
-      color: "#1A1A1A",
-    },
-    tabCountTextActive: {
-      color: "#1A1A1A",
-    },
-
-    // Section List
-    listContent: {
-      paddingHorizontal: 16,
-      paddingTop: 4,
-      paddingBottom: 96,
-    },
-    sectionHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingTop: 16,
-      paddingBottom: 8,
-      paddingHorizontal: 4,
-    },
-    sectionHeaderText: {
-      fontSize: 11,
-      color: COLORS.muted,
-      textTransform: "uppercase",
-      letterSpacing: 0.8,
-    },
-    sectionCount: {
-      fontSize: 11,
-      color: COLORS.muted,
-    },
-    sectionGroup: {
-      backgroundColor: COLORS.surface,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      overflow: "hidden",
-    },
+    tabsWrap: { borderBottomWidth: StyleSheet.hairlineWidth },
 
     // Feed Rows
-    row: {
-      position: "relative",
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 12,
-      paddingHorizontal: 14,
-      backgroundColor: COLORS.surface,
-      borderLeftWidth: 1,
-      borderRightWidth: 1,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: COLORS.border,
-    },
-    rowFirst: {
-      borderTopWidth: 1,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: 16,
-    },
-    rowLast: {
-      borderBottomWidth: 1,
-      borderBottomLeftRadius: 16,
-      borderBottomRightRadius: 16,
-    },
-    rowUnread: {
-      backgroundColor: COLORS.surfaceAlt,
-    },
-    unreadBar: {
-      position: "absolute",
-      left: 0,
-      top: 10,
-      bottom: 10,
-      width: 3,
-      borderTopRightRadius: 3,
-      borderBottomRightRadius: 3,
-      backgroundColor: COLORS.primary,
-    },
-    iconCircle: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      alignItems: "center",
-      justifyContent: "center",
-      marginRight: 12,
-    },
-    rowBody: {
-      flex: 1,
-    },
-    rowTopLine: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 8,
-      marginBottom: 2,
-    },
-    notifTitle: {
-      flex: 1,
-      fontSize: 14,
-      color: COLORS.black,
-    },
-    notifTitleRead: {
-      opacity: 0.82,
-    },
-    timeLabel: {
-      fontSize: 11,
-      color: COLORS.muted,
-    },
-    notifMessage: {
-      fontSize: 12.5,
-      color: COLORS.textGrey,
-      lineHeight: 17.5,
-      marginBottom: 6,
-    },
-    metaRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 7,
-    },
-    typePill: {
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 6,
-    },
-    typePillText: {
-      fontSize: 10.5,
-      letterSpacing: 0.2,
-    },
-    unreadDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: COLORS.primary,
-    },
+    row: { borderBottomWidth: StyleSheet.hairlineWidth },
+    rowLast: { borderBottomWidth: 1 },
 
-    // Empty State
-    emptyContainer: {
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 56,
-      padding: 28,
-      borderRadius: 18,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    emptyIconCircle: {
-      width: 54,
-      height: 54,
-      borderRadius: 27,
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 12,
-    },
-    emptyTitle: {
-      fontSize: 15.5,
-      color: COLORS.black,
-    },
-    emptySubtitle: {
-      fontSize: 13,
-      color: COLORS.textGrey,
-      marginTop: 5,
-      textAlign: "center",
-      lineHeight: 18,
-    },
-    resetBtn: {
-      marginTop: 14,
-      backgroundColor: COLORS.black,
-      paddingHorizontal: 16,
-      paddingVertical: 9,
-      borderRadius: 14,
-    },
-    resetBtnText: {
-      fontSize: 12.5,
-      color: COLORS.inverse,
-    },
   };
 });
 

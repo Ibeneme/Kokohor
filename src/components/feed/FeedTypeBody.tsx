@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity } from "react-native";
 import {
   CheckCircle2,
   Circle,
@@ -54,8 +54,8 @@ export function FeedTypeBody({
     const hasVoted = votedIndex >= 0;
 
     return (
-      <View style={styles.block}>
-        <View style={styles.rowIconLabel}>
+      <View className="mt-2.5">
+        <View className="flex-row items-center">
           <Vote size={14} color={colors.primary} />
           <Text style={[typeStyle.captionMedium, { color: colors.primary, marginLeft: 6 }]}>
             {closed ? "Poll · Ended" : "Poll · Tap to vote"}
@@ -74,28 +74,20 @@ export function FeedTypeBody({
               activeOpacity={disabled ? 1 : 0.7}
               disabled={disabled}
               onPress={() => onVotePoll && onVotePoll(content._id, idx)}
-              style={[
-                styles.pollOption,
-                // Light: soft grey pills inside the white post card, no outline.
-                isDark
-                  ? { backgroundColor: colors.inputBackground, borderColor: colors.border }
-                  : { backgroundColor: colors.surfaceAlt, borderColor: "transparent", borderRadius: 16 },
-                isSelected && { borderColor: colors.primary, backgroundColor: colors.primary + "1A" },
-              ]}
+              className={`border mt-1.5 overflow-hidden py-2.5 px-2.5 ${isDark ? "rounded-[10px] bg-input-background" : "rounded-[16px] bg-surface-alt"} ${isSelected ? "border-primary" : !isDark ? "border-transparent" : "border-border"}`}
+              style={[isSelected && { backgroundColor: colors.primary + "1A" }]}
             >
               {showResults && (
                 <View
-                  style={[
-                    styles.pollFill,
-                    {
+                  className="absolute left-0 top-0 bottom-0"
+                  style={{
                       width: `${pct}%`,
                       backgroundColor: isSelected ? colors.primary + "33" : colors.border,
-                    },
-                  ]}
+                    }}
                 />
               )}
-              <View style={styles.pollOptionRow}>
-                <View style={styles.rowIconLabel}>
+              <View className="flex-row items-center justify-between">
+                <View className="flex-row items-center">
                   {isSelected ? (
                     <CheckCircle2 size={16} color={colors.primary} />
                   ) : (
@@ -126,22 +118,20 @@ export function FeedTypeBody({
     const pct = target > 0 ? Math.min(100, Math.round((raised / target) * 100)) : 0;
 
     return (
-      <View style={[styles.block, styles.donationCard, { backgroundColor: colors.success + "14", borderColor: colors.success + "40" }]}>
-        <View style={styles.rowIconLabel}>
+      <View className="mt-2.5 border rounded-[12px] p-3" style={{ backgroundColor: colors.success + "14", borderColor: colors.success + "40" }}>
+        <View className="flex-row items-center">
           <HandCoins size={15} color={colors.success} />
           <Text style={[typeStyle.captionMedium, { color: colors.success, marginLeft: 6 }]}>
             {meta.purpose || "Family Donation"}
           </Text>
         </View>
-        <View style={[styles.progressTrack, { backgroundColor: colors.border, marginTop: 10 }]}>
+        <View className="h-1.5 rounded-[3px] overflow-hidden bg-border mt-2.5">
           <View
-            style={[
-              styles.progressFill,
-              { width: `${pct}%`, backgroundColor: colors.success },
-            ]}
+            className="h-full bg-success"
+            style={{ width: `${pct}%` }}
           />
         </View>
-        <View style={styles.rowBetween}>
+        <View className="flex-row justify-between items-center">
           <Text style={[typeStyle.caption, { color: colors.text }]}>
             {raised.toLocaleString()} raised {target > 0 ? `of ${target.toLocaleString()}` : ""}
           </Text>
@@ -164,15 +154,15 @@ export function FeedTypeBody({
   if (content.type === "task") {
     const status = meta.status || "Pending";
     return (
-      <View style={[styles.block, styles.chipRow]}>
-        <View style={[styles.pillChip, { backgroundColor: colors.accent + "1F" }]}>
+      <View className="mt-2.5 flex-row flex-wrap gap-2">
+        <View className="flex-row items-center px-2.5 py-[5px] rounded-[20px]" style={{ backgroundColor: colors.accent + "1F" }}>
           <ClipboardList size={13} color={colors.accent} />
           <Text style={[typeStyle.captionMedium, { color: colors.accent, marginLeft: 6 }]}>
             {status}
           </Text>
         </View>
         {meta.deadline ? (
-          <View style={[styles.pillChip, { backgroundColor: colors.inputBackground }]}>
+          <View className="flex-row items-center px-2.5 py-[5px] rounded-[20px] bg-input-background">
             <Clock size={13} color={colors.textMuted} />
             <Text style={[typeStyle.caption, { color: colors.textMuted, marginLeft: 6 }]}>
               Due {new Date(meta.deadline).toLocaleDateString()}
@@ -187,9 +177,9 @@ export function FeedTypeBody({
     const status = meta.status || "In Progress";
     const pct = Number(meta.completionPercentage) || 0;
     return (
-      <View style={styles.block}>
-        <View style={styles.rowBetween}>
-          <View style={[styles.pillChip, { backgroundColor: colors.warning + "1F" }]}>
+      <View className="mt-2.5">
+        <View className="flex-row justify-between items-center">
+          <View className="flex-row items-center px-2.5 py-[5px] rounded-[20px]" style={{ backgroundColor: colors.warning + "1F" }}>
             <FileBarChart2 size={13} color={colors.warning} />
             <Text style={[typeStyle.captionMedium, { color: colors.warning, marginLeft: 6 }]}>
               {status}
@@ -197,8 +187,8 @@ export function FeedTypeBody({
           </View>
           <Text style={[typeStyle.captionMedium, { color: colors.text }]}>{pct}%</Text>
         </View>
-        <View style={[styles.progressTrack, { backgroundColor: colors.border, marginTop: 8 }]}>
-          <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: colors.warning }]} />
+        <View className="h-1.5 rounded-[3px] overflow-hidden bg-border mt-2">
+          <View className="h-full bg-warning" style={{ width: `${pct}%` }} />
         </View>
       </View>
     );
@@ -206,23 +196,23 @@ export function FeedTypeBody({
 
   if (content.type === "note" || content.type === "feature_note") {
     return (
-      <View style={[styles.block, styles.chipRow]}>
+      <View className="mt-2.5 flex-row flex-wrap gap-2">
         {meta.pinned ? (
-          <View style={[styles.pillChip, { backgroundColor: colors.accent + "1F" }]}>
+          <View className="flex-row items-center px-2.5 py-[5px] rounded-[20px]" style={{ backgroundColor: colors.accent + "1F" }}>
             <Pin size={13} color={colors.accent} />
             <Text style={[typeStyle.captionMedium, { color: colors.accent, marginLeft: 6 }]}>
               Pinned
             </Text>
           </View>
         ) : (
-          <View style={[styles.pillChip, { backgroundColor: colors.inputBackground }]}>
+          <View className="flex-row items-center px-2.5 py-[5px] rounded-[20px] bg-input-background">
             <StickyNote size={13} color={colors.textMuted} />
             <Text style={[typeStyle.caption, { color: colors.textMuted, marginLeft: 6 }]}>Note</Text>
           </View>
         )}
         {!compact && Array.isArray(meta.tags) && meta.tags.length > 0
           ? meta.tags.map((tag: string, i: number) => (
-              <View key={i} style={[styles.pillChip, { backgroundColor: colors.inputBackground }]}>
+              <View key={i} className="flex-row items-center px-2.5 py-[5px] rounded-[20px] bg-input-background">
                 <Text style={[typeStyle.caption, { color: colors.textMuted }]}>#{tag}</Text>
               </View>
             ))
@@ -233,47 +223,3 @@ export function FeedTypeBody({
 
   return null;
 }
-
-const styles = StyleSheet.create({
-  block: { marginTop: 10 },
-  rowIconLabel: { flexDirection: "row", alignItems: "center" },
-  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  pillChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  pollOption: {
-    borderRadius: 10,
-    borderWidth: 1,
-    marginTop: 6,
-    overflow: "hidden",
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-  },
-  pollFill: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-  },
-  pollOptionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  donationCard: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-  },
-  progressTrack: {
-    height: 6,
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  progressFill: { height: "100%" },
-});

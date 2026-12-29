@@ -18,23 +18,15 @@ export function PopupCard({
   const { colors } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16 }}>
+      <View className="flex-1 justify-center items-center p-4">
         <Pressable
           accessibilityLabel="Close"
           onPress={onClose}
           style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
         />
         <View
-          style={{
-            width: "100%",
-            maxWidth: width,
-            maxHeight: "100%",
-            overflow: "hidden",
-            borderRadius: 20,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.modalBackground,
-          }}
+          className="w-full max-h-full overflow-hidden rounded-[20px] border border-border bg-modal-background"
+          style={{ maxWidth: width }}
         >
           {children}
         </View>

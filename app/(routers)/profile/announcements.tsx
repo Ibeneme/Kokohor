@@ -161,39 +161,39 @@ export default function AnnouncementsScreen() {
   };
 
   const Header = (
-    <View style={styles.headerRow}>
+    <View className="flex-row items-center justify-between px-3 py-2.5">
       <TouchableOpacity
         onPress={() => (composing ? setComposing(false) : router.back())}
-        style={styles.backBtn}
+        className="p-2 w-10"
       >
         <ChevronLeft size={24} color={tc.text} />
       </TouchableOpacity>
-      <AppText type="bold" style={styles.headerTitle}>
+      <AppText type="bold" className="text-[17px] text-text">
         {composing ? "New Announcement" : "Announcements"}
       </AppText>
       {!composing && !forbidden ? (
         <TouchableOpacity
           onPress={() => setComposing(true)}
-          style={styles.addBtn}
+          className="w-9 h-9 rounded-[18px] bg-primary items-center justify-center"
           accessibilityLabel="New announcement"
         >
           <Plus size={20} color="#1A1A1A" />
         </TouchableOpacity>
       ) : (
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       )}
     </View>
   );
 
   if (forbidden) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {Header}
-        <View style={styles.emptyWrap}>
-          <AppText type="bold" style={styles.emptyTitle}>
+        <View className="items-center px-10 mt-15">
+          <AppText type="bold" className="text-[16px] text-text mb-1.5">
             Not authorized
           </AppText>
-          <AppText style={styles.emptyText}>
+          <AppText className="text-[13.5px] text-text-muted text-center leading-[19px]">
             Announcements can only be posted by the Kokohor admin accounts.
           </AppText>
         </View>
@@ -203,57 +203,58 @@ export default function AnnouncementsScreen() {
 
   if (composing) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {Header}
         <ScrollView
-          contentContainerStyle={styles.form}
+          contentContainerClassName="p-4 pb-12"
           keyboardShouldPersistTaps="handled"
         >
           {/* Live preview of the banner */}
-          <AppText style={styles.label}>PREVIEW</AppText>
-          <View style={[styles.preview, { backgroundColor }]}>
-            <AppText type="bold" style={[styles.previewTag, { color: textColor }]}>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">PREVIEW</AppText>
+          <View className="rounded-[14px] p-3.5" style={{ backgroundColor }}>
+            <AppText type="bold" className="text-[10.5px] tracking-[1px]" style={{ color: textColor }}>
               {(type === "custom" ? customType || "custom" : type).toUpperCase()}
             </AppText>
             {!!title.trim() && (
-              <AppText type="bold" style={[styles.previewTitle, { color: textColor }]}>
+              <AppText type="bold" className="text-[14px] mt-[3px]" style={{ color: textColor }}>
                 {title}
               </AppText>
             )}
-            <AppText style={[styles.previewMsg, { color: textColor }]}>
+            <AppText className="text-[13px] mt-0.5 leading-[18px]" style={{ color: textColor }}>
               {message.trim() || "Your announcement message appears here."}
             </AppText>
           </View>
 
-          <AppText style={styles.label}>TITLE (OPTIONAL)</AppText>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">TITLE (OPTIONAL)</AppText>
           <TextInput
             value={title}
             onChangeText={setTitle}
             placeholder="Scheduled maintenance"
             placeholderTextColor={tc.placeholder}
-            style={styles.input}
+            className="bg-input-background text-text rounded-[12px] px-3.5 py-[11px] text-[14.5px]"
           />
 
-          <AppText style={styles.label}>MESSAGE</AppText>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">MESSAGE</AppText>
           <TextInput
             value={message}
             onChangeText={setMessage}
             placeholder="What do you want everyone to know?"
             placeholderTextColor={tc.placeholder}
-            style={[styles.input, styles.inputMultiline]}
+            className="bg-input-background text-text rounded-[12px] px-3.5 py-[11px] text-[14.5px] min-h-23"
+            style={styles.inputMultiline}
             multiline
           />
 
-          <AppText style={styles.label}>TYPE</AppText>
-          <View style={styles.chipRow}>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">TYPE</AppText>
+          <View className="flex-row flex-wrap gap-2">
             {TYPES.map((t) => (
               <TouchableOpacity
                 key={t.value}
                 onPress={() => setType(t.value)}
-                style={[styles.chip, type === t.value && styles.chipActive]}
+                className={`px-[13px] py-2 rounded-[12px] border ${type === t.value ? "border-primary bg-primary" : "border-border bg-surface"}`}
               >
                 <AppText
-                  style={[styles.chipText, type === t.value && styles.chipTextActive]}
+                  className={`text-[13px] ${type === t.value ? "text-[#1A1A1A]" : "text-text"}`}
                 >
                   {t.label}
                 </AppText>
@@ -266,20 +267,20 @@ export default function AnnouncementsScreen() {
               onChangeText={setCustomType}
               placeholder="Custom label (e.g. Event)"
               placeholderTextColor={tc.placeholder}
-              style={styles.input}
+              className="bg-input-background text-text rounded-[12px] px-3.5 py-[11px] text-[14.5px]"
             />
           )}
 
-          <AppText style={styles.label}>SCHEDULE</AppText>
-          <TouchableOpacity style={styles.dateRow} onPress={() => setPicking("start")}>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">SCHEDULE</AppText>
+          <TouchableOpacity className="flex-row items-center gap-2.5 py-[13px] px-3.5 rounded-[12px] bg-surface border border-border mb-2" onPress={() => setPicking("start")}>
             <Calendar size={17} color={tc.textMuted} />
-            <AppText style={styles.dateLabel}>Starts</AppText>
-            <AppText style={styles.dateValue}>{fmt(startDate)}</AppText>
+            <AppText className="text-[14px] text-text-muted flex-1">Starts</AppText>
+            <AppText className="text-[13.5px] text-text">{fmt(startDate)}</AppText>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.dateRow} onPress={() => setPicking("end")}>
+          <TouchableOpacity className="flex-row items-center gap-2.5 py-[13px] px-3.5 rounded-[12px] bg-surface border border-border mb-2" onPress={() => setPicking("end")}>
             <Calendar size={17} color={tc.textMuted} />
-            <AppText style={styles.dateLabel}>Deadline</AppText>
-            <AppText style={styles.dateValue}>{fmt(deadline)}</AppText>
+            <AppText className="text-[14px] text-text-muted flex-1">Deadline</AppText>
+            <AppText className="text-[13.5px] text-text">{fmt(deadline)}</AppText>
           </TouchableOpacity>
           {picking && (
             <ThemedDateTimePicker
@@ -299,19 +300,19 @@ export default function AnnouncementsScreen() {
             />
           )}
           {Platform.OS === "ios" && picking && (
-            <TouchableOpacity style={styles.doneBtn} onPress={() => setPicking(null)}>
+            <TouchableOpacity className="self-end p-2.5" onPress={() => setPicking(null)}>
               <AppText type="bold" style={{ color: tc.primary }}>
                 Done
               </AppText>
             </TouchableOpacity>
           )}
 
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1 }}>
-              <AppText type="bold" style={styles.switchTitle}>
+          <View className="flex-row items-center gap-3 mt-4.5">
+            <View className="flex-1">
+              <AppText type="bold" className="text-[14.5px] text-text">
                 Users can dismiss
               </AppText>
-              <AppText style={styles.switchDesc}>
+              <AppText className="text-[12px] text-text-muted mt-0.5">
                 Off = the banner can't be closed and stays until the deadline.
               </AppText>
             </View>
@@ -322,47 +323,41 @@ export default function AnnouncementsScreen() {
             />
           </View>
 
-          <AppText style={styles.label}>BACKGROUND COLOUR</AppText>
-          <View style={styles.chipRow}>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">BACKGROUND COLOUR</AppText>
+          <View className="flex-row flex-wrap gap-2">
             {BG_SWATCHES.map((color) => (
               <TouchableOpacity
                 key={color}
                 onPress={() => setBackgroundColor(color)}
-                style={[
-                  styles.swatch,
-                  { backgroundColor: color },
-                  backgroundColor === color && styles.swatchActive,
-                ]}
+                className={`w-9.5 h-9.5 rounded-[19px] items-center justify-center ${backgroundColor === color ? "border-3 border-primary" : "border border-border"}`}
+                style={{ backgroundColor: color }}
               >
                 {backgroundColor === color && <Check size={15} color="#FFFFFF" />}
               </TouchableOpacity>
             ))}
           </View>
 
-          <AppText style={styles.label}>TEXT COLOUR</AppText>
-          <View style={styles.chipRow}>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">TEXT COLOUR</AppText>
+          <View className="flex-row flex-wrap gap-2">
             {TEXT_SWATCHES.map((color) => (
               <TouchableOpacity
                 key={color}
                 onPress={() => setTextColor(color)}
-                style={[
-                  styles.swatch,
-                  { backgroundColor: color },
-                  textColor === color && styles.swatchActive,
-                ]}
+                className={`w-9.5 h-9.5 rounded-[19px] items-center justify-center ${textColor === color ? "border-3 border-primary" : "border border-border"}`}
+                style={{ backgroundColor: color }}
               />
             ))}
           </View>
 
           <TouchableOpacity
-            style={[styles.primaryBtn, saving && { opacity: 0.6 }]}
+            className={`bg-primary h-13 rounded-[14px] items-center justify-center mt-6.5 ${saving ? "opacity-60" : ""}`}
             onPress={submit}
             disabled={saving}
           >
             {saving ? (
               <ActivityIndicator color="#1A1A1A" />
             ) : (
-              <AppText type="bold" style={styles.primaryBtnText}>
+              <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
                 Publish Announcement
               </AppText>
             )}
@@ -373,21 +368,21 @@ export default function AnnouncementsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {Header}
       {loading ? (
         <ActivityIndicator color={tc.primary} style={{ marginTop: 40 }} />
       ) : items.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          <AppText type="bold" style={styles.emptyTitle}>
+        <View className="items-center px-10 mt-15">
+          <AppText type="bold" className="text-[16px] text-text mb-1.5">
             No announcements yet
           </AppText>
-          <AppText style={styles.emptyText}>
+          <AppText className="text-[13.5px] text-text-muted text-center leading-[19px]">
             Tap + to post a banner everyone will see.
           </AppText>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView contentContainerClassName="p-4 pb-10">
           {items.map((a) => {
             const now = Date.now();
             const live =
@@ -395,39 +390,37 @@ export default function AnnouncementsScreen() {
               new Date(a.startDate).getTime() <= now &&
               new Date(a.deadline).getTime() > now;
             return (
-              <View key={a._id} style={styles.card}>
-                <View style={[styles.cardStripe, { backgroundColor: a.backgroundColor }]} />
-                <View style={{ flex: 1 }}>
-                  <View style={styles.cardTop}>
-                    <AppText type="bold" style={styles.cardTag}>
+              <View key={a._id} className="flex-row gap-3 bg-card rounded-[16px] border border-border p-3.5 mb-3 overflow-hidden">
+                <View className="w-[5px] rounded-[3px]" style={{ backgroundColor: a.backgroundColor }} />
+                <View className="flex-1">
+                  <View className="flex-row items-center gap-2">
+                    <AppText type="bold" className="text-[10.5px] tracking-[1px] text-text-muted flex-1">
                       {(a.displayType || a.type).toUpperCase()}
                     </AppText>
                     <View
-                      style={[
-                        styles.statusPill,
-                        { backgroundColor: live ? "#10B981" : tc.border },
-                      ]}
+                      className="px-2 py-[3px] rounded-[8px]"
+                      style={{ backgroundColor: live ? "#10B981" : tc.border }}
                     >
-                      <AppText style={styles.statusText}>
+                      <AppText className="text-[9.5px] text-white tracking-[0.5px]">
                         {live ? "LIVE" : a.isActive ? "SCHEDULED" : "OFF"}
                       </AppText>
                     </View>
                   </View>
                   {!!a.title && (
-                    <AppText type="bold" style={styles.cardTitle}>
+                    <AppText type="bold" className="text-[14.5px] text-text mt-1">
                       {a.title}
                     </AppText>
                   )}
-                  <AppText style={styles.cardMsg} numberOfLines={3}>
+                  <AppText className="text-[13.5px] text-text-secondary mt-0.5 leading-[19px]" numberOfLines={3}>
                     {a.message}
                   </AppText>
-                  <AppText style={styles.cardMeta}>
+                  <AppText className="text-[11.5px] text-text-muted mt-2">
                     {fmt(new Date(a.startDate))} → {fmt(new Date(a.deadline))}
                     {a.isClosable ? " · dismissible" : " · forced"}
                   </AppText>
-                  <View style={styles.cardActions}>
+                  <View className="flex-row items-center justify-between mt-3">
                     <TouchableOpacity onPress={() => toggleActive(a)} hitSlop={6}>
-                      <AppText type="bold" style={{ color: tc.primary, fontSize: 13 }}>
+                      <AppText type="bold" className="text-[13px]" style={{ color: tc.primary }}>
                         {a.isActive ? "Turn off" : "Turn on"}
                       </AppText>
                     </TouchableOpacity>
@@ -446,128 +439,5 @@ export default function AnnouncementsScreen() {
 }
 
 const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backBtn: { padding: 8, width: 40 },
-  headerTitle: { fontSize: 17, color: c.text },
-  addBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  form: { padding: 16, paddingBottom: 48 },
-  label: {
-    fontSize: 11,
-    letterSpacing: 1,
-    color: c.textMuted,
-    marginTop: 18,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: c.inputBackground,
-    color: c.text,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 14.5,
-  },
-  inputMultiline: { minHeight: 92, textAlignVertical: "top" },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  },
-  chipActive: { backgroundColor: c.primary, borderColor: c.primary },
-  chipText: { fontSize: 13, color: c.text },
-  chipTextActive: { color: "#1A1A1A" },
-  swatch: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  swatchActive: { borderWidth: 3, borderColor: c.primary },
-  preview: {
-    borderRadius: 14,
-    padding: 14,
-  },
-  previewTag: { fontSize: 10.5, letterSpacing: 1 },
-  previewTitle: { fontSize: 14, marginTop: 3 },
-  previewMsg: { fontSize: 13, marginTop: 2, lineHeight: 18 },
-  dateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    marginBottom: 8,
-  },
-  dateLabel: { fontSize: 14, color: c.textMuted, flex: 1 },
-  dateValue: { fontSize: 13.5, color: c.text },
-  doneBtn: { alignSelf: "flex-end", padding: 10 },
-  switchRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 18,
-  },
-  switchTitle: { fontSize: 14.5, color: c.text },
-  switchDesc: { fontSize: 12, color: c.textMuted, marginTop: 2 },
-  primaryBtn: {
-    backgroundColor: c.primary,
-    height: 52,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 26,
-  },
-  primaryBtnText: { color: "#1A1A1A", fontSize: 15 },
-  emptyWrap: { alignItems: "center", paddingHorizontal: 40, marginTop: 60 },
-  emptyTitle: { fontSize: 16, color: c.text, marginBottom: 6 },
-  emptyText: { fontSize: 13.5, color: c.textMuted, textAlign: "center", lineHeight: 19 },
-  card: {
-    flexDirection: "row",
-    gap: 12,
-    backgroundColor: c.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: c.border,
-    padding: 14,
-    marginBottom: 12,
-    overflow: "hidden",
-  },
-  cardStripe: { width: 5, borderRadius: 3 },
-  cardTop: { flexDirection: "row", alignItems: "center", gap: 8 },
-  cardTag: { fontSize: 10.5, letterSpacing: 1, color: c.textMuted, flex: 1 },
-  statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  statusText: { fontSize: 9.5, color: "#FFFFFF", letterSpacing: 0.5 },
-  cardTitle: { fontSize: 14.5, color: c.text, marginTop: 4 },
-  cardMsg: { fontSize: 13.5, color: c.textSecondary, marginTop: 2, lineHeight: 19 },
-  cardMeta: { fontSize: 11.5, color: c.textMuted, marginTop: 8 },
-  cardActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 12,
-  },
+  inputMultiline: { textAlignVertical: "top" },
 }));

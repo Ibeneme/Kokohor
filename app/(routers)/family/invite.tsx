@@ -31,11 +31,9 @@ import {
   getFamilyById,
 } from "@/src/redux/slices/familySlice";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 const InviteMembersPage = () => {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const router = useRouter();
@@ -105,84 +103,86 @@ See you there!`;
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
+        className="flex-1"
       >
-        <View style={styles.header}>
+        <View className="flex-row items-center justify-between px-5 py-[15px] bg-background">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.iconCircle}
+            className="w-10 h-10 rounded-[20px] bg-surface-alt justify-center items-center"
           >
             <ChevronLeft size={22} color={tc.text} />
           </TouchableOpacity>
-          <View style={styles.headerTitleContainer}>
-            <AppText type="bold" style={styles.headerTitle}>
+          <View className="items-center">
+            <AppText type="bold" className="text-[18px] text-text">
               Invite Member
             </AppText>
-            <AppText style={styles.headerSubtitle}>{familyName}</AppText>
+            <AppText className="text-[12px] text-text-muted mt-0.5">{familyName}</AppText>
           </View>
-          <View style={{ width: 40 }} />
+          <View className="w-10" />
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollBody}>
-          <View style={styles.guideContainer}>
+        <ScrollView contentContainerClassName="p-4">
+          <View className="flex-row items-center bg-accent-soft p-3.5 rounded-[12px] mb-[15px]">
             <Info size={18} color={tc.accent} />
-            <AppText style={styles.guideText}>
+            <AppText className="flex-1 text-[13px] text-accent ml-2.5">
               Share the family code below with your relatives so they can join
               this group.
             </AppText>
           </View>
 
           {/* Display the Code for the Admin */}
-          <View style={styles.codeDisplayBox}>
+          <View className="flex-row items-center bg-surface-alt p-3 rounded-[10px] mb-[25px] self-center border border-border">
             <Hash size={16} color={tc.textMuted} />
-            <AppText style={styles.codeLabel}>FAMILY CODE: </AppText>
-            <AppText type="bold" style={styles.codeValue}>
+            <AppText className="text-[12px] text-text-muted ml-1.5">FAMILY CODE: </AppText>
+            <AppText type="bold" className="text-[16px] text-text tracking-[1px]">
               {familyCode || familyId}
             </AppText>
           </View>
 
-          <View style={styles.section}>
-            <AppText type="bold" style={styles.sectionLabel}>
+          <View className="mb-6">
+            <AppText type="bold" className="text-[13px] font-bold text-text-muted mb-[15px] uppercase">
               Invite via Social Apps
             </AppText>
 
-            <View style={styles.shareActionsRow}>
+            <View className="flex-row gap-3">
               <TouchableOpacity
-                style={[styles.actionCard, { backgroundColor: tc.text }]}
+                className="flex-1 p-5 rounded-[16px] items-center justify-center gap-2.5"
+                style={{ backgroundColor: tc.text }}
                 onPress={handleShareInvite}
               >
                 <Share2 size={24} color={tc.background} />
-                <AppText style={[styles.actionCardText, { color: tc.background }]}>
+                <AppText className="text-white text-[12px] font-bold text-center" style={{ color: tc.background }}>
                   Share Code & Link
                 </AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.actionCard, { backgroundColor: tc.primary }]}
+                className="flex-1 p-5 rounded-[16px] items-center justify-center gap-2.5"
+                style={{ backgroundColor: tc.primary }}
                 onPress={copyToClipboard}
               >
                 <Copy size={24} color="#FFF" />
-                <AppText style={styles.actionCardText}>
+                <AppText className="text-white text-[12px] font-bold text-center">
                   Copy Instructions
                 </AppText>
               </TouchableOpacity>
             </View>
           </View>
 
-          <View style={styles.divider}>
-            <View style={styles.line} />
-            <AppText style={styles.dividerText}>OR INVITE BY EMAIL</AppText>
-            <View style={styles.line} />
+          <View className="flex-row items-center my-7.5">
+            <View className="flex-1 h-px bg-surface-alt" />
+            <AppText className="mx-[15px] text-[11px] font-bold text-placeholder">OR INVITE BY EMAIL</AppText>
+            <View className="flex-1 h-px bg-surface-alt" />
           </View>
 
-          <View style={styles.searchBar}>
+          <View className="flex-row items-center bg-card px-4 rounded-[12px] border border-border h-13.5">
             <Search size={18} color={tc.placeholder} />
             <TextInput
               placeholder="Enter email address..."
-              style={styles.input}
+              className="flex-1 ml-3 text-[16px] text-text"
               value={searchQuery}
               onChangeText={setSearchQuery}
               autoCapitalize="none"
@@ -192,7 +192,7 @@ See you there!`;
 
           {searchQuery.includes("@") && (
             <TouchableOpacity
-              style={styles.inviteCard}
+              className="flex-row items-center bg-card p-5 rounded-[16px] border-2 border-primary border-dashed mt-[15px]"
               onPress={handleInvite}
               disabled={isSaving}
             >
@@ -201,11 +201,11 @@ See you there!`;
               ) : (
                 <>
                   <MailPlus size={28} color={tc.primary} />
-                  <View style={{ flex: 1, marginLeft: 16 }}>
-                    <AppText type="bold" style={styles.inviteTitle}>
+                  <View className="flex-1 ml-4">
+                    <AppText type="bold" className="text-[15px] text-text">
                       Invite "{searchQuery.trim()}"
                     </AppText>
-                    <AppText style={styles.inviteSubtitle}>
+                    <AppText className="text-[13px] text-text-muted mt-0.5">
                       Send via email
                     </AppText>
                   </View>
@@ -218,108 +218,5 @@ See you there!`;
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-  container: { flex: 1, backgroundColor: c.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: c.background,
-  },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: c.surfaceAlt,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  headerTitleContainer: { alignItems: "center" },
-  headerTitle: { fontSize: 18, color: c.text },
-  headerSubtitle: { fontSize: 12, color: c.textMuted, marginTop: 2 },
-  scrollBody: { padding: 16 },
-  guideContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.accentSoft,
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 15,
-  },
-  guideText: { flex: 1, fontSize: 13, color: c.accent, marginLeft: 10 },
-  codeDisplayBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.surfaceAlt,
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 25,
-    alignSelf: "center",
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  codeLabel: { fontSize: 12, color: c.textMuted, marginLeft: 6 },
-  codeValue: { fontSize: 16, color: c.text, letterSpacing: 1 },
-  section: { marginBottom: 24 },
-  sectionLabel: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: c.textMuted,
-    marginBottom: 15,
-    textTransform: "uppercase",
-  },
-  shareActionsRow: { flexDirection: "row", gap: 12 },
-  actionCard: {
-    flex: 1,
-    padding: 20,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  actionCardText: {
-    color: "#FFF",
-    fontSize: 12,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  divider: { flexDirection: "row", alignItems: "center", marginVertical: 30 },
-  line: { flex: 1, height: 1, backgroundColor: c.surfaceAlt },
-  dividerText: {
-    marginHorizontal: 15,
-    fontSize: 11,
-    fontWeight: "bold",
-    color: c.placeholder,
-  },
-  searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    height: 54,
-  },
-  input: { flex: 1, marginLeft: 12, fontSize: 16, color: c.text },
-  inviteCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    padding: 20,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: c.primary,
-    borderStyle: "dashed",
-    marginTop: 15,
-  },
-  inviteTitle: { fontSize: 15, color: c.text },
-  inviteSubtitle: { fontSize: 13, color: c.textMuted, marginTop: 2 },
-};
-});
 
 export default InviteMembersPage;

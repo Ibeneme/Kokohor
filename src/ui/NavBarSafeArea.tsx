@@ -34,7 +34,7 @@ export function NavBarSafeArea({
   }
   return (
     <SystemInsetsContext.Provider value={insets}>
-      <View style={{ flex: 1, paddingBottom: insets.bottom, backgroundColor }}>
+      <View className="flex-1" style={{ paddingBottom: insets.bottom, backgroundColor }}>
         <SafeAreaProvider style={{ flex: 1 }}>{children}</SafeAreaProvider>
       </View>
     </SystemInsetsContext.Provider>

@@ -26,8 +26,8 @@ export function RepostPicker({ visible, families, onSelect, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <TouchableOpacity style={[styles.overlay, { backgroundColor: colors.overlay }]} activeOpacity={1} onPress={onClose}>
-        <View style={[styles.sheet, { backgroundColor: colors.modalBackground }]}>
+      <TouchableOpacity className="flex-1 justify-end bg-overlay" activeOpacity={1} onPress={onClose}>
+        <View className="rounded-tl-[20px] rounded-tr-[20px] p-5 pb-9 max-h-[60%] bg-modal-background">
           <Text style={[typeStyle.h3, { color: colors.text, marginBottom: 12 }]}>Repost to…</Text>
           {families.length === 0 ? (
             <Text style={[typeStyle.body, { color: colors.textMuted }]}>
@@ -39,7 +39,8 @@ export function RepostPicker({ visible, families, onSelect, onClose }: Props) {
               keyExtractor={(f) => f._id}
               renderItem={({ item }) => (
                 <TouchableOpacity
-                  style={[styles.row, { borderColor: colors.border }]}
+                  className="py-3.5 border-border"
+                  style={styles.row}
                   onPress={() => onSelect(item._id)}
                 >
                   <Text style={[typeStyle.bodyMedium, { color: colors.text }]}>{item.familyName}</Text>
@@ -54,19 +55,5 @@ export function RepostPicker({ visible, families, onSelect, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    paddingBottom: 36,
-    maxHeight: "60%",
-  },
-  row: {
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
+  row: { borderBottomWidth: StyleSheet.hairlineWidth },
 });

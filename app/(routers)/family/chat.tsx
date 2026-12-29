@@ -333,15 +333,8 @@ export default function FamilyChatScreen() {
     if (search.open && search.activeId === item._id) {
       return (
         <View
-          style={{
-            borderRadius: 18,
-            borderWidth: 2,
-            borderColor: colors.warning,
-            backgroundColor: withAlpha(colors.warning, 0.12),
-            marginHorizontal: -6,
-            paddingHorizontal: 6,
-            paddingTop: 4,
-          }}
+          className="rounded-[18px] border-2 border-warning -mx-1.5 px-1.5 pt-1"
+          style={{ backgroundColor: withAlpha(colors.warning, 0.12) }}
         >
           {el}
         </View>
@@ -350,16 +343,11 @@ export default function FamilyChatScreen() {
     if (item._id !== highlightId) return el;
     return (
       <Animated.View
-        style={{
-          borderRadius: 18,
-          backgroundColor: highlightAnim.interpolate({
+        className="rounded-[18px] -mx-1.5 px-1.5 pt-1"
+        style={{ backgroundColor: highlightAnim.interpolate({
             inputRange: [0, 1],
             outputRange: ["rgba(0,0,0,0)", withAlpha(colors.primary, 0.22)],
-          }),
-          marginHorizontal: -6,
-          paddingHorizontal: 6,
-          paddingTop: 4,
-        }}
+          }) }}
       >
         {el}
       </Animated.View>
@@ -449,21 +437,21 @@ export default function FamilyChatScreen() {
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      className="flex-1 bg-background"
       edges={["top"]}
     >
       {/* Header: family name full width, actions in their own row below */}
-      <View style={[styles.header, { borderBottomColor: colors.divider }]}>
-        <View style={styles.headerTop}>
+      <View className="px-2 pb-2.5 gap-2.5 border-b-divider" style={styles.header}>
+        <View className="flex-row items-center gap-0.5">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.backBtn}
+            className="p-2"
           >
             <ChevronLeft size={24} color={colors.text} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.headerTitleWrap}
+            className="flex-1 min-w-0 flex-row items-center"
             onPress={() =>
               familyId && router.push(`/(routers)/family/${familyId}`)
             }
@@ -476,7 +464,7 @@ export default function FamilyChatScreen() {
               size={40}
               style={{ marginRight: 10 }}
             />
-            <View style={{ flex: 1, minWidth: 0 }}>
+            <View className="flex-1 min-w-0">
               <AppText
                 type="bold"
                 style={[typeStyle.h3, { color: colors.text }]}
@@ -495,9 +483,9 @@ export default function FamilyChatScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.headerActions}>
+        <View className="flex-row gap-2 px-2">
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            className="flex-1 min-w-0 h-9.5 rounded-[12px] flex-row items-center justify-center gap-1.5 px-1.5 bg-card"
             onPress={search.openSearch}
             activeOpacity={0.8}
             accessibilityLabel="Search in chat"
@@ -505,7 +493,7 @@ export default function FamilyChatScreen() {
             <Search size={17} color={colors.primary} />
             <AppText
               type="medium"
-              style={[styles.actionLabel, { color: colors.text }]}
+              className="text-[12.5px] text-text"
               numberOfLines={1}
             >
               Search
@@ -513,7 +501,7 @@ export default function FamilyChatScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            className="flex-1 min-w-0 h-9.5 rounded-[12px] flex-row items-center justify-center gap-1.5 px-1.5 bg-card"
             onPress={() =>
               familyId &&
               router.push({
@@ -527,7 +515,7 @@ export default function FamilyChatScreen() {
             <Plus size={17} color={colors.primary} />
             <AppText
               type="medium"
-              style={[styles.actionLabel, { color: colors.text }]}
+              className="text-[12.5px] text-text"
               numberOfLines={1}
             >
               Post
@@ -535,7 +523,7 @@ export default function FamilyChatScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            className="flex-1 min-w-0 h-9.5 rounded-[12px] flex-row items-center justify-center gap-1.5 px-1.5 bg-card"
             onPress={() => setCallPickerVisible(true)}
             activeOpacity={0.8}
             accessibilityLabel="Call family"
@@ -543,7 +531,7 @@ export default function FamilyChatScreen() {
             <Phone size={17} color={colors.primary} />
             <AppText
               type="medium"
-              style={[styles.actionLabel, { color: colors.text }]}
+              className="text-[12.5px] text-text"
               numberOfLines={1}
             >
               Call
@@ -551,7 +539,7 @@ export default function FamilyChatScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: colors.card }]}
+            className="flex-1 min-w-0 h-9.5 rounded-[12px] flex-row items-center justify-center gap-1.5 px-1.5 bg-card"
             onPress={() => setMuteSheetVisible(true)}
             activeOpacity={0.8}
             accessibilityLabel="More options"
@@ -566,7 +554,7 @@ export default function FamilyChatScreen() {
             )}
             <AppText
               type="medium"
-              style={[styles.actionLabel, { color: colors.text }]}
+              className="text-[12.5px] text-text"
               numberOfLines={1}
             >
               More
@@ -598,15 +586,15 @@ export default function FamilyChatScreen() {
 
       {familyBlocked && (
         <View
-          style={[styles.blockedBar, { backgroundColor: colors.dangerSoft }]}
+          className="flex-row items-center gap-2.5 px-3.5 py-2 bg-danger-soft"
         >
-          <AppText style={{ color: colors.danger, fontSize: 12.5, flex: 1 }}>
+          <AppText className="text-danger text-[12.5px] flex-1">
             You blocked this family — you won't get its notifications or calls.
           </AppText>
           <TouchableOpacity onPress={() => setMuteSheetVisible(true)}>
             <AppText
               type="bold"
-              style={{ color: colors.danger, fontSize: 12.5 }}
+              className="text-danger text-[12.5px]"
             >
               Manage
             </AppText>
@@ -621,15 +609,15 @@ export default function FamilyChatScreen() {
           data={trayModules}
           keyExtractor={(m) => m.key}
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.trayRow}
-          style={{ flexGrow: 0 }}
+          contentContainerClassName="px-2.5 pt-2.5 gap-1"
+          className="grow-[0]"
           renderItem={({ item: m }) => {
             const tint =
               m.iconColor === "primary" ? colors.primary : m.iconColor;
             const badge = family ? m.badge(family) : 0;
             return (
               <TouchableOpacity
-                style={styles.trayItem}
+                className="w-16.5 items-center"
                 activeOpacity={0.8}
                 onPress={() =>
                   family &&
@@ -637,34 +625,22 @@ export default function FamilyChatScreen() {
                 }
               >
                 <View
-                  style={[
-                    styles.trayIcon,
-                    { backgroundColor: withAlpha(tint, 0.14) },
-                  ]}
+                  className="w-11 h-11 rounded-[14px] items-center justify-center"
+                  style={{ backgroundColor: withAlpha(tint, 0.14) }}
                 >
                   <m.Icon size={18} color={tint} />
                   {badge > 0 && (
                     <View
-                      style={[
-                        styles.trayBadge,
-                        {
-                          backgroundColor: colors.danger,
-                          borderColor: colors.background,
-                        },
-                      ]}
+                      className="absolute -top-1 -right-1 min-w-4 h-4 rounded-[8px] border-[1.5px] items-center justify-center px-0.5 bg-danger border-background"
                     >
-                      <AppText style={{ color: colors.onColor, fontSize: 9 }}>
+                      <AppText className="text-on-color text-[9px]">
                         {badge > 9 ? "9+" : badge}
                       </AppText>
                     </View>
                   )}
                 </View>
                 <AppText
-                  style={{
-                    color: colors.textMuted,
-                    fontSize: 10.5,
-                    marginTop: 4,
-                  }}
+                  className="text-text-muted text-[10.5px] mt-1"
                   numberOfLines={1}
                 >
                   {m.label}
@@ -681,25 +657,19 @@ export default function FamilyChatScreen() {
         data={FILTERS}
         keyExtractor={(f) => f.key}
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-        style={{ flexGrow: 0 }}
+        contentContainerClassName="px-3 py-2 gap-2"
+        className="grow-[0]"
         renderItem={({ item }) => {
           const active = filter === item.key;
           return (
             <TouchableOpacity
-              style={[
-                styles.filterChip,
-                { backgroundColor: active ? colors.primary : colors.card },
-              ]}
+              className={`px-3 py-1.5 rounded-[16px] ${active ? "bg-primary" : "bg-card"}`}
               onPress={() => setFilter(item.key)}
               activeOpacity={0.8}
             >
               <AppText
                 type="medium"
-                style={{
-                  color: active ? colors.primaryText : colors.textMuted,
-                  fontSize: 12.5,
-                }}
+                className={`text-[12.5px] ${active ? "text-primary-text" : "text-text-muted"}`}
               >
                 {item.label}
               </AppText>
@@ -709,7 +679,7 @@ export default function FamilyChatScreen() {
       />
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
@@ -717,7 +687,7 @@ export default function FamilyChatScreen() {
           ref={listRef}
           data={chronological}
           keyExtractor={(item) => item._id}
-          contentContainerStyle={{ padding: 12, paddingBottom: 24 }}
+          contentContainerClassName="p-3 pb-6"
           onContentSizeChange={() => {
             if (
               !focusPendingRef.current &&
@@ -767,13 +737,13 @@ export default function FamilyChatScreen() {
             {/* Date divider before the first item of each day */}
             {(index === 0 ||
               !isSameDay(chronological[index - 1]?.createdAt, item.createdAt)) && (
-              <View style={styles.dayDividerRow}>
+              <View className="items-center my-2.5">
                 <View
-                  style={[styles.dayDivider, { backgroundColor: colors.card }]}
+                  className="px-3 py-1 rounded-[999px] bg-card"
                 >
                   <AppText
                     type="medium"
-                    style={{ color: colors.textMuted, fontSize: 11.5 }}
+                    className="text-text-muted text-[11.5px]"
                   >
                     {dayLabel(item.createdAt)}
                   </AppText>
@@ -793,7 +763,7 @@ export default function FamilyChatScreen() {
 
               if (item.type === "activity") {
                 return (
-                  <View style={{ marginBottom: 10 }}>
+                  <View className="mb-2.5">
                     <ActivityCard
                       content={item}
                       currentUserId={userId}
@@ -811,37 +781,28 @@ export default function FamilyChatScreen() {
                 const isPrivate = item.meta?.toSelf === true;
                 return (
                   <View
-                    style={[
-                      styles.bubbleRow,
-                      {
+                    className="flex-row mb-2"
+                    style={{
                         justifyContent: isPrivate
                           ? "center"
                           : isMine
                             ? "flex-end"
                             : "flex-start",
-                      },
-                    ]}
+                      }}
                   >
                     <View
-                      style={[
-                        styles.bubble,
-                        {
-                          backgroundColor: isPrivate
+                      className={`max-w-[80%] rounded-[16px] px-3.5 py-2.5 border-border ${isPrivate ? "border-dashed border" : "border-solid border-0"}`}
+                      style={{ backgroundColor: isPrivate
                             ? colors.card
                             : isMine
                               ? colors.chatBubbleMine
-                              : colors.chatBubbleTheirs,
-                          borderStyle: isPrivate ? "dashed" : "solid",
-                          borderWidth: isPrivate ? 1 : 0,
-                          borderColor: colors.border,
-                        },
-                      ]}
+                              : colors.chatBubbleTheirs }}
                     >
                       {isPrivate && (
-                        <View style={styles.privateTag}>
+                        <View className="flex-row items-center mb-1">
                           <Lock size={10} color={colors.textMuted} />
                           <AppText
-                            style={{ color: colors.textMuted, fontSize: 10 }}
+                            className="text-text-muted text-[10px]"
                           >
                             {" "}
                             Only you
@@ -849,29 +810,22 @@ export default function FamilyChatScreen() {
                         </View>
                       )}
                       <AppText
-                        style={{
-                          color: isPrivate
+                        className="text-[14.5px]"
+                        style={{ color: isPrivate
                             ? colors.text
                             : isMine
                               ? colors.chatBubbleMineText
-                              : colors.chatBubbleTheirsText,
-                          fontSize: 14.5,
-                        }}
+                              : colors.chatBubbleTheirsText }}
                       >
                         {item.body}
                       </AppText>
                       <AppText
-                        style={{
-                          color: isPrivate
+                        className="text-[10px] opacity-70 mt-1 self-end"
+                        style={{ color: isPrivate
                             ? colors.textMuted
                             : isMine
                               ? colors.chatBubbleMineText
-                              : colors.chatBubbleTheirsText,
-                          fontSize: 10,
-                          opacity: 0.7,
-                          marginTop: 4,
-                          alignSelf: "flex-end",
-                        }}
+                              : colors.chatBubbleTheirsText }}
                       >
                         {formatBubbleTime(item.createdAt)}
                       </AppText>
@@ -881,7 +835,7 @@ export default function FamilyChatScreen() {
               }
 
               return (
-                <View style={{ marginBottom: 10 }}>
+                <View className="mb-2.5">
                   <FeedCard
                     content={item}
                     currentUserId={userId}
@@ -899,23 +853,11 @@ export default function FamilyChatScreen() {
 
         {/* Composer */}
         <View
-          style={[
-            styles.composerRow,
-            {
-              backgroundColor: colors.surface,
-              borderTopColor: colors.divider,
-              // Above the Android navigation bar, or above the keyboard.
-              paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset,
-            },
-          ]}
+          className="flex-row items-end px-2.5 py-2 gap-2 bg-surface border-t-divider"
+          style={[styles.composerRow, { paddingBottom: androidKeyboard > 0 ? androidKeyboard + 8 : bottomInset }]}
         >
           <TouchableOpacity
-            style={[
-              styles.privateToggle,
-              {
-                backgroundColor: isPrivateDraft ? colors.primary : colors.card,
-              },
-            ]}
+            className={`w-9.5 h-9.5 rounded-[19px] items-center justify-center ${isPrivateDraft ? "bg-primary" : "bg-card"}`}
             onPress={() => setIsPrivateDraft((v) => !v)}
             activeOpacity={0.8}
           >
@@ -926,10 +868,7 @@ export default function FamilyChatScreen() {
           </TouchableOpacity>
 
           <TextInput
-            style={[
-              styles.composerInput,
-              { backgroundColor: colors.inputBackground, color: colors.text },
-            ]}
+            className="flex-1 rounded-[18px] px-3.5 py-2.5 max-h-25 text-[14.5px] bg-input-background text-text"
             placeholder={
               isPrivateDraft ? "Note to yourself..." : "Message the family..."
             }
@@ -940,13 +879,7 @@ export default function FamilyChatScreen() {
           />
 
           <TouchableOpacity
-            style={[
-              styles.sendBtn,
-              {
-                backgroundColor: colors.primary,
-                opacity: draft.trim() ? 1 : 0.5,
-              },
-            ]}
+            className={`w-10 h-10 rounded-[20px] items-center justify-center bg-primary ${draft.trim() ? "opacity-100" : "opacity-50"}`}
             onPress={handleSend}
             disabled={!draft.trim()}
             activeOpacity={0.8}
@@ -971,15 +904,12 @@ export default function FamilyChatScreen() {
         onRequestClose={() => setCallPickerVisible(false)}
       >
         <TouchableOpacity
-          style={[styles.overlay, { backgroundColor: colors.overlay }]}
+          className="flex-1 justify-end bg-overlay"
           activeOpacity={1}
           onPress={() => setCallPickerVisible(false)}
         >
           <View
-            style={[
-              styles.callSheet,
-              { backgroundColor: colors.modalBackground },
-            ]}
+            className="rounded-tl-[24px] rounded-tr-[24px] p-5 pb-8 bg-modal-background"
           >
             <AppText
               type="bold"
@@ -989,12 +919,12 @@ export default function FamilyChatScreen() {
             </AppText>
 
             <TouchableOpacity
-              style={[styles.callOption, { backgroundColor: colors.card }]}
+              className="flex-row items-center p-3.5 rounded-[14px] bg-card"
               onPress={startWholeFamilyCall}
               activeOpacity={0.8}
             >
               <Users size={18} color={colors.primary} />
-              <AppText style={{ color: colors.text, marginLeft: 10 }}>
+              <AppText className="text-text ml-2.5">
                 Call everyone in {family?.familyName || "this family"}
               </AppText>
             </TouchableOpacity>
@@ -1011,30 +941,23 @@ export default function FamilyChatScreen() {
             <FlatList
               data={family?.members || []}
               keyExtractor={(m) => m._id}
-              style={{ maxHeight: 220 }}
+              className="max-h-55"
               renderItem={({ item }) => {
                 const picked = selectedCallMembers.has(item._id);
                 return (
                   <TouchableOpacity
-                    style={[styles.memberRow, { borderColor: colors.border }]}
+                    className="flex-row items-center py-2.5 border-border"
+                    style={styles.memberRow}
                     onPress={() => toggleCallMember(item._id)}
                     activeOpacity={0.8}
                   >
-                    <AppText style={{ color: colors.text, flex: 1 }}>
+                    <AppText className="text-text flex-1">
                       {[item.firstName, item.lastName]
                         .filter(Boolean)
                         .join(" ")}
                     </AppText>
                     <View
-                      style={[
-                        styles.checkbox,
-                        {
-                          borderColor: colors.border,
-                          backgroundColor: picked
-                            ? colors.primary
-                            : "transparent",
-                        },
-                      ]}
+                      className={`w-5.5 h-5.5 rounded-[6px] border-[1.5px] items-center justify-center border-border ${picked ? "bg-primary" : "bg-transparent"}`}
                     >
                       {picked && <Check size={14} color={colors.primaryText} />}
                     </View>
@@ -1044,26 +967,19 @@ export default function FamilyChatScreen() {
             />
 
             <TouchableOpacity
-              style={[
-                styles.callOption,
-                {
-                  backgroundColor: colors.primary,
-                  marginTop: 12,
-                  opacity: selectedCallMembers.size ? 1 : 0.5,
-                },
-              ]}
+              className={`flex-row items-center p-3.5 rounded-[14px] bg-primary mt-3 ${selectedCallMembers.size ? "opacity-100" : "opacity-50"}`}
               onPress={startSelectedMembersCall}
               disabled={selectedCallMembers.size === 0}
               activeOpacity={0.8}
             >
               <Phone size={18} color={colors.primaryText} />
-              <AppText style={{ color: colors.primaryText, marginLeft: 10 }}>
+              <AppText className="text-primary-text ml-2.5">
                 Call {selectedCallMembers.size || ""} selected
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={{ marginTop: 14, alignSelf: "center" }}
+              className="mt-3.5 self-center"
               onPress={() => setCallPickerVisible(false)}
             >
               <X size={20} color={colors.textMuted} />
@@ -1076,176 +992,7 @@ export default function FamilyChatScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    paddingHorizontal: 8,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 10,
-  },
-  headerTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  backBtn: { padding: 8 },
-  headerTitleWrap: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  headerActions: {
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 8,
-  },
-  actionBtn: {
-    flex: 1,
-    minWidth: 0,
-    height: 38,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 6,
-  },
-  actionLabel: { fontSize: 12.5 },
-  callBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  blockedBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  trayRow: {
-    paddingHorizontal: 10,
-    paddingTop: 10,
-    gap: 4,
-  },
-  trayItem: {
-    width: 66,
-    alignItems: "center",
-  },
-  trayIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  trayBadge: {
-    position: "absolute",
-    top: -4,
-    right: -4,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 2,
-  },
-  filterRow: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  dayDividerRow: {
-    alignItems: "center",
-    marginVertical: 10,
-  },
-  dayDivider: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  bubbleRow: {
-    flexDirection: "row",
-    marginBottom: 8,
-  },
-  bubble: {
-    maxWidth: "80%",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  privateTag: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  composerRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: 8,
-  },
-  privateToggle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  composerInput: {
-    flex: 1,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    maxHeight: 100,
-    fontSize: 14.5,
-  },
-  sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  callSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
-    paddingBottom: 32,
-  },
-  callOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    borderRadius: 14,
-  },
-  memberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth },
+  composerRow: { borderTopWidth: StyleSheet.hairlineWidth },
+  memberRow: { borderBottomWidth: StyleSheet.hairlineWidth },
 });

@@ -4,7 +4,7 @@ import { View, TouchableOpacity } from "react-native";
 import { PhoneMissed, PhoneCall, Video, VideoOff, Phone } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles, withAlpha } from "@/src/theme/themed";
+import { withAlpha } from "@/src/theme/themed";
 import { FeedContent, FeedAuthor } from "@/src/redux/slices/feedSlice";
 import { formatTimestamp } from "@/src/utils/timeFormat";
 
@@ -38,7 +38,6 @@ export interface GroupCallCardProps {
  * rung but never joined sees it as a missed call.
  */
 export function GroupCallCard({ content, currentUserId, onCallBack }: GroupCallCardProps) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const meta = content.meta || {};
   const isVideo = meta.callType === "video";
@@ -69,23 +68,23 @@ export function GroupCallCard({ content, currentUserId, onCallBack }: GroupCallC
   const Icon = isMissed ? (isVideo ? VideoOff : PhoneMissed) : isVideo ? Video : PhoneCall;
 
   return (
-    <View style={styles.row}>
-      <View style={styles.pill}>
-        <View style={[styles.iconBox, { backgroundColor: withAlpha(tint, 0.15) }]}>
+    <View className="items-center my-1.5">
+      <View className="flex-row items-center gap-2.5 max-w-[92%] bg-surface-alt border border-border rounded-[18px] py-2 pl-2 pr-2.5">
+        <View className="w-7.5 h-7.5 rounded-[15px] items-center justify-center" style={{ backgroundColor: withAlpha(tint, 0.15) }}>
           <Icon size={15} color={tint} />
         </View>
-        <View style={{ flexShrink: 1 }}>
-          <AppText type="bold" style={[styles.title, isMissed && { color: colors.danger }]} numberOfLines={1}>
+        <View className="shrink">
+          <AppText type="bold" className={`text-[13.5px] ${isMissed ? "text-danger" : "text-text"}`} numberOfLines={1}>
             {title}
           </AppText>
-          <AppText style={styles.detail} numberOfLines={1}>
+          <AppText className="text-[11.5px] text-text-muted mt-px" numberOfLines={1}>
             {detail}
           </AppText>
         </View>
         {onCallBack && (
           <TouchableOpacity
             onPress={() => onCallBack(content)}
-            style={styles.callBack}
+            className="w-7.5 h-7.5 rounded-[15px] bg-primary items-center justify-center ml-1"
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             activeOpacity={0.8}
           >
@@ -96,38 +95,3 @@ export function GroupCallCard({ content, currentUserId, onCallBack }: GroupCallC
     </View>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  row: { alignItems: "center", marginVertical: 6 },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    maxWidth: "92%",
-    backgroundColor: c.surfaceAlt,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 18,
-    paddingVertical: 8,
-    paddingLeft: 8,
-    paddingRight: 10,
-  },
-  iconBox: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: { fontSize: 13.5, color: c.text },
-  detail: { fontSize: 11.5, color: c.textMuted, marginTop: 1 },
-  callBack: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginLeft: 4,
-  },
-}));

@@ -112,11 +112,12 @@ export function InAppBannerProvider({ children }: { children: React.ReactNode })
         <Animated.View
           {...pan.panHandlers}
           pointerEvents="box-none"
+          className="absolute left-2.5 right-2.5 z-9999"
           style={[styles.wrap, { top: insets.top + 6, transform: [{ translateY }] }]}
         >
           <TouchableOpacity
             activeOpacity={0.9}
-            style={styles.banner}
+            className="flex-row items-center gap-3 p-3 rounded-[18px] bg-modal-background border border-border"
             onPress={() => {
               const cb = current.onPress;
               hide();
@@ -124,18 +125,18 @@ export function InAppBannerProvider({ children }: { children: React.ReactNode })
             }}
           >
             {current.imageUrl ? (
-              <Image source={{ uri: current.imageUrl }} style={styles.avatar} />
+              <Image source={{ uri: current.imageUrl }} className="w-10 h-10 rounded-[20px] bg-surface-alt" />
             ) : (
-              <View style={[styles.avatar, styles.iconAvatar]}>
+              <View className="w-10 h-10 rounded-[20px] bg-primary items-center justify-center">
                 <Bell size={18} color={colors.primaryText} />
               </View>
             )}
-            <View style={{ flex: 1 }}>
-              <AppText type="bold" style={styles.title} numberOfLines={1}>
+            <View className="flex-1">
+              <AppText type="bold" className="text-[14.5px] text-text" numberOfLines={1}>
                 {current.title}
               </AppText>
               {!!current.body && (
-                <AppText style={styles.body} numberOfLines={2}>
+                <AppText className="text-[13px] text-text-secondary mt-0.5" numberOfLines={2}>
                   {current.body}
                 </AppText>
               )}
@@ -148,19 +149,5 @@ export function InAppBannerProvider({ children }: { children: React.ReactNode })
 }
 
 const useStyles = makeThemedStyles((c) => ({
-  wrap: { position: "absolute", left: 10, right: 10, zIndex: 9999, elevation: 30 },
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: c.modalBackground,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceAlt },
-  iconAvatar: { backgroundColor: c.primary, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 14.5, color: c.text },
-  body: { fontSize: 13, color: c.textSecondary, marginTop: 2 },
+  wrap: { elevation: 30 },
 }));

@@ -126,9 +126,9 @@ const FamilyFeaturePage = () => {
 
   if (loading) {
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
+      <View className="flex-1 justify-center items-center bg-background">
         <ActivityIndicator size="large" color={colors.primary} />
-        <AppText type="bold" style={{ marginTop: 10, color: colors.text }}>
+        <AppText type="bold" className="mt-2.5 text-text">
           Loading...
         </AppText>
       </View>
@@ -136,17 +136,17 @@ const FamilyFeaturePage = () => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoider>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, gap: 15 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="p-5 gap-[15px]">
         <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
           {type.charAt(0).toUpperCase() + type.slice(1)}
         </AppText>
 
         {isOwner === "true" && (
-          <View style={styles.createSection}>
+          <View className="gap-2.5">
             <TextInput
-              style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+              className="border rounded-[10px] p-2.5 bg-input-background border-border text-text"
               placeholder="Title / Question"
               placeholderTextColor={colors.placeholder}
               value={newItemTitle}
@@ -154,15 +154,15 @@ const FamilyFeaturePage = () => {
             />
             {(type === "news" || type === "tasks") && (
               <TextInput
-                style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+                className="border rounded-[10px] p-2.5 bg-input-background border-border text-text"
                 placeholder={type === "news" ? "Content" : "Deadline"}
                 placeholderTextColor={colors.placeholder}
                 value={newItemContent}
                 onChangeText={setNewItemContent}
               />
             )}
-            <TouchableOpacity style={[styles.createBtn, { backgroundColor: colors.success }]} onPress={handleCreate}>
-              <AppText type="bold" style={{ color: "#FFFFFF" }}>
+            <TouchableOpacity className="p-3 rounded-[10px] items-center bg-success" onPress={handleCreate}>
+              <AppText type="bold" className="text-white">
                 Create {type.slice(0, -1)}
               </AppText>
             </TouchableOpacity>
@@ -170,21 +170,21 @@ const FamilyFeaturePage = () => {
         )}
 
         {featureList.length === 0 ? (
-          <AppText style={{ color: colors.textMuted }}>No {type} yet. Create one!</AppText>
+          <AppText className="text-text-muted">No {type} yet. Create one!</AppText>
         ) : (
           featureList.map((item) => (
-            <View key={item._id} style={[styles.itemCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <AppText type="bold" style={{ color: colors.text }}>{item.title}</AppText>
-              {item.body && <AppText style={{ color: colors.textMuted }}>{item.body}</AppText>}
+            <View key={item._id} className="rounded-[16px] p-4 border bg-card border-border" style={styles.itemCard}>
+              <AppText type="bold" className="text-text">{item.title}</AppText>
+              {item.body && <AppText className="text-text-muted">{item.body}</AppText>}
               {item.meta?.deadline && (
-                <AppText style={{ color: colors.textMuted }}>Deadline: {item.meta.deadline}</AppText>
+                <AppText className="text-text-muted">Deadline: {item.meta.deadline}</AppText>
               )}
               {isOwner === "true" && (
                 <TouchableOpacity
-                  style={[styles.deleteBtn, { backgroundColor: colors.danger }]}
+                  className="mt-2.5 p-2 rounded-[8px] items-center bg-danger"
                   onPress={() => handleDelete(item._id)}
                 >
-                  <AppText type="bold" style={{ color: "#FFFFFF" }}>
+                  <AppText type="bold" className="text-white">
                     Delete
                   </AppText>
                 </TouchableOpacity>
@@ -199,31 +199,7 @@ const FamilyFeaturePage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  itemCard: {
-    width: ITEM_WIDTH,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-  },
-  deleteBtn: {
-    marginTop: 10,
-    padding: 8,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  createSection: { gap: 10 },
-  input: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
-  },
-  createBtn: {
-    padding: 12,
-    borderRadius: 10,
-    alignItems: "center",
-  },
+  itemCard: { width: ITEM_WIDTH },
 });
 
 export default FamilyFeaturePage;

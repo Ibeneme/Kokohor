@@ -37,7 +37,7 @@ export function FamilyAvatar({ name = "", photo, size = 48, seed, style }: Famil
   if (photo) {
     return (
       <View style={[box, { overflow: "hidden", backgroundColor: withAlpha(color, 0.2) }, style]}>
-        <Image source={{ uri: photo }} style={{ width: "100%", height: "100%" }} contentFit="cover" transition={150} />
+        <Image source={{ uri: photo }} className="w-full h-full" contentFit="cover" transition={150} />
       </View>
     );
   }

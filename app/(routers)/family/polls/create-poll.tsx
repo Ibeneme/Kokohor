@@ -3,7 +3,6 @@ import {
   View,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -113,18 +112,18 @@ const CreatePollPage = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderBottomColor: colors.divider }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between p-[15px] border-b border-b-divider">
+        <TouchableOpacity onPress={() => router.back()} className="p-[5px]">
           <ArrowLeft size={26} color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={[styles.headerTitle, { color: colors.text }]}>
+        <AppText type="bold" className="text-[18px] text-text">
           New Family Poll
         </AppText>
         <TouchableOpacity
           onPress={handlePublish}
           disabled={isSubmitting}
-          style={styles.iconBtn}
+          className="p-[5px]"
         >
           {isSubmitting ? (
             <ActivityIndicator color={colors.primary} />
@@ -136,35 +135,35 @@ const CreatePollPage = () => {
 
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
+        className="flex-1"
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerClassName="p-5 pb-12.5"
           keyboardShouldPersistTaps="handled"
         >
-          <AppText style={[styles.label, { color: colors.textMuted }]}>Poll Question *</AppText>
+          <AppText className="text-[11px] font-extrabold mb-2 mt-6 tracking-[1px] text-text-muted">Poll Question *</AppText>
           <TextInput
-            style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+            className="border-[1.5px] rounded-[12px] p-3.5 text-[16px] mb-2.5 bg-input-background border-border text-text"
             placeholder="e.g. Where should we go for Christmas?"
             placeholderTextColor={colors.placeholder}
             value={form.title}
             onChangeText={(t) => setForm({ ...form, title: t })}
           />
 
-          <View style={styles.sectionHeader}>
-            <AppText style={[styles.label, { color: colors.textMuted }]}>Options *</AppText>
+          <View className="flex-row justify-between items-center mt-2.5 mb-[5px]">
+            <AppText className="text-[11px] font-extrabold mb-2 mt-6 tracking-[1px] text-text-muted">Options *</AppText>
             {form.options.length < 6 && (
-              <TouchableOpacity onPress={addOption} style={styles.addBtn}>
+              <TouchableOpacity onPress={addOption} className="flex-row items-center gap-1">
                 <Plus size={16} color={colors.primary} />
-                <AppText style={[styles.addText, { color: colors.primary }]}>Add Option</AppText>
+                <AppText className="font-bold text-[14px] text-primary">Add Option</AppText>
               </TouchableOpacity>
             )}
           </View>
 
           {form.options.map((opt, i) => (
-            <View key={i} style={styles.optionWrapper}>
+            <View key={i} className="flex-row items-center gap-2.5 mb-3">
               <TextInput
-                style={[styles.input, { flex: 1, marginBottom: 0, backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+                className="border-[1.5px] rounded-[12px] p-3.5 text-[16px] mb-0 flex-1 bg-input-background border-border text-text"
                 placeholder={`Option ${i + 1}`}
                 placeholderTextColor={colors.placeholder}
                 value={opt}
@@ -177,7 +176,7 @@ const CreatePollPage = () => {
               {form.options.length > 2 && (
                 <TouchableOpacity
                   onPress={() => removeOption(i)}
-                  style={styles.removeBtn}
+                  className="p-[5px]"
                 >
                   <X size={20} color={colors.danger} />
                 </TouchableOpacity>
@@ -185,30 +184,30 @@ const CreatePollPage = () => {
             </View>
           ))}
 
-          <AppText style={[styles.label, { color: colors.textMuted }]}>Voting Deadline *</AppText>
-          <View style={styles.dateTimeRow}>
+          <AppText className="text-[11px] font-extrabold mb-2 mt-6 tracking-[1px] text-text-muted">Voting Deadline *</AppText>
+          <View className="flex-row justify-between mt-[5px]">
             <TouchableOpacity
-              style={[styles.dateBtn, { flex: 1, marginRight: 8, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+              className="flex-row items-center p-3.5 rounded-[12px] border-[1.5px] flex-1 mr-2 bg-input-background border-border"
               onPress={() => {
                 setPickerMode("date");
                 setShowSlider(!showSlider);
               }}
             >
               <Calendar size={18} color={colors.primary} />
-              <AppText style={[styles.dateValue, { color: colors.text }]}>
+              <AppText className="ml-2.5 text-[15px] font-semibold text-text">
                 {form.endDate.toLocaleDateString()}
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.dateBtn, { flex: 1, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+              className="flex-row items-center p-3.5 rounded-[12px] border-[1.5px] flex-1 bg-input-background border-border"
               onPress={() => {
                 setPickerMode("time");
                 setShowSlider(!showSlider);
               }}
             >
               <Clock size={18} color={colors.primary} />
-              <AppText style={[styles.dateValue, { color: colors.text }]}>
+              <AppText className="ml-2.5 text-[15px] font-semibold text-text">
                 {form.endDate.toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -218,7 +217,7 @@ const CreatePollPage = () => {
           </View>
 
           {showSlider && (
-            <View style={[styles.sliderWrapper, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
+            <View className="rounded-[12px] mt-2.5 overflow-hidden border-[1.5px] bg-input-background border-border">
               <ThemedDateTimePicker
                 value={form.endDate}
                 mode={pickerMode}
@@ -228,10 +227,10 @@ const CreatePollPage = () => {
               />
               {Platform.OS === "ios" && (
                 <TouchableOpacity
-                  style={[styles.doneBtn, { backgroundColor: colors.card, borderTopColor: colors.border }]}
+                  className="items-center p-3 border-t bg-card border-t-border"
                   onPress={() => setShowSlider(false)}
                 >
-                  <AppText type="bold" style={{ color: colors.primary }}>
+                  <AppText type="bold" className="text-primary">
                     Confirm {pickerMode}
                   </AppText>
                 </TouchableOpacity>
@@ -240,14 +239,14 @@ const CreatePollPage = () => {
           )}
 
           <TouchableOpacity
-            style={[styles.publishBtn, { backgroundColor: colors.text }, isSubmitting && styles.disabledBtn]}
+            className={`p-4.5 rounded-[16px] items-center mt-10 bg-text ${isSubmitting ? "opacity-70" : ""}`}
             onPress={handlePublish}
             disabled={isSubmitting}
           >
             {isSubmitting ? (
               <ActivityIndicator color={colors.background} />
             ) : (
-              <AppText type="bold" style={[styles.publishBtnText, { color: colors.background }]}>
+              <AppText type="bold" className="text-[16px] text-background">
                 LAUNCH POLL
               </AppText>
             )}
@@ -257,81 +256,5 @@ const CreatePollPage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 15,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18 },
-  iconBtn: { padding: 5 },
-  scrollContent: { padding: 20, paddingBottom: 50 },
-  label: {
-    fontSize: 11,
-    fontWeight: "800",
-    marginBottom: 8,
-    marginTop: 24,
-    letterSpacing: 1,
-  },
-  input: {
-    borderWidth: 1.5,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 16,
-    marginBottom: 10,
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 10,
-    marginBottom: 5,
-  },
-  addBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-  addText: { fontWeight: "bold", fontSize: 14 },
-  optionWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 12,
-  },
-  removeBtn: { padding: 5 },
-  dateTimeRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 5,
-  },
-  dateBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  dateValue: { marginLeft: 10, fontSize: 15, fontWeight: "600" },
-  sliderWrapper: {
-    borderRadius: 12,
-    marginTop: 10,
-    overflow: "hidden",
-    borderWidth: 1.5,
-  },
-  doneBtn: {
-    alignItems: "center",
-    padding: 12,
-    borderTopWidth: 1,
-  },
-  publishBtn: {
-    padding: 18,
-    borderRadius: 16,
-    alignItems: "center",
-    marginTop: 40,
-  },
-  disabledBtn: { opacity: 0.7 },
-  publishBtnText: { fontSize: 16 },
-});
 
 export default CreatePollPage;

@@ -12,7 +12,6 @@ import {
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useSingleFlight, useTapGuard } from "@/src/utils/useSingleFlight";
 import {
@@ -45,7 +44,6 @@ const SPACINGS: PostSpacing[] = ["x1_5", "x5_10", "x30_60"];
  * "not available" state instead of the controls.
  */
 export default function BotEngineScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
 
@@ -212,22 +210,22 @@ export default function BotEngineScreen() {
   const goBack = useTapGuard(() => router.back());
 
   const header = (
-    <View style={styles.header}>
-      <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={10}>
+    <View className="flex-row items-center justify-between px-3.5 py-3 border-b-[0.5px] border-b-border">
+      <TouchableOpacity onPress={goBack} className="p-0.5" hitSlop={10}>
         <ChevronLeft size={24} color={tc.text} />
       </TouchableOpacity>
-      <AppText type="bold" style={styles.title}>
+      <AppText type="bold" className="text-[18px] text-text">
         Bot Engine
       </AppText>
-      <View style={{ width: 24 }} />
+      <View className="w-6" />
     </View>
   );
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center gap-3 p-8">
           <ActivityIndicator color={tc.primary} />
         </View>
       </SafeAreaView>
@@ -236,11 +234,11 @@ export default function BotEngineScreen() {
 
   if (!canManage || !settings) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center gap-3 p-8">
           <Bot size={34} color={tc.textMuted} />
-          <AppText style={styles.emptyText}>
+          <AppText className="text-[14px] text-text-muted text-center">
             This section isn't available on your account.
           </AppText>
         </View>
@@ -249,17 +247,17 @@ export default function BotEngineScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {header}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
+      <ScrollView contentContainerClassName="p-4 pb-12">
         {/* Master switch */}
-        <View style={styles.card}>
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <AppText type="bold" style={styles.cardTitle}>
+        <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-1 pr-3">
+              <AppText type="bold" className="text-[15.5px] text-text">
                 Use bots
               </AppText>
-              <AppText style={styles.cardDesc}>
+              <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">
                 Generates public posts and trends from the 27 bot accounts.
               </AppText>
             </View>
@@ -272,7 +270,7 @@ export default function BotEngineScreen() {
           </View>
 
           {!settings.useBots && settings.daysUntilPurge !== null && (
-            <AppText style={styles.warn}>
+            <AppText className="text-[12.5px] text-text-secondary mt-3 leading-[18px]">
               Bots are off. All bot accounts and their content will be deleted
               automatically in {settings.daysUntilPurge} day
               {settings.daysUntilPurge === 1 ? "" : "s"}.
@@ -281,15 +279,15 @@ export default function BotEngineScreen() {
         </View>
 
         {/* AI provider */}
-        <View style={styles.card}>
-          <AppText type="bold" style={styles.cardTitle}>
+        <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+          <AppText type="bold" className="text-[15.5px] text-text">
             AI provider
           </AppText>
-          <AppText style={styles.cardDesc}>
+          <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">
             Which model writes the posts, polls and comments. The topic and
             tone guardrails apply the same way to both.
           </AppText>
-          <View style={styles.chipRow}>
+          <View className="flex-row flex-wrap gap-2 mt-3.5">
             {PROVIDERS.map((p) => {
               const active = (settings.botProvider || "grok") === p;
               const configured =
@@ -301,17 +299,15 @@ export default function BotEngineScreen() {
                   key={p}
                   onPress={() => setProvider.run(p)}
                   disabled={setProvider.busy}
-                  style={[
-                    styles.chip,
-                    active && {
+                  className="px-3 py-2 rounded-[11px] border border-border"
+                  style={[active && {
                       backgroundColor: tc.primary,
                       borderColor: tc.primary,
-                    },
-                  ]}
+                    }]}
                 >
                   <AppText
                     type={active ? "bold" : "regular"}
-                    style={[styles.chipText, active && { color: "#1A1A1A" }]}
+                    className={`text-[12.5px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                   >
                     {PROVIDER_LABELS[p]}
                     {configured ? "" : " · no key"}
@@ -324,20 +320,20 @@ export default function BotEngineScreen() {
           {/* The stored preference and what will actually answer can
               differ when the selected provider has no key. */}
           {settings.provider && !settings.provider.anyConfigured ? (
-            <AppText style={styles.warn}>
+            <AppText className="text-[12.5px] text-text-secondary mt-3 leading-[18px]">
               Neither GROK_API_KEY nor OPENAI_API_KEY is set — bots will post
               from the built-in fallback content only.
             </AppText>
           ) : settings.provider &&
             settings.provider.active !== settings.provider.preferred ? (
-            <AppText style={styles.warn}>
+            <AppText className="text-[12.5px] text-text-secondary mt-3 leading-[18px]">
               {PROVIDER_LABELS[settings.provider.preferred]} has no API key
               configured, so{" "}
               {PROVIDER_LABELS[settings.provider.active as BotProvider]} is
               being used instead.
             </AppText>
           ) : settings.provider?.active ? (
-            <AppText style={styles.warn}>
+            <AppText className="text-[12.5px] text-text-secondary mt-3 leading-[18px]">
               Using{" "}
               {settings.provider.active === "grok"
                 ? settings.provider.grokModel
@@ -348,16 +344,16 @@ export default function BotEngineScreen() {
         </View>
 
         {/* Frequency */}
-        <View style={styles.card}>
-          <AppText type="bold" style={styles.cardTitle}>
+        <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+          <AppText type="bold" className="text-[15.5px] text-text">
             Frequency
           </AppText>
-          <AppText style={styles.cardDesc}>
+          <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">
             Bot actions per hour — posts, comments, reactions, votes,
             reshares. Spread evenly across the hour, so x100 is about two a
             minute rather than a hundred at once.
           </AppText>
-          <View style={styles.chipRow}>
+          <View className="flex-row flex-wrap gap-2 mt-3.5">
             {MODES.map((m) => {
               const active = settings.frequencyMode === m;
               return (
@@ -365,14 +361,12 @@ export default function BotEngineScreen() {
                   key={m}
                   onPress={() => setMode.run(m)}
                   disabled={setMode.busy}
-                  style={[
-                    styles.chip,
-                    active && { backgroundColor: tc.primary, borderColor: tc.primary },
-                  ]}
+                  className="px-3 py-2 rounded-[11px] border border-border"
+                  style={[active && { backgroundColor: tc.primary, borderColor: tc.primary }]}
                 >
                   <AppText
                     type={active ? "bold" : "regular"}
-                    style={[styles.chipText, active && { color: "#1A1A1A" }]}
+                    className={`text-[12.5px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                   >
                     {m} · {FREQUENCY_LABELS[m]}
                   </AppText>
@@ -383,13 +377,13 @@ export default function BotEngineScreen() {
         </View>
 
         {/* Calls kill-switch */}
-        <View style={styles.card}>
-          <View style={styles.switchRow}>
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <AppText type="bold" style={styles.cardTitle}>
+        <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-1 pr-3">
+              <AppText type="bold" className="text-[15.5px] text-text">
                 Calling enabled
               </AppText>
-              <AppText style={styles.cardDesc}>
+              <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">
                 Turns voice, video and group calls on or off for everyone,
                 immediately. Chat and the feed are unaffected.
               </AppText>
@@ -402,7 +396,7 @@ export default function BotEngineScreen() {
             />
           </View>
           {settings.callsEnabled === false && (
-            <AppText style={styles.warn}>
+            <AppText className="text-[12.5px] text-text-secondary mt-3 leading-[18px]">
               Calls are OFF. Call buttons are hidden and the server is
               refusing new calls{settings.callsToggledBy ? ` (turned off by ${settings.callsToggledBy})` : ""}.
             </AppText>
@@ -410,17 +404,17 @@ export default function BotEngineScreen() {
         </View>
 
         {/* Post spacing */}
-        <View style={styles.card}>
-          <AppText type="bold" style={styles.cardTitle}>
+        <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+          <AppText type="bold" className="text-[15.5px] text-text">
             Post spacing
           </AppText>
-          <AppText style={styles.cardDesc}>
+          <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">
             How far apart newly written posts appear. Comments are always
             1–5 minutes apart, reactions 2 seconds to 2 minutes, and votes
             1–5 minutes — those floors apply everywhere, including test
             runs.
           </AppText>
-          <View style={styles.chipRow}>
+          <View className="flex-row flex-wrap gap-2 mt-3.5">
             {SPACINGS.map((v) => {
               const active = (settings.postSpacing || "x1_5") === v;
               return (
@@ -428,14 +422,12 @@ export default function BotEngineScreen() {
                   key={v}
                   onPress={() => setSpacing.run(v)}
                   disabled={setSpacing.busy}
-                  style={[
-                    styles.chip,
-                    active && { backgroundColor: tc.primary, borderColor: tc.primary },
-                  ]}
+                  className="px-3 py-2 rounded-[11px] border border-border"
+                  style={[active && { backgroundColor: tc.primary, borderColor: tc.primary }]}
                 >
                   <AppText
                     type={active ? "bold" : "regular"}
-                    style={[styles.chipText, active && { color: "#1A1A1A" }]}
+                    className={`text-[12.5px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                   >
                     {POST_SPACING_LABELS[v]}
                   </AppText>
@@ -446,8 +438,8 @@ export default function BotEngineScreen() {
         </View>
 
         {/* Stats */}
-        <View style={styles.card}>
-          <AppText type="bold" style={styles.cardTitle}>
+        <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+          <AppText type="bold" className="text-[15.5px] text-text">
             Activity
           </AppText>
           <Stat label="Posts created" value={String(settings.stats.postsCreated)} />
@@ -481,43 +473,44 @@ export default function BotEngineScreen() {
 
         {/* Manual actions */}
         <TouchableOpacity
-          style={styles.actionBtn}
+          className="flex-row items-center justify-center gap-[9px] h-12.5 rounded-[14px] border border-border mb-3"
           onPress={doSeed.run}
           disabled={doSeed.busy}
         >
           <RefreshCw size={17} color={tc.primary} />
-          <AppText type="bold" style={styles.actionText}>
+          <AppText type="bold" className="text-[14.5px] text-text">
             {doSeed.busy ? "Seeding…" : "Seed / refresh bot accounts"}
           </AppText>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.actionBtn}
+          className="flex-row items-center justify-center gap-[9px] h-12.5 rounded-[14px] border border-border mb-3"
           onPress={doRun.run}
           disabled={doRun.busy}
         >
           <Zap size={17} color={tc.primary} />
-          <AppText type="bold" style={styles.actionText}>
+          <AppText type="bold" className="text-[14.5px] text-text">
             {doRun.busy ? "Running…" : "Run one cycle now"}
           </AppText>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.actionBtn}
+          className="flex-row items-center justify-center gap-[9px] h-12.5 rounded-[14px] border border-border mb-3"
           onPress={confirmDeleteAccounts}
         >
           <User size={17} color={tc.text} />
-          <AppText type="bold" style={styles.actionText}>
+          <AppText type="bold" className="text-[14.5px] text-text">
             Delete bots only (keep their posts)
           </AppText>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.actionBtn, { borderColor: tc.danger }]}
+          className="flex-row items-center justify-center gap-[9px] h-12.5 rounded-[14px] border border-border mb-3"
+          style={{ borderColor: tc.danger }}
           onPress={confirmPurge}
         >
           <Trash2 size={17} color={tc.danger} />
-          <AppText type="bold" style={[styles.actionText, { color: tc.danger }]}>
+          <AppText type="bold" className="text-[14.5px] text-text" style={{ color: tc.danger }}>
             Delete all bots and their content
           </AppText>
         </TouchableOpacity>
@@ -527,74 +520,12 @@ export default function BotEngineScreen() {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
-  const styles = useStyles();
   return (
-    <View style={styles.statRow}>
-      <AppText style={styles.statLabel}>{label}</AppText>
-      <AppText type="bold" style={styles.statValue}>
+    <View className="flex-row items-center justify-between py-[7px]">
+      <AppText className="text-[13.5px] text-text-muted">{label}</AppText>
+      <AppText type="bold" className="text-[13.5px] text-text">
         {value}
       </AppText>
     </View>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
-  emptyText: { fontSize: 14, color: c.textMuted, textAlign: "center" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  backBtn: { padding: 2 },
-  title: { fontSize: 18, color: c.text },
-  card: {
-    backgroundColor: c.surface,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
-  },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  cardTitle: { fontSize: 15.5, color: c.text },
-  cardDesc: { fontSize: 12.8, color: c.textMuted, marginTop: 3, lineHeight: 18 },
-  warn: {
-    fontSize: 12.5,
-    color: c.textSecondary,
-    marginTop: 12,
-    lineHeight: 18,
-  },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  chipText: { fontSize: 12.5, color: c.text },
-  statRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 7,
-  },
-  statLabel: { fontSize: 13.5, color: c.textMuted },
-  statValue: { fontSize: 13.5, color: c.text },
-  actionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-    height: 50,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-    marginBottom: 12,
-  },
-  actionText: { fontSize: 14.5, color: c.text },
-}));

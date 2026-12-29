@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
-  StyleSheet,
   TouchableOpacity,
   Animated,
   PanResponder,
@@ -23,11 +22,7 @@ import { AppText } from "@/src/ui/AppText";
 import { useCall } from "@/src/contexts/CallProvider";
 
 const PRIMARY_ACCENT = "#FBBF24";
-const BG_OBSIDIAN = "rgba(11, 15, 25, 0.94)";
-const CARD_SURFACE = "rgba(30, 41, 59, 0.75)";
-const BORDER_SUBTLE = "rgba(255, 255, 255, 0.15)";
 const DANGER_RED = "#EF4444";
-const SUCCESS_GREEN = "#10B981";
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 const MISSED_CALL_TIMEOUT_MS = 60_000;
@@ -240,59 +235,48 @@ export default function CallBanner() {
   return (
     <Animated.View
       pointerEvents={shouldShow ? "auto" : "none"}
-      style={[
-        styles.wrapper,
-        {
+      className="absolute top-0 left-3 right-3 z-999"
+      style={{
           paddingTop: Math.max(insets.top + 6, 14),
           transform: [
             { translateY },
             { translateX: pan.x },
             { translateY: pan.y },
           ],
-        },
-      ]}
+        }}
     >
       <View {...panResponder.panHandlers}>
         <TouchableOpacity
-          style={[styles.banner, isMinimized && styles.minimizedBanner]}
+          className={`flex-row items-center bg-[rgba(11,15,25,0.94)] rounded-[30px] py-[13px] border-[1.5px] ${isMinimized ? "px-2.5 border-[rgba(251,191,36,0.4)]" : "px-4 border-[rgba(255,255,255,0.15)]"} ${isMinimized ? "max-w-37.5" : ""}`}
           onPress={handlePress}
           activeOpacity={0.92}
         >
-          <View style={styles.avatarWrap}>
+          <View className="w-12 h-12 rounded-[24px] relative justify-center items-center">
             <View
-              style={[
-                styles.avatarBorderRing,
-                callStatus === "ringing" && styles.avatarRingRinging,
-              ]}
+              className={`w-12 h-12 rounded-[24px] border-2 overflow-hidden bg-[rgba(30,41,59,0.75)] ${callStatus === "ringing" ? "border-[#FBBF24]" : "border-[rgba(255,255,255,0.25)]"}`}
             >
               {displayPicture ? (
                 <Image
                   source={{ uri: displayPicture }}
-                  style={styles.avatar}
+                  className="w-full h-full"
                   contentFit="cover"
                 />
               ) : (
-                <View style={styles.avatarFallback}>
+                <View className="w-full h-full justify-center items-center bg-[rgba(30,41,59,0.75)]">
                   <UserIcon size={20} color="#94A3B8" />
                 </View>
               )}
             </View>
             <View
-              style={[
-                styles.liveDot,
-                callStatus === "ringing" && styles.liveDotRinging,
-              ]}
+              className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-[7px] border-[2.5px] border-[#09090B] ${callStatus === "ringing" ? "bg-[#FBBF24]" : "bg-[#10B981]"}`}
             />
           </View>
 
           {isMinimized ? (
-            <View style={styles.minimizedActions}>
+            <View className="flex-row items-center gap-2 ml-2.5">
               {!isIncomingRinging && (
                 <TouchableOpacity
-                  style={[
-                    styles.miniActionButton,
-                    isMuted && styles.miniMutedBtn,
-                  ]}
+                  className={`w-8.5 h-8.5 rounded-[17px] justify-center items-center border ${isMuted ? "bg-[rgba(239,68,68,0.2)] border-[rgba(239,68,68,0.5)]" : "bg-[rgba(30,41,59,0.75)] border-[rgba(255,255,255,0.15)]"}`}
                   onPress={handleMuteAction}
                   activeOpacity={0.8}
                 >
@@ -305,7 +289,7 @@ export default function CallBanner() {
               )}
 
               <TouchableOpacity
-                style={styles.miniActionButton}
+                className="w-8.5 h-8.5 rounded-[17px] bg-[rgba(30,41,59,0.75)] justify-center items-center border border-[rgba(255,255,255,0.15)]"
                 onPress={(e) => {
                   e.stopPropagation();
                   toggleMinimizeState();
@@ -316,7 +300,7 @@ export default function CallBanner() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.miniActionButton, styles.miniEndBtn]}
+                className="w-8.5 h-8.5 rounded-[17px] bg-[#EF4444] justify-center items-center border border-[#EF4444]"
                 onPress={handleEndCallAction}
                 activeOpacity={0.8}
               >
@@ -325,25 +309,25 @@ export default function CallBanner() {
             </View>
           ) : (
             <>
-              <View style={styles.textBlock}>
-                <AppText type="bold" style={styles.name} numberOfLines={1}>
+              <View className="flex-1 ml-3.5 mr-2.5 justify-center">
+                <AppText type="bold" className="text-[#F8FAFC] text-[16px] tracking-[-0.2px]" numberOfLines={1}>
                   {displayName}
                 </AppText>
-                <View style={styles.statusRow}>
+                <View className="flex-row items-center mt-[3px]">
                   {callStatus === "connected" && (
-                    <View style={styles.connectedPulseDot} />
+                    <View className="w-[7px] h-[7px] rounded-[3.5px] bg-[#10B981] mr-1.5" />
                   )}
-                  <AppText style={styles.status} numberOfLines={1}>
+                  <AppText className="text-[#FBBF24] text-[13px] font-semibold" numberOfLines={1}>
                     {statusLabel}
                   </AppText>
                 </View>
               </View>
 
-              <View style={styles.actionsContainer}>
+              <View className="flex-row items-center gap-2">
                 {isIncomingRinging ? (
                   <>
                     <TouchableOpacity
-                      style={styles.declineBtn}
+                      className="w-11.5 h-11.5 rounded-[23px] bg-[#EF4444] justify-center items-center"
                       onPress={handleEndCallAction}
                       activeOpacity={0.85}
                     >
@@ -351,7 +335,7 @@ export default function CallBanner() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={styles.answerBtn}
+                      className="w-11.5 h-11.5 rounded-[23px] bg-[#10B981] justify-center items-center"
                       onPress={(e) => {
                         e.stopPropagation();
                         console.log("🟢 [CallBanner] Answer call pressed");
@@ -366,7 +350,7 @@ export default function CallBanner() {
                 ) : (
                   <>
                     <TouchableOpacity
-                      style={[styles.actionBtn, isMuted && styles.mutedBtn]}
+                      className={`w-9.5 h-9.5 rounded-[19px] justify-center items-center border ${isMuted ? "bg-[rgba(239,68,68,0.2)] border-[rgba(239,68,68,0.5)]" : "bg-[rgba(30,41,59,0.75)] border-[rgba(255,255,255,0.15)]"}`}
                       onPress={handleMuteAction}
                       activeOpacity={0.8}
                     >
@@ -378,7 +362,7 @@ export default function CallBanner() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={styles.endCallBtn}
+                      className="w-9.5 h-9.5 rounded-[19px] bg-[#EF4444] justify-center items-center"
                       onPress={handleEndCallAction}
                       activeOpacity={0.85}
                     >
@@ -386,7 +370,7 @@ export default function CallBanner() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={styles.minimizeToggleBtn}
+                      className="w-6 h-9.5 justify-center items-center"
                       onPress={(e) => {
                         e.stopPropagation();
                         toggleMinimizeState();
@@ -396,9 +380,9 @@ export default function CallBanner() {
                       <ChevronRight size={18} color="rgba(255,255,255,0.5)" />
                     </TouchableOpacity>
 
-                    <View style={styles.returnPill}>
+                    <View className="flex-row items-center bg-[#FBBF24] px-3 py-[9px] rounded-[18px] gap-[5px] ml-1">
                       <Phone size={13} color="#09090B" />
-                      <AppText type="bold" style={styles.returnText}>
+                      <AppText type="bold" className="text-[#09090B] text-[12px] tracking-[-0.1px]">
                         Return
                       </AppText>
                     </View>
@@ -412,189 +396,3 @@ export default function CallBanner() {
     </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {
-    position: "absolute",
-    top: 0,
-    left: 12,
-    right: 12,
-    zIndex: 999,
-  },
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: BG_OBSIDIAN,
-    borderRadius: 30,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    borderWidth: 1.5,
-    borderColor: BORDER_SUBTLE,
-  },
-  minimizedBanner: {
-    maxWidth: 150,
-    paddingHorizontal: 10,
-    borderColor: "rgba(251, 191, 36, 0.4)",
-  },
-  avatarWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    position: "relative",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarBorderRing: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: "rgba(255,255,255,0.25)",
-    overflow: "hidden",
-    backgroundColor: CARD_SURFACE,
-  },
-  avatarRingRinging: {
-    borderColor: PRIMARY_ACCENT,
-  },
-  avatar: {
-    width: "100%",
-    height: "100%",
-  },
-  avatarFallback: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: CARD_SURFACE,
-  },
-  liveDot: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: SUCCESS_GREEN,
-    borderWidth: 2.5,
-    borderColor: "#09090B",
-  },
-  liveDotRinging: {
-    backgroundColor: PRIMARY_ACCENT,
-  },
-  textBlock: {
-    flex: 1,
-    marginLeft: 14,
-    marginRight: 10,
-    justifyContent: "center",
-  },
-  name: {
-    color: "#F8FAFC",
-    fontSize: 16,
-    letterSpacing: -0.2,
-  },
-  statusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 3,
-  },
-  connectedPulseDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: SUCCESS_GREEN,
-    marginRight: 6,
-  },
-  status: {
-    color: PRIMARY_ACCENT,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  actionsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  actionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: CARD_SURFACE,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: BORDER_SUBTLE,
-  },
-  mutedBtn: {
-    backgroundColor: "rgba(239, 68, 68, 0.2)",
-    borderColor: "rgba(239, 68, 68, 0.5)",
-  },
-  endCallBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: DANGER_RED,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  answerBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: SUCCESS_GREEN,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  declineBtn: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: DANGER_RED,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  minimizeToggleBtn: {
-    width: 24,
-    height: 38,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  minimizedActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginLeft: 10,
-  },
-  miniActionButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: CARD_SURFACE,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: BORDER_SUBTLE,
-  },
-  miniMutedBtn: {
-    backgroundColor: "rgba(239, 68, 68, 0.2)",
-    borderColor: "rgba(239, 68, 68, 0.5)",
-  },
-  miniEndBtn: {
-    backgroundColor: DANGER_RED,
-    borderColor: DANGER_RED,
-  },
-  returnPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: PRIMARY_ACCENT,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 18,
-    gap: 5,
-    marginLeft: 4,
-  },
-  returnText: {
-    color: "#09090B",
-    fontSize: 12,
-    letterSpacing: -0.1,
-  },
-});

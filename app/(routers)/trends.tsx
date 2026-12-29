@@ -5,47 +5,30 @@ import { useRouter } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { TrendsList } from "@/src/components/feed/TrendsList";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 
 /** The full trending board. */
 export default function TrendsScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const goBack = useTapGuard(() => router.back());
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={10}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-3.5 py-3 border-b-[0.5px] border-b-border">
+        <TouchableOpacity onPress={goBack} className="p-0.5" hitSlop={10}>
           <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.title}>
+        <AppText type="bold" className="text-[18px] text-text">
           Trends
         </AppText>
-        <View style={{ width: 24 }} />
+        <View className="w-6" />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 40, paddingTop: 8 }}>
+      <ScrollView contentContainerClassName="pb-10 pt-2">
         <TrendsList limit={25} showHeader={false} />
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  backBtn: { padding: 2 },
-  title: { fontSize: 18, color: c.text },
-}));

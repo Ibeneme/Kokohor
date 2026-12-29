@@ -63,7 +63,6 @@ function AboveTabBar({ children }: { children: React.ReactNode }) {
 
 export default function TabLayout() {
   const { BADGE_RED } = usePalette();
-  const styles = useStyles();
 
   const dispatch = useDispatch<AppDispatch>();
   const { socket } = useSocket();
@@ -209,7 +208,7 @@ export default function TabLayout() {
   }, [dispatch]);
 
   return (
-    <View style={{ flex: 1 }}>
+    <View className="flex-1">
       <Tabs
         screenLayout={({ children }) => <AboveTabBar>{children}</AboveTabBar>}
         tabBar={(props) =>
@@ -238,36 +237,33 @@ export default function TabLayout() {
       {/* SUSPENSION MODAL OVERLAY */}
       <Modal visible={isSuspended} transparent animationType="slide">
         <View
-          style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
+          className="flex-1 bg-overlay justify-end"
         >
           <View
-            style={[
-              styles.bottomSheet,
-              { backgroundColor: colors.modalBackground },
-            ]}
+            className="bg-modal-background rounded-tl-[24px] rounded-tr-[24px] border-t border-border px-6 pb-7 ios:pb-10 pt-3"
           >
             <View
-              style={[styles.indicator, { backgroundColor: colors.border }]}
+              className="w-9 h-1 rounded-[2px] self-center mb-5.5 bg-border"
             />
-            <View style={styles.content}>
-              <View style={styles.iconCircle}>
+            <View className="items-center">
+              <View className="w-16 h-16 rounded-[20px] bg-danger-soft justify-center items-center mb-4">
                 <AlertOctagon color={BADGE_RED} size={34} />
               </View>
               <AppText
                 type="bold"
-                style={[styles.modalTitle, { color: colors.text }]}
+                className="text-[20px] text-text mb-2"
               >
                 Account Suspended
               </AppText>
               <AppText
-                style={[styles.modalMessage, { color: colors.textMuted }]}
+                className="text-[14.5px] text-text-muted text-center leading-[21px] mb-6.5"
               >
                 Your account has been suspended for violating our community
                 guidelines. Please contact support if you believe this is an
                 error.
               </AppText>
               <TouchableOpacity
-                style={[styles.retryButton, isRetrying && { opacity: 0.7 }]}
+                className={`flex-row bg-primary w-full h-13 rounded-[14px] justify-center items-center ${isRetrying ? "opacity-70" : ""}`}
                 onPress={onRetry}
                 disabled={isRetrying}
                 activeOpacity={0.85}
@@ -280,7 +276,7 @@ export default function TabLayout() {
                     transform: [{ rotate: isRetrying ? "45deg" : "0deg" }],
                   }}
                 />
-                <AppText type="bold" style={styles.retryText}>
+                <AppText type="bold" className="text-primary-text text-[15px]">
                   {isRetrying ? "Checking Status..." : "Retry Connection"}
                 </AppText>
               </TouchableOpacity>
@@ -299,7 +295,7 @@ const CustomTabBar = ({
   notificationCount,
   familiesUnread,
 }: any) => {
-  const { INACTIVE_ICON, ACTIVE_ICON, INACTIVE_LABEL, ACTIVE_LABEL } =
+  const { INACTIVE_ICON, ACTIVE_ICON } =
     usePalette();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -307,7 +303,7 @@ const CustomTabBar = ({
   const bottomPad = Math.max(insets.bottom, Platform.OS === "ios" ? 12 : 10);
 
   return (
-    <View style={[styles.dockBar, { paddingBottom: bottomPad }]}>
+    <View className="flex-row items-center bg-tab-bar-background border-t-border pt-1.5 px-2" style={[styles.dockBar, { paddingBottom: bottomPad }]}>
       {state.routes.map((route: any, index: number) => {
         const isFocused = state.index === index;
         const label =
@@ -349,13 +345,13 @@ const CustomTabBar = ({
             key={route.key}
             onPress={onPress}
             activeOpacity={0.75}
-            style={styles.tabSlot}
+            className="flex-1 items-center justify-center relative pt-0.5"
           >
             {/* Top active rail */}
-            <View style={[styles.topRail, { opacity: isFocused ? 1 : 0 }]} />
+            <View className={`absolute -top-1.5 w-6 h-[2.5px] rounded-bl-[2px] rounded-br-[2px] bg-primary ${isFocused ? "opacity-100" : "opacity-0"}`} />
 
-            <View style={[styles.iconPill, isFocused && styles.iconPillActive]}>
-              <View style={styles.iconWrapper}>
+            <View className="w-11 h-7.5 rounded-[15px] justify-center items-center mb-[3px]" style={[isFocused && styles.iconPillActive]}>
+              <View className="relative justify-center items-center">
                 {route.name === "home" && (
                   <Home color={iconColor} size={20} strokeWidth={strokeWidth} />
                 )}
@@ -381,8 +377,8 @@ const CustomTabBar = ({
                 )}
 
                 {badgeCount > 0 && (
-                  <View style={styles.badgeContainer}>
-                    <AppText style={styles.badgeText} type="bold">
+                  <View className="absolute -top-[5px] -right-[9px] bg-danger min-w-4 h-4 rounded-[8px] justify-center items-center border-[1.5px] border-tab-bar-background px-[3px]">
+                    <AppText className="text-white text-[8.5px] text-center leading-[10px]" type="bold">
                       {badgeCount > 9 ? "9+" : badgeCount}
                     </AppText>
                   </View>
@@ -392,10 +388,7 @@ const CustomTabBar = ({
 
             <AppText
               type={isFocused ? "bold" : "regular"}
-              style={[
-                styles.tabLabel,
-                { color: isFocused ? ACTIVE_LABEL : INACTIVE_LABEL },
-              ]}
+              className={`text-[10.5px] tracking-[0.1px] ${isFocused ? "text-text" : "text-tab-bar-icon-inactive"}`}
               numberOfLines={1}
             >
               {label}
@@ -411,131 +404,10 @@ const useStyles = makeThemedStyles((c) => {
   const { BAR_BG, BAR_BORDER, ACCENT, ACCENT_SOFT, BADGE_RED } =
     buildPalette(c);
   return {
-    dockBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: BAR_BG,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: BAR_BORDER,
-      paddingTop: 6,
-      paddingHorizontal: 8,
-    },
-    tabSlot: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      position: "relative",
-      paddingTop: 2,
-    },
-    topRail: {
-      position: "absolute",
-      top: -6,
-      width: 24,
-      height: 2.5,
-      borderBottomLeftRadius: 2,
-      borderBottomRightRadius: 2,
-      backgroundColor: ACCENT,
-    },
-    iconPill: {
-      width: 44,
-      height: 30,
-      borderRadius: 15,
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 3,
-    },
+    dockBar: { borderTopWidth: StyleSheet.hairlineWidth },
     iconPillActive: {
       backgroundColor: ACCENT_SOFT,
     },
-    iconWrapper: {
-      position: "relative",
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    tabLabel: {
-      fontSize: 10.5,
-      letterSpacing: 0.1,
-    },
-    badgeContainer: {
-      position: "absolute",
-      top: -5,
-      right: -9,
-      backgroundColor: BADGE_RED,
-      minWidth: 16,
-      height: 16,
-      borderRadius: 8,
-      justifyContent: "center",
-      alignItems: "center",
-      borderWidth: 1.5,
-      borderColor: BAR_BG,
-      paddingHorizontal: 3,
-    },
-    badgeText: {
-      color: "#FFFFFF",
-      fontSize: 8.5,
-      textAlign: "center",
-      lineHeight: 10,
-    },
 
-    // Suspension Modal (flat, zero shadow)
-    modalOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.55)",
-      justifyContent: "flex-end",
-    },
-    bottomSheet: {
-      backgroundColor: c.modalBackground,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      borderTopWidth: 1,
-      borderColor: c.border,
-      paddingHorizontal: 24,
-      paddingBottom: Platform.OS === "ios" ? 40 : 28,
-      paddingTop: 12,
-    },
-    indicator: {
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      alignSelf: "center",
-      marginBottom: 22,
-    },
-    content: {
-      alignItems: "center",
-    },
-    iconCircle: {
-      width: 64,
-      height: 64,
-      borderRadius: 20,
-      backgroundColor: c.dangerSoft,
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 16,
-    },
-    modalTitle: {
-      fontSize: 20,
-      color: c.text,
-      marginBottom: 8,
-    },
-    modalMessage: {
-      fontSize: 14.5,
-      color: c.textSecondary,
-      textAlign: "center",
-      lineHeight: 21,
-      marginBottom: 26,
-    },
-    retryButton: {
-      flexDirection: "row",
-      backgroundColor: c.primary,
-      width: "100%",
-      height: 52,
-      borderRadius: 14,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    retryText: {
-      color: c.primaryText,
-      fontSize: 15,
-    },
   };
 });

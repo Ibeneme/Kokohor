@@ -120,29 +120,21 @@ const ShimmerBlock = ({
 
   return (
     <Animated.View
-      style={[
-        {
-          width: w,
-          height,
-          backgroundColor: tc.surfaceAlt,
-          borderRadius: 12,
-          opacity,
-        },
-        style,
-      ]}
+      className="rounded-[12px]"
+      style={[{ width: w, height, backgroundColor: tc.surfaceAlt, opacity }, style]}
     />
   );
 };
 
 const ShimmerLoader = () => (
-  <View style={{ paddingHorizontal: 16, paddingTop: 12, gap: 14 }}>
+  <View className="px-4 pt-3 gap-3.5">
     <ShimmerBlock width="100%" height={156} style={{ borderRadius: 20 }} />
     <ShimmerBlock width="100%" height={56} style={{ borderRadius: 16 }} />
-    <View style={{ flexDirection: "row", gap: 10 }}>
+    <View className="flex-row gap-2.5">
       <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
       <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
     </View>
-    <View style={{ flexDirection: "row", gap: 10 }}>
+    <View className="flex-row gap-2.5">
       <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
       <ShimmerBlock width="48%" height={78} style={{ borderRadius: 16 }} />
     </View>
@@ -157,7 +149,6 @@ const AvatarStack = ({
   members: any[];
   max?: number;
 }) => {
-  const styles = useStyles();
 
   const visible = members.slice(0, max);
   const remaining = members.length > max ? members.length - max : 0;
@@ -172,25 +163,19 @@ const AvatarStack = ({
     m?.profilePicture || m?.user?.profilePicture || null;
 
   return (
-    <View style={styles.avatarStack}>
+    <View className="flex-row items-center">
       {visible.map((m, i) => {
         const photo = getPhoto(m);
         return (
           <View
             key={m?._id || i}
-            style={[
-              styles.stackCircle,
-              {
-                backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length],
-                marginLeft: i === 0 ? 0 : -8,
-                zIndex: max - i,
-              },
-            ]}
+            className={`w-5.5 h-5.5 rounded-[11px] border-[1.5px] border-card items-center justify-center overflow-hidden ${i === 0 ? "ml-0" : "-ml-2"}`}
+            style={{ backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length], zIndex: max - i }}
           >
             {photo ? (
-              <Image source={{ uri: photo }} style={styles.stackImage} />
+              <Image source={{ uri: photo }} className="w-full h-full" />
             ) : (
-              <AppText type="bold" style={styles.stackInitials}>
+              <AppText type="bold" className="text-[8.5px] text-[#1A1A1A]">
                 {getInitials(m)}
               </AppText>
             )}
@@ -199,9 +184,9 @@ const AvatarStack = ({
       })}
       {remaining > 0 && (
         <View
-          style={[styles.stackCircle, styles.stackMore, { marginLeft: -8 }]}
+          className="w-5.5 h-5.5 rounded-[11px] border-[1.5px] border-card items-center justify-center overflow-hidden bg-primary -ml-2"
         >
-          <AppText type="bold" style={styles.stackMoreText}>
+          <AppText type="bold" className="text-[8.5px] text-primary-text">
             +{remaining > 9 ? "9" : remaining}
           </AppText>
         </View>
@@ -218,17 +203,18 @@ const FeatureItem = ({ icon, label, onPress, badge, isGrid, isLast }: any) => {
   if (!isGrid) {
     return (
       <TouchableOpacity
+        className="flex-row items-center py-[13px] px-3.5 gap-3 border-b-border"
         style={[styles.listRow, isLast && { borderBottomWidth: 0 }]}
         onPress={onPress}
         activeOpacity={0.72}
       >
-        <View style={styles.listIconBox}>{icon}</View>
-        <AppText type="bold" style={styles.listLabel} numberOfLines={1}>
+        <View className="w-9.5 h-9.5 rounded-[11px] bg-background border border-border items-center justify-center">{icon}</View>
+        <AppText type="bold" className="text-[14.5px] text-text flex-1" numberOfLines={1}>
           {label}
         </AppText>
         {badge > 0 && (
-          <View style={styles.inlineBadge}>
-            <AppText type="bold" style={styles.badgeText}>
+          <View className="bg-danger min-w-5 h-5 rounded-[10px] px-1.5 items-center justify-center">
+            <AppText type="bold" className="text-white text-[10.5px]">
               {badge > 99 ? "99+" : badge}
             </AppText>
           </View>
@@ -240,22 +226,23 @@ const FeatureItem = ({ icon, label, onPress, badge, isGrid, isLast }: any) => {
 
   return (
     <TouchableOpacity
+      className="bg-card rounded-[16px] p-3.5 mb-2.5 border border-border"
       style={styles.gridTile}
       onPress={onPress}
       activeOpacity={0.75}
     >
-      <View style={styles.gridTileTop}>
-        <View style={styles.gridIconBox}>{icon}</View>
+      <View className="flex-row justify-between items-start mb-3">
+        <View className="w-9.5 h-9.5 rounded-[11px] bg-background border border-border items-center justify-center">{icon}</View>
         {badge > 0 && (
-          <View style={styles.inlineBadge}>
-            <AppText type="bold" style={styles.badgeText}>
+          <View className="bg-danger min-w-5 h-5 rounded-[10px] px-1.5 items-center justify-center">
+            <AppText type="bold" className="text-white text-[10.5px]">
               {badge > 99 ? "99+" : badge}
             </AppText>
           </View>
         )}
       </View>
-      <View style={styles.gridTileBottom}>
-        <AppText type="bold" style={styles.gridLabel} numberOfLines={1}>
+      <View className="flex-row items-center justify-between gap-1.5">
+        <AppText type="bold" className="flex-1 text-[13.5px] text-text" numberOfLines={1}>
           {label}
         </AppText>
         <ChevronRight size={15} color={COLORS.muted} />
@@ -272,7 +259,6 @@ const CopyToast = ({
   visible: boolean;
   onHide: () => void;
 }) => {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const translateY = useRef(new Animated.Value(80)).current;
@@ -316,15 +302,13 @@ const CopyToast = ({
   if (!visible) return null;
 
   return (
-    <View style={styles.toastOverlay} pointerEvents="none">
+    <View className="absolute bottom-0 left-0 right-0 items-center pb-8 z-999" pointerEvents="none">
       <Animated.View
-        style={[
-          styles.toastContainer,
-          { opacity, transform: [{ translateY }] },
-        ]}
+        className="flex-row items-center bg-[#18181B] py-[11px] px-4 rounded-[24px] gap-[9px] border border-[rgba(255,255,255,0.12)]"
+        style={{ opacity, transform: [{ translateY }] }}
       >
         <CheckCircle2 size={18} color={tc.success} strokeWidth={2.4} />
-        <AppText type="bold" style={styles.toastText}>
+        <AppText type="bold" className="text-[13.5px] text-white">
           Invite code copied
         </AppText>
       </Animated.View>
@@ -494,15 +478,15 @@ const FamilyDetailPage = () => {
 
   if (loading && !familyData) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView className="flex-1 bg-background">
+        <View className="flex-row items-center justify-between px-4 py-2.5">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.headerBtn}
+            className="w-9 h-9 rounded-[12px] bg-card items-center justify-center border border-border"
           >
             <ChevronLeft size={20} color={COLORS.black} />
           </TouchableOpacity>
-          <View style={{ width: 38 }} />
+          <View className="w-9.5" />
         </View>
         <ShimmerLoader />
       </SafeAreaView>
@@ -519,22 +503,22 @@ const FamilyDetailPage = () => {
   const members = family.members || [];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* COMPACT HEADER */}
-      <View style={styles.header}>
+      <View className="flex-row items-center justify-between px-4 py-2.5">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.headerBtn}
+          className="w-9 h-9 rounded-[12px] bg-card items-center justify-center border border-border"
           activeOpacity={0.75}
         >
           <ChevronLeft size={20} color={COLORS.black} />
         </TouchableOpacity>
 
-        <AppText type="bold" style={styles.headerTitle} numberOfLines={1}>
+        <AppText type="bold" className="text-[17px] text-text" numberOfLines={1}>
           Circle
         </AppText>
 
-        <View style={styles.headerRight}>
+        <View className="flex-row gap-2">
           {isMember && (
             <TouchableOpacity
               onPress={() =>
@@ -546,7 +530,7 @@ const FamilyDetailPage = () => {
                   },
                 })
               }
-              style={styles.headerBtn}
+              className="w-9 h-9 rounded-[12px] bg-card items-center justify-center border border-border"
               activeOpacity={0.75}
               accessibilityLabel="Edit family"
             >
@@ -555,7 +539,7 @@ const FamilyDetailPage = () => {
           )}
           <TouchableOpacity
             onPress={() => setIsGridView(!isGridView)}
-            style={styles.headerBtn}
+            className="w-9 h-9 rounded-[12px] bg-card items-center justify-center border border-border"
             activeOpacity={0.75}
             accessibilityLabel="Toggle view"
           >
@@ -570,7 +554,7 @@ const FamilyDetailPage = () => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="px-4 pt-1 pb-15"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -583,8 +567,8 @@ const FamilyDetailPage = () => {
         }
       >
         {/* ── HORIZONTAL HERO CARD ── */}
-        <View style={styles.heroCard}>
-          <View style={styles.heroTopRow}>
+        <View className="bg-card rounded-[20px] p-4 border border-border mb-3.5">
+          <View className="flex-row items-center gap-3.5">
             {family.familyPhoto ? (
               <FamilyAvatar
                 name={family.familyName}
@@ -593,30 +577,30 @@ const FamilyDetailPage = () => {
                 size={68}
               />
             ) : (
-              <View style={styles.avatarFallback}>
+              <View className="w-17 h-17 rounded-[34px] bg-background items-center justify-center border border-border">
                 <Users size={28} color={COLORS.primary} />
               </View>
             )}
 
-            <View style={styles.heroInfo}>
-              <AppText type="bold" style={styles.familyName} numberOfLines={1}>
+            <View className="flex-1">
+              <AppText type="bold" className="text-[20px] text-text tracking-[-0.3px]" numberOfLines={1}>
                 {family.familyName}
               </AppText>
-              <View style={styles.metaPillRow}>
-                <View style={styles.metaPill}>
-                  <AppText type="bold" style={styles.metaPillText}>
+              <View className="flex-row items-center gap-2 mt-[5px]">
+                <View className="bg-background border border-border px-2 py-0.5 rounded-[8px]">
+                  <AppText type="bold" className="text-[11px] text-text capitalize">
                     {family.familyType}
                   </AppText>
                 </View>
-                <AppText style={styles.memberCountText}>
+                <AppText className="text-[12.5px] text-text-muted">
                   {members.length} member{members.length === 1 ? "" : "s"}
                 </AppText>
               </View>
 
               {members.length > 0 && (
-                <View style={styles.mutualsRow}>
+                <View className="flex-row items-center mt-2 gap-2">
                   <AvatarStack members={members} max={4} />
-                  <AppText style={styles.mutualsText} numberOfLines={1}>
+                  <AppText className="flex-1 text-[12px] text-text-muted" numberOfLines={1}>
                     {members
                       .slice(0, 2)
                       .map(
@@ -632,9 +616,9 @@ const FamilyDetailPage = () => {
           </View>
 
           {isMember && (
-            <View style={styles.heroActions}>
+            <View className="flex-row gap-1.5 mt-4 pt-3.5 border-t-border" style={styles.heroActions}>
               <TouchableOpacity
-                style={[styles.heroActionBtn, styles.heroActionPrimary]}
+                className="flex-1 flex-row items-center justify-center gap-1 h-10 px-1 rounded-[12px] bg-primary border border-primary"
                 activeOpacity={0.82}
                 onPress={() =>
                   router.push({
@@ -649,7 +633,7 @@ const FamilyDetailPage = () => {
                 <MessageCircle size={14} color={COLORS.primaryText} />
                 <AppText
                   type="bold"
-                  style={styles.heroActionTextPrimary}
+                  className="text-[12px] text-primary-text"
                   numberOfLines={1}
                 >
                   Chat
@@ -657,14 +641,14 @@ const FamilyDetailPage = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.heroActionBtn}
+                className="flex-1 flex-row items-center justify-center gap-1 h-10 px-1 rounded-[12px] bg-background border border-border"
                 activeOpacity={0.78}
                 onPress={() => router.push("/(routers)/family/notes")}
               >
                 <StickyNote size={14} color={COLORS.black} />
                 <AppText
                   type="bold"
-                  style={styles.heroActionText}
+                  className="text-[12px] text-text"
                   numberOfLines={1}
                 >
                   Notes
@@ -672,7 +656,7 @@ const FamilyDetailPage = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.heroActionBtn}
+                className="flex-1 flex-row items-center justify-center gap-1 h-10 px-1 rounded-[12px] bg-background border border-border"
                 activeOpacity={0.78}
                 onPress={() =>
                   router.push({
@@ -687,7 +671,7 @@ const FamilyDetailPage = () => {
                 <Sparkles size={14} color={COLORS.black} />
                 <AppText
                   type="bold"
-                  style={styles.heroActionText}
+                  className="text-[12px] text-text"
                   numberOfLines={1}
                 >
                   AI
@@ -695,7 +679,7 @@ const FamilyDetailPage = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.heroActionBtn}
+                className="flex-1 flex-row items-center justify-center gap-1 h-10 px-1 rounded-[12px] bg-background border border-border"
                 activeOpacity={0.78}
                 onPress={() =>
                   router.push({
@@ -710,7 +694,7 @@ const FamilyDetailPage = () => {
                 <Users size={14} color={COLORS.black} />
                 <AppText
                   type="bold"
-                  style={styles.heroActionText}
+                  className="text-[12px] text-text"
                   numberOfLines={1}
                 >
                   Members
@@ -722,23 +706,20 @@ const FamilyDetailPage = () => {
 
         {/* ── NON-MEMBER STATUS CARD ── */}
         {!isMember && (
-          <View style={styles.statusCard}>
+          <View className="p-6 bg-card rounded-[20px] items-center gap-2.5 border border-border">
             {isInvited ? (
               <>
-                <View style={styles.statusIconWrap}>
+                <View className="w-14 h-14 rounded-[28px] bg-background border border-border items-center justify-center mb-1">
                   <Sparkles size={28} color={COLORS.primary} />
                 </View>
-                <AppText type="bold" style={styles.statusTitle}>
+                <AppText type="bold" className="text-[18px] text-text">
                   You're Invited
                 </AppText>
-                <AppText style={styles.statusSub}>
+                <AppText className="text-center text-text-muted text-[13.5px] leading-[19px] mb-1.5">
                   Accept the invite to join this family circle.
                 </AppText>
                 <TouchableOpacity
-                  style={[
-                    styles.primaryBtn,
-                    isHandlingInvite && styles.btnDisabled,
-                  ]}
+                  className={`bg-primary w-full h-12 rounded-[14px] items-center justify-center ${isHandlingInvite ? "opacity-60" : ""}`}
                   onPress={() => handleInviteResponse("accept")}
                   disabled={!!isHandlingInvite}
                 >
@@ -748,16 +729,13 @@ const FamilyDetailPage = () => {
                       color={COLORS.primaryText}
                     />
                   ) : (
-                    <AppText type="bold" style={styles.primaryBtnText}>
+                    <AppText type="bold" className="text-primary-text text-[15px]">
                       Accept Invite
                     </AppText>
                   )}
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[
-                    styles.outlineBtn,
-                    isHandlingInvite && styles.btnDisabled,
-                  ]}
+                  className={`w-full h-11.5 rounded-[14px] items-center justify-center border border-danger ${isHandlingInvite ? "opacity-60" : ""}`}
                   onPress={() => handleInviteResponse("decline")}
                   disabled={!!isHandlingInvite}
                 >
@@ -772,32 +750,29 @@ const FamilyDetailPage = () => {
               </>
             ) : hasRequested ? (
               <>
-                <View style={styles.statusIconWrap}>
+                <View className="w-14 h-14 rounded-[28px] bg-background border border-border items-center justify-center mb-1">
                   <Clock size={28} color={COLORS.muted} />
                 </View>
-                <AppText type="bold" style={styles.statusTitle}>
+                <AppText type="bold" className="text-[18px] text-text">
                   Awaiting Entry
                 </AppText>
-                <AppText style={styles.statusSub}>
+                <AppText className="text-center text-text-muted text-[13.5px] leading-[19px] mb-1.5">
                   Your request is pending approval from the family admin.
                 </AppText>
               </>
             ) : (
               <>
-                <View style={styles.statusIconWrap}>
+                <View className="w-14 h-14 rounded-[28px] bg-background border border-border items-center justify-center mb-1">
                   <Users size={28} color={COLORS.black} />
                 </View>
-                <AppText type="bold" style={styles.statusTitle}>
+                <AppText type="bold" className="text-[18px] text-text">
                   Private Circle
                 </AppText>
-                <AppText style={styles.statusSub}>
+                <AppText className="text-center text-text-muted text-[13.5px] leading-[19px] mb-1.5">
                   Request access to join this family circle.
                 </AppText>
                 <TouchableOpacity
-                  style={[
-                    styles.primaryBtn,
-                    isRequestingJoin && styles.btnDisabled,
-                  ]}
+                  className={`bg-primary w-full h-12 rounded-[14px] items-center justify-center ${isRequestingJoin ? "opacity-60" : ""}`}
                   onPress={handleJoinRequest}
                   disabled={isRequestingJoin}
                 >
@@ -807,7 +782,7 @@ const FamilyDetailPage = () => {
                       color={COLORS.primaryText}
                     />
                   ) : (
-                    <AppText type="bold" style={styles.primaryBtnText}>
+                    <AppText type="bold" className="text-primary-text text-[15px]">
                       Request Access
                     </AppText>
                   )}
@@ -823,24 +798,24 @@ const FamilyDetailPage = () => {
             {/* Compact Owner Invite Strip */}
             {isOwner && (
               <TouchableOpacity
-                style={styles.inviteStrip}
+                className="flex-row items-center justify-between bg-primary-soft border border-primary rounded-[16px] p-3 mb-4.5"
                 onPress={handleCopyCode}
                 activeOpacity={0.78}
               >
-                <View style={styles.inviteLeft}>
-                  <View style={styles.inviteIconBox}>
+                <View className="flex-row items-center gap-2.5">
+                  <View className="w-8.5 h-8.5 rounded-[10px] bg-primary items-center justify-center">
                     <Hash size={16} color={COLORS.primaryText} />
                   </View>
                   <View>
-                    <AppText style={styles.inviteLabel}>INVITE CODE</AppText>
-                    <AppText type="bold" style={styles.codeText}>
+                    <AppText className="text-[10px] text-text-muted tracking-[0.6px]">INVITE CODE</AppText>
+                    <AppText type="bold" className="text-[16px] text-text tracking-[2px] mt-px">
                       {family.inviteCode}
                     </AppText>
                   </View>
                 </View>
-                <View style={styles.copyChip}>
+                <View className="flex-row items-center gap-[5px] bg-card border border-border px-[11px] py-[7px] rounded-[10px]">
                   <Copy size={14} color={COLORS.black} />
-                  <AppText type="bold" style={styles.copyChipText}>
+                  <AppText type="bold" className="text-[12px] text-text">
                     Copy
                   </AppText>
                 </View>
@@ -849,49 +824,44 @@ const FamilyDetailPage = () => {
 
             {/* Entry Requests */}
             {isOwner && joinRequests.length > 0 && (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <AppText type="bold" style={styles.sectionTitle}>
+              <View className="mb-5">
+                <View className="flex-row justify-between items-center px-1 mb-2.5">
+                  <AppText type="bold" className="text-[11.5px] text-placeholder tracking-[0.8px]">
                     ENTRY REQUESTS
                   </AppText>
-                  <AppText style={styles.sectionCount}>
+                  <AppText className="text-[11.5px] text-placeholder">
                     {joinRequests.length}
                   </AppText>
                 </View>
 
-                <View style={styles.groupCard}>
+                <View className="bg-card rounded-[18px] border border-border overflow-hidden">
                   {joinRequests.map((req, idx) => {
                     const isActioning = actioningRequestId === req._id;
                     const isLast = idx === joinRequests.length - 1;
                     return (
                       <View
                         key={req._id}
-                        style={[
-                          styles.reqRow,
-                          isLast && { borderBottomWidth: 0 },
-                        ]}
+                        className="flex-row items-center py-[13px] px-3.5 border-b-border"
+                        style={[styles.reqRow, isLast && { borderBottomWidth: 0 }]}
                       >
-                        <View style={{ flex: 1, marginRight: 10 }}>
+                        <View className="flex-1 mr-2.5">
                           <AppText
                             type="bold"
-                            style={{ fontSize: 14.5, color: COLORS.black }}
+                            className="text-[14.5px] text-text"
                             numberOfLines={1}
                           >
                             {req.firstName} {req.lastName}
                           </AppText>
                           <AppText
-                            style={{ fontSize: 12.5, color: COLORS.textGrey }}
+                            className="text-[12.5px] text-text-muted"
                             numberOfLines={1}
                           >
                             {req.email}
                           </AppText>
                         </View>
-                        <View style={{ flexDirection: "row", gap: 8 }}>
+                        <View className="flex-row gap-2">
                           <TouchableOpacity
-                            style={[
-                              styles.acceptIcon,
-                              isActioning && styles.btnDisabled,
-                            ]}
+                            className={`w-8.5 h-8.5 rounded-[10px] bg-success items-center justify-center ${isActioning ? "opacity-60" : ""}`}
                             onPress={() => handleOwnerAction(req._id, "accept")}
                             disabled={!!actioningRequestId}
                           >
@@ -902,10 +872,7 @@ const FamilyDetailPage = () => {
                             )}
                           </TouchableOpacity>
                           <TouchableOpacity
-                            style={[
-                              styles.declineIcon,
-                              isActioning && styles.btnDisabled,
-                            ]}
+                            className={`w-8.5 h-8.5 rounded-[10px] bg-danger items-center justify-center ${isActioning ? "opacity-60" : ""}`}
                             onPress={() =>
                               handleOwnerAction(req._id, "decline")
                             }
@@ -926,22 +893,22 @@ const FamilyDetailPage = () => {
             )}
 
             {/* Modules */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <AppText type="bold" style={styles.sectionTitle}>
+            <View className="mb-5">
+              <View className="flex-row justify-between items-center px-1 mb-2.5">
+                <AppText type="bold" className="text-[11.5px] text-placeholder tracking-[0.8px]">
                   CIRCLE MODULES
                 </AppText>
-                <AppText style={styles.sectionCount}>{features.length}</AppText>
+                <AppText className="text-[11.5px] text-placeholder">{features.length}</AppText>
               </View>
 
               {isGridView ? (
-                <View style={styles.featureGrid}>
+                <View className="flex-row flex-wrap justify-between">
                   {features.map(({ key, ...f }: any, i: number) => (
                     <FeatureItem key={key || i} {...f} isGrid />
                   ))}
                 </View>
               ) : (
-                <View style={styles.groupCard}>
+                <View className="bg-card rounded-[18px] border border-border overflow-hidden">
                   {features.map(({ key, ...f }: any, i: number) => (
                     <FeatureItem
                       key={key || i}
@@ -968,441 +935,17 @@ const FamilyDetailPage = () => {
 const useStyles = makeThemedStyles((c) => {
   const { COLORS } = buildPalette(c);
   return {
-    container: {
-      flex: 1,
-      backgroundColor: COLORS.background,
-    },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-    },
-    headerTitle: {
-      fontSize: 17,
-      color: COLORS.black,
-    },
-    headerRight: {
-      flexDirection: "row",
-      gap: 8,
-    },
-    headerBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      backgroundColor: COLORS.surface,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    scrollContent: {
-      paddingHorizontal: 16,
-      paddingTop: 4,
-      paddingBottom: 60,
-    },
 
-    // Hero Card
-    heroCard: {
-      backgroundColor: COLORS.surface,
-      borderRadius: 20,
-      padding: 16,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      marginBottom: 14,
-    },
-    heroTopRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 14,
-    },
-    avatarFallback: {
-      width: 68,
-      height: 68,
-      borderRadius: 34,
-      backgroundColor: COLORS.background,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    heroInfo: {
-      flex: 1,
-    },
-    familyName: {
-      fontSize: 20,
-      color: COLORS.black,
-      letterSpacing: -0.3,
-    },
-    metaPillRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      marginTop: 5,
-    },
-    metaPill: {
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 8,
-    },
-    metaPillText: {
-      fontSize: 11,
-      color: COLORS.black,
-      textTransform: "capitalize",
-    },
-    memberCountText: {
-      fontSize: 12.5,
-      color: COLORS.textGrey,
-    },
-    mutualsRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 8,
-      gap: 8,
-    },
-    mutualsText: {
-      flex: 1,
-      fontSize: 12,
-      color: COLORS.textGrey,
-    },
-    avatarStack: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    stackCircle: {
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      borderWidth: 1.5,
-      borderColor: COLORS.surface,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-    },
-    stackImage: {
-      width: "100%",
-      height: "100%",
-    },
-    stackInitials: {
-      fontSize: 8.5,
-      color: "#1A1A1A",
-    },
-    stackMore: {
-      backgroundColor: COLORS.primary,
-    },
-    stackMoreText: {
-      fontSize: 8.5,
-      color: COLORS.primaryText,
-    },
-    heroActions: {
-      flexDirection: "row",
-      gap: 6,
-      marginTop: 16,
-      paddingTop: 14,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: COLORS.border,
-    },
-    heroActionBtn: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 4,
-      height: 40,
-      paddingHorizontal: 4,
-      borderRadius: 12,
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    heroActionPrimary: {
-      backgroundColor: COLORS.primary,
-      borderColor: COLORS.primary,
-    },
-    heroActionText: {
-      fontSize: 12,
-      color: COLORS.black,
-    },
-    heroActionTextPrimary: {
-      fontSize: 12,
-      color: COLORS.primaryText,
-    },
+    heroActions: { borderTopWidth: StyleSheet.hairlineWidth },
 
-    // Slim Invite Strip
-    inviteStrip: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      backgroundColor: COLORS.primarySoft,
-      borderWidth: 1,
-      borderColor: COLORS.primary,
-      borderRadius: 16,
-      padding: 12,
-      marginBottom: 18,
-    },
-    inviteLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-    },
-    inviteIconBox: {
-      width: 34,
-      height: 34,
-      borderRadius: 10,
-      backgroundColor: COLORS.primary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    inviteLabel: {
-      fontSize: 10,
-      color: COLORS.textGrey,
-      letterSpacing: 0.6,
-    },
-    codeText: {
-      fontSize: 16,
-      color: COLORS.black,
-      letterSpacing: 2,
-      marginTop: 1,
-    },
-    copyChip: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      paddingHorizontal: 11,
-      paddingVertical: 7,
-      borderRadius: 10,
-    },
-    copyChipText: {
-      fontSize: 12,
-      color: COLORS.black,
-    },
-
-    // Status Card
-    statusCard: {
-      padding: 24,
-      backgroundColor: COLORS.surface,
-      borderRadius: 20,
-      alignItems: "center",
-      gap: 10,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    statusIconWrap: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 4,
-    },
-    statusTitle: {
-      fontSize: 18,
-      color: COLORS.black,
-    },
-    statusSub: {
-      textAlign: "center",
-      color: COLORS.textGrey,
-      fontSize: 13.5,
-      lineHeight: 19,
-      marginBottom: 6,
-    },
-    primaryBtn: {
-      backgroundColor: COLORS.primary,
-      width: "100%",
-      height: 48,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    primaryBtnText: {
-      color: COLORS.primaryText,
-      fontSize: 15,
-    },
-    outlineBtn: {
-      width: "100%",
-      height: 46,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      borderWidth: 1,
-      borderColor: c.danger,
-    },
-    btnDisabled: {
-      opacity: 0.6,
-    },
-
-    // Sections
-    section: {
-      marginBottom: 20,
-    },
-    sectionHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 4,
-      marginBottom: 10,
-    },
-    sectionTitle: {
-      fontSize: 11.5,
-      color: COLORS.muted,
-      letterSpacing: 0.8,
-    },
-    sectionCount: {
-      fontSize: 11.5,
-      color: COLORS.muted,
-    },
-    groupCard: {
-      backgroundColor: COLORS.surface,
-      borderRadius: 18,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      overflow: "hidden",
-    },
-
-    // 2-Column Module Grid
-    featureGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "space-between",
-    },
-    gridTile: {
-      // Browser windows change size, so tiles follow them there.
-      width: Platform.OS === "web" ? "49.3%" : (width - 32 - 10) / 2,
-      backgroundColor: COLORS.surface,
-      borderRadius: 16,
-      padding: 14,
-      marginBottom: 10,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    gridTileTop: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "flex-start",
-      marginBottom: 12,
-    },
-    gridIconBox: {
-      width: 38,
-      height: 38,
-      borderRadius: 11,
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    gridTileBottom: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 6,
-    },
-    gridLabel: {
-      flex: 1,
-      fontSize: 13.5,
-      color: COLORS.black,
-    },
+    gridTile: { width: Platform.OS === "web" ? "49.3%" : (width - 32 - 10) / 2 },
 
     // List Mode
-    listRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 13,
-      paddingHorizontal: 14,
-      gap: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: COLORS.border,
-    },
-    listIconBox: {
-      width: 38,
-      height: 38,
-      borderRadius: 11,
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    listLabel: {
-      fontSize: 14.5,
-      color: COLORS.black,
-      flex: 1,
-    },
-    inlineBadge: {
-      backgroundColor: COLORS.unread,
-      minWidth: 20,
-      height: 20,
-      borderRadius: 10,
-      paddingHorizontal: 6,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    badgeText: {
-      color: "#FFF",
-      fontSize: 10.5,
-    },
+    listRow: { borderBottomWidth: StyleSheet.hairlineWidth },
 
     // Entry Requests
-    reqRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 13,
-      paddingHorizontal: 14,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: COLORS.border,
-    },
-    acceptIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: 10,
-      backgroundColor: c.success,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    declineIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: 10,
-      backgroundColor: c.danger,
-      alignItems: "center",
-      justifyContent: "center",
-    },
+    reqRow: { borderBottomWidth: StyleSheet.hairlineWidth },
 
-    // Flat Toast
-    toastOverlay: {
-      position: "absolute",
-      bottom: 0,
-      left: 0,
-      right: 0,
-      alignItems: "center",
-      paddingBottom: 32,
-      zIndex: 999,
-    },
-    toastContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: "#18181B",
-      paddingVertical: 11,
-      paddingHorizontal: 16,
-      borderRadius: 24,
-      gap: 9,
-      borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.12)",
-    },
-    toastText: {
-      fontSize: 13.5,
-      color: "#FFFFFF",
-    },
   };
 });
 

@@ -47,8 +47,8 @@ export function SearchBar({
   }, [autoFocus]);
 
   return (
-    <View style={[styles.row, { borderBottomColor: colors.border }]}>
-      <View style={[styles.field, { backgroundColor: colors.inputBackground }]}>
+    <View className="flex-row items-center px-3 py-2 gap-1 border-b-border" style={styles.row}>
+      <View className="flex-1 flex-row items-center rounded-[12px] px-2.5 h-10 gap-2 bg-input-background">
         <Search size={16} color={colors.textMuted} />
         <TextInput
           ref={inputRef}
@@ -56,7 +56,7 @@ export function SearchBar({
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={colors.placeholder}
-          style={[styles.input, { color: colors.text }]}
+          className="flex-1 text-[15px] py-0 text-text"
           returnKeyType="search"
           autoCorrect={false}
           autoCapitalize="none"
@@ -64,7 +64,7 @@ export function SearchBar({
           blurOnSubmit={!navigable}
         />
         {navigable && hasQuery && (
-          <AppText style={[styles.count, { color: colors.textMuted }]}>
+          <AppText className="text-[12px] text-text-muted">
             {matchCount ? `${activeIndex + 1} of ${matchCount}` : "No results"}
           </AppText>
         )}
@@ -82,7 +82,7 @@ export function SearchBar({
       {navigable && (
         <>
           <TouchableOpacity
-            style={styles.navBtn}
+            className="p-1.5"
             onPress={onPrev}
             disabled={!matchCount}
             accessibilityLabel="Previous match"
@@ -90,7 +90,7 @@ export function SearchBar({
             <ChevronUp size={20} color={matchCount ? colors.text : colors.placeholder} />
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.navBtn}
+            className="p-1.5"
             onPress={onNext}
             disabled={!matchCount}
             accessibilityLabel="Next match"
@@ -100,8 +100,8 @@ export function SearchBar({
         </>
       )}
 
-      <TouchableOpacity onPress={onClose} style={styles.cancel} accessibilityLabel="Close search">
-        <AppText type="medium" style={{ color: colors.primary, fontSize: 14 }}>
+      <TouchableOpacity onPress={onClose} className="pl-1.5 py-1.5" accessibilityLabel="Close search">
+        <AppText type="medium" className="text-primary text-[14px]">
           Cancel
         </AppText>
       </TouchableOpacity>
@@ -110,25 +110,5 @@ export function SearchBar({
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  field: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    height: 40,
-    gap: 8,
-  },
-  input: { flex: 1, fontSize: 15, paddingVertical: 0 },
-  count: { fontSize: 12 },
-  navBtn: { padding: 6 },
-  cancel: { paddingLeft: 6, paddingVertical: 6 },
+  row: { borderBottomWidth: StyleSheet.hairlineWidth },
 });

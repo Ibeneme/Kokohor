@@ -15,7 +15,6 @@ import { AppText } from "@/src/ui/AppText";
 import { Avatar } from "@/src/components/Avatar";
 import { VerifiedBadge } from "@/src/components/VerifiedBadge";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import {
   MAX_ACCOUNTS,
@@ -29,7 +28,6 @@ import { switchToAccount } from "@/src/services/accountSwitch";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 
 export default function AccountsScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const currentUser = useSelector((s: RootState) => s.user.user);
@@ -140,23 +138,23 @@ export default function AccountsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-3 py-2.5">
+        <TouchableOpacity onPress={() => router.back()} className="p-2 w-10">
           <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[17px] text-text">
           Accounts
         </AppText>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
       {loading ? (
         <ActivityIndicator color={tc.primary} style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <ScrollView contentContainerClassName="p-4 pb-10">
           {accounts.length === 0 && (
-            <AppText style={styles.emptyText}>
+            <AppText className="text-[13.5px] text-text-muted leading-[19px] mb-4">
               No saved accounts yet. Accounts you sign into on this device show
               up here.
             </AppText>
@@ -165,9 +163,9 @@ export default function AccountsScreen() {
           {accounts.map((a) => {
             const isActive = a.userId === currentId;
             return (
-              <View key={a.userId} style={styles.row}>
+              <View key={a.userId} className="flex-row items-center bg-card rounded-[16px] border border-border pl-3 pr-1.5 mb-2.5">
                 <TouchableOpacity
-                  style={styles.rowMain}
+                  className="flex-1 flex-row items-center gap-3 py-3"
                   activeOpacity={isActive ? 1 : 0.7}
                   onPress={() => guardedSwitch(a)}
                   disabled={isActive || !!switching}
@@ -177,9 +175,9 @@ export default function AccountsScreen() {
                     avatarConfig={a.avatarConfig}
                     size={44}
                   />
-                  <View style={styles.rowText}>
-                    <View style={styles.nameLine}>
-                      <AppText type="bold" style={styles.name} numberOfLines={1}>
+                  <View className="flex-1 min-w-0">
+                    <View className="flex-row items-center gap-1">
+                      <AppText type="bold" className="text-[15px] text-text shrink" numberOfLines={1}>
                         {accountDisplayName(a)}
                       </AppText>
                       <VerifiedBadge
@@ -190,7 +188,7 @@ export default function AccountsScreen() {
                         size={13}
                       />
                     </View>
-                    <AppText style={styles.email} numberOfLines={1}>
+                    <AppText className="text-[12.5px] text-text-muted mt-px" numberOfLines={1}>
                       {a.email}
                     </AppText>
                   </View>
@@ -198,9 +196,9 @@ export default function AccountsScreen() {
                   {switching === a.userId ? (
                     <ActivityIndicator color={tc.primary} />
                   ) : isActive ? (
-                    <View style={styles.activePill}>
+                    <View className="flex-row items-center gap-1 bg-primary px-[9px] py-1 rounded-[10px]">
                       <Check size={12} color="#1A1A1A" />
-                      <AppText type="bold" style={styles.activeText}>
+                      <AppText type="bold" className="text-[11px] text-[#1A1A1A]">
                         Active
                       </AppText>
                     </View>
@@ -210,7 +208,7 @@ export default function AccountsScreen() {
                 <TouchableOpacity
                   onPress={() => guardedRemove(a)}
                   hitSlop={8}
-                  style={styles.removeBtn}
+                  className="p-2.5"
                   disabled={!!switching}
                   accessibilityLabel={`Remove ${accountDisplayName(a)}`}
                 >
@@ -221,18 +219,18 @@ export default function AccountsScreen() {
           })}
 
           <TouchableOpacity
-            style={[styles.addBtn, atLimit && { opacity: 0.5 }]}
+            className={`flex-row items-center gap-2.5 py-[15px] px-3.5 rounded-[16px] border border-dashed border-border mt-1 ${atLimit ? "opacity-50" : ""}`}
             onPress={guardedAdd}
             disabled={!!switching}
           >
             <UserPlus size={18} color={tc.primary} />
-            <AppText type="bold" style={styles.addText}>
+            <AppText type="bold" className="flex-1 text-[14.5px] text-text">
               Add another account
             </AppText>
             <Plus size={16} color={tc.primary} />
           </TouchableOpacity>
 
-          <AppText style={styles.footnote}>
+          <AppText className="text-[12px] text-text-muted mt-4 leading-[17px]">
             {accounts.length} of {MAX_ACCOUNTS} accounts saved on this device.
             Each one keeps its own chats, families and notifications.
           </AppText>
@@ -241,99 +239,13 @@ export default function AccountsScreen() {
 
       {/* Blocking overlay — a half-finished switch must not be interactable. */}
       <Modal visible={!!switching} transparent animationType="fade">
-        <View style={styles.overlay}>
-          <View style={styles.overlayCard}>
+        <View className="flex-1 bg-[rgba(0,0,0,0.45)] items-center justify-center">
+          <View className="bg-card rounded-[16px] px-7 py-5.5 items-center gap-3">
             <ActivityIndicator color={tc.primary} />
-            <AppText style={styles.overlayText}>Switching account…</AppText>
+            <AppText className="text-[14px] text-text">Switching account…</AppText>
           </View>
         </View>
       </Modal>
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backBtn: { padding: 8, width: 40 },
-  headerTitle: { fontSize: 17, color: c.text },
-  emptyText: {
-    fontSize: 13.5,
-    color: c.textMuted,
-    lineHeight: 19,
-    marginBottom: 16,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: c.border,
-    paddingLeft: 12,
-    paddingRight: 6,
-    marginBottom: 10,
-  },
-  rowMain: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-  },
-  rowText: { flex: 1, minWidth: 0 },
-  nameLine: { flexDirection: "row", alignItems: "center", gap: 4 },
-  name: { fontSize: 15, color: c.text, flexShrink: 1 },
-  email: { fontSize: 12.5, color: c.textMuted, marginTop: 1 },
-  activePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: c.primary,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  activeText: { fontSize: 11, color: "#1A1A1A" },
-  removeBtn: { padding: 10 },
-  addBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 15,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: c.border,
-    marginTop: 4,
-  },
-  addText: { flex: 1, fontSize: 14.5, color: c.text },
-  footnote: {
-    fontSize: 12,
-    color: c.textMuted,
-    marginTop: 16,
-    lineHeight: 17,
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  overlayCard: {
-    backgroundColor: c.card,
-    borderRadius: 16,
-    paddingHorizontal: 28,
-    paddingVertical: 22,
-    alignItems: "center",
-    gap: 12,
-  },
-  overlayText: { fontSize: 14, color: c.text },
-}));

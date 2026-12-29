@@ -18,7 +18,6 @@ import { AppText } from "@/src/ui/AppText";
 import { TextInput } from "@/src/ui/TextInput";
 import { CharacterAvatar } from "@/src/components/Avatar";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { saveAuthToken } from "@/src/redux/services/secureStore";
 import { verifyChildOtp, completeChildProfile } from "@/src/services/parental";
@@ -31,7 +30,6 @@ type Step = "code" | "profile";
  * assigned on account creation, so they're never left with a blank one.
  */
 export default function ChildVerifyScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -131,40 +129,40 @@ export default function ChildVerifyScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.headerRow}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-3 py-2.5">
         {step === "code" ? (
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={() => router.back()} className="p-2 w-10">
             <ChevronLeft size={24} color={tc.text} />
           </TouchableOpacity>
         ) : (
-          <View style={{ width: 40 }} />
+          <View className="w-10" />
         )}
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[17px] text-text">
           {step === "code" ? "Verify your email" : "Set up your profile"}
         </AppText>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
-          contentContainerStyle={styles.form}
+          contentContainerClassName="p-5 pb-12"
           keyboardShouldPersistTaps="handled"
         >
           {step === "code" ? (
             <>
-              <View style={styles.iconWrap}>
+              <View className="w-16 h-16 rounded-[32px] bg-surface border border-border items-center justify-center self-center mb-3.5">
                 <ShieldCheck size={28} color={tc.primary} />
               </View>
-              <AppText style={styles.intro}>
+              <AppText className="text-[13.5px] text-text-muted leading-[19px] text-center">
                 Your parent set up a Kokohor account for you. Enter the 6-digit code
                 from your email.
               </AppText>
 
-              <AppText style={styles.label}>YOUR EMAIL</AppText>
+              <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">YOUR EMAIL</AppText>
               <TextInput
                 value={email}
                 onChangeText={setEmail}
@@ -172,10 +170,10 @@ export default function ChildVerifyScreen() {
                 placeholderTextColor={tc.placeholder}
                 autoCapitalize="none"
                 keyboardType="email-address"
-                style={styles.input}
+                className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[15px]"
               />
 
-              <AppText style={styles.label}>6-DIGIT CODE</AppText>
+              <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">6-DIGIT CODE</AppText>
               <TextInput
                 value={otp}
                 onChangeText={(t) => setOtp(t.replace(/[^\d]/g, ""))}
@@ -183,32 +181,32 @@ export default function ChildVerifyScreen() {
                 placeholderTextColor={tc.placeholder}
                 keyboardType="number-pad"
                 maxLength={6}
-                style={[styles.input, styles.codeInput]}
+                className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[22px] tracking-[8px] text-center"
               />
 
               {needsPassword && (
                 <>
-                  <AppText style={styles.label}>CHOOSE A PASSWORD</AppText>
+                  <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">CHOOSE A PASSWORD</AppText>
                   <TextInput
                     value={password}
                     onChangeText={setPassword}
                     placeholder="At least 6 characters"
                     placeholderTextColor={tc.placeholder}
                     secureTextEntry
-                    style={styles.input}
+                    className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[15px]"
                   />
                 </>
               )}
 
               <TouchableOpacity
-                style={[styles.primaryBtn, busy && { opacity: 0.6 }]}
+                className={`bg-primary h-13 rounded-[14px] items-center justify-center mt-5.5 ${busy ? "opacity-60" : ""}`}
                 onPress={verify}
                 disabled={busy}
               >
                 {busy ? (
                   <ActivityIndicator color="#1A1A1A" />
                 ) : (
-                  <AppText type="bold" style={styles.primaryBtnText}>
+                  <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
                     Verify
                   </AppText>
                 )}
@@ -216,33 +214,33 @@ export default function ChildVerifyScreen() {
             </>
           ) : (
             <>
-              <View style={styles.avatarPreview}>
+              <View className="items-center mb-4">
                 <CharacterAvatar config={avatarConfig} size={110} />
               </View>
-              <AppText style={styles.intro}>
+              <AppText className="text-[13.5px] text-text-muted leading-[19px] text-center">
                 This is your avatar. You can add a photo instead, or skip and keep the
                 avatar — you can change it any time.
               </AppText>
 
-              <AppText style={styles.label}>FIRST NAME</AppText>
+              <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">FIRST NAME</AppText>
               <TextInput
                 value={firstName}
                 onChangeText={setFirstName}
                 placeholder="Your first name"
                 placeholderTextColor={tc.placeholder}
-                style={styles.input}
+                className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[15px]"
               />
-              <AppText style={styles.label}>LAST NAME (OPTIONAL)</AppText>
+              <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">LAST NAME (OPTIONAL)</AppText>
               <TextInput
                 value={lastName}
                 onChangeText={setLastName}
                 placeholder="Your last name"
                 placeholderTextColor={tc.placeholder}
-                style={styles.input}
+                className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[15px]"
               />
 
               <TouchableOpacity
-                style={styles.photoBtn}
+                className="flex-row items-center justify-center gap-2 py-[13px] rounded-[12px] border border-dashed border-border mt-4.5"
                 onPress={pickPicture}
                 disabled={uploading}
               >
@@ -251,7 +249,7 @@ export default function ChildVerifyScreen() {
                 ) : (
                   <>
                     <Camera size={17} color={tc.primary} />
-                    <AppText type="bold" style={styles.photoText}>
+                    <AppText type="bold" className="text-[14px] text-text">
                       Add a photo
                     </AppText>
                   </>
@@ -259,21 +257,21 @@ export default function ChildVerifyScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.primaryBtn, busy && { opacity: 0.6 }]}
+                className={`bg-primary h-13 rounded-[14px] items-center justify-center mt-5.5 ${busy ? "opacity-60" : ""}`}
                 onPress={finish}
                 disabled={busy}
               >
                 {busy ? (
                   <ActivityIndicator color="#1A1A1A" />
                 ) : (
-                  <AppText type="bold" style={styles.primaryBtnText}>
+                  <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
                     Finish
                   </AppText>
                 )}
               </TouchableOpacity>
 
-              <TouchableOpacity style={styles.skipBtn} onPress={finish} disabled={busy}>
-                <AppText style={styles.skipText}>Skip the photo — keep my avatar</AppText>
+              <TouchableOpacity className="items-center py-3.5" onPress={finish} disabled={busy}>
+                <AppText className="text-[13px] text-text-muted">Skip the photo — keep my avatar</AppText>
               </TouchableOpacity>
             </>
           )}
@@ -282,76 +280,3 @@ export default function ChildVerifyScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backBtn: { padding: 8, width: 40 },
-  headerTitle: { fontSize: 17, color: c.text },
-  form: { padding: 20, paddingBottom: 48 },
-  iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
-    marginBottom: 14,
-  },
-  avatarPreview: { alignItems: "center", marginBottom: 16 },
-  intro: {
-    fontSize: 13.5,
-    color: c.textMuted,
-    lineHeight: 19,
-    textAlign: "center",
-  },
-  label: {
-    fontSize: 11,
-    letterSpacing: 1,
-    color: c.textMuted,
-    marginTop: 20,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: c.inputBackground,
-    color: c.text,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-  },
-  codeInput: { fontSize: 22, letterSpacing: 8, textAlign: "center" },
-  photoBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: c.border,
-    marginTop: 18,
-  },
-  photoText: { fontSize: 14, color: c.text },
-  primaryBtn: {
-    backgroundColor: c.primary,
-    height: 52,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 22,
-  },
-  primaryBtnText: { color: "#1A1A1A", fontSize: 15 },
-  skipBtn: { alignItems: "center", paddingVertical: 14 },
-  skipText: { fontSize: 13, color: c.textMuted },
-}));

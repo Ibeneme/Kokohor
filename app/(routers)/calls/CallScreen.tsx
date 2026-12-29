@@ -347,49 +347,49 @@ export default function AudioCallScreen({
   return (
     <SafeAreaView style={styles.container}>
       {/* CALL HEADER & METADATA */}
-      <View style={styles.header}>
-        <View style={styles.betaBadge}>
-          <AppText type="bold" style={styles.betaBadgeText}>
+      <View className="items-center mt-7 px-6">
+        <View className="bg-[rgba(255,193,7,0.16)] border border-[#FFC107] px-2.5 py-1 rounded-[10px] mb-4.5">
+          <AppText type="bold" className="text-[11px] text-[#FFC107] tracking-[0.6px]">
             BETA CALLS
           </AppText>
         </View>
 
-        <View style={styles.avatarContainer}>
+        <View className="w-31 h-31 rounded-[62px] border-2 border-[#FFC107] overflow-hidden justify-center items-center mb-4.5">
           {receiverProfilePicture ? (
             <Image
               source={{ uri: receiverProfilePicture }}
-              style={styles.avatar}
+              className="w-full h-full"
             />
           ) : (
-            <View style={[styles.avatar, styles.avatarFallback]}>
+            <View className="w-full h-full bg-[#141416] justify-center items-center">
               <UserIcon color="#94A3B8" size={56} />
             </View>
           )}
         </View>
 
-        <AppText type="bold" style={styles.name}>
+        <AppText type="bold" className="text-[24px] text-[#FAFAFA] mb-1.5">
           {receiverName || "User"}
         </AppText>
 
-        <View style={styles.statusRow}>
+        <View className="h-7 justify-center items-center">
           {callStatus === "connecting" ? (
-            <View style={styles.connectingBox}>
+            <View className="flex-row items-center">
               <ActivityIndicator
                 color="#FFC107"
                 size="small"
                 style={{ marginRight: 8 }}
               />
-              <AppText style={styles.statusText}>Calling...</AppText>
+              <AppText className="text-[15px] text-[#A1A1AA]">Calling...</AppText>
             </View>
           ) : (
-            <AppText style={styles.timerText}>
+            <AppText className="text-[17px] text-[#22C55E] font-semibold">
               {formatDuration(callDuration)}
             </AppText>
           )}
         </View>
 
-        <View style={styles.betaNoteCard}>
-          <AppText style={styles.betaNoteText}>
+        <View className="mt-3.5 bg-[#141416] border border-[#26262A] rounded-[12px] px-3.5 py-2">
+          <AppText className="text-[12px] text-[#A1A1AA] text-center leading-[17px]">
             Calls are in beta — you may experience occasional call bugs or
             connection drops.
           </AppText>
@@ -397,9 +397,9 @@ export default function AudioCallScreen({
       </View>
 
       {/* CONTROLS */}
-      <View style={styles.controlsContainer}>
+      <View className="flex-row items-center justify-evenly mb-6" style={styles.controlsContainer}>
         <TouchableOpacity
-          style={[styles.controlBtn, isMuted && styles.controlBtnActive]}
+          className={`w-14 h-14 rounded-[28px] border justify-center items-center ${isMuted ? "bg-[#EF4444] border-[#EF4444]" : "bg-[#141416] border-[#26262A]"}`}
           onPress={toggleMute}
         >
           {isMuted ? (
@@ -409,12 +409,12 @@ export default function AudioCallScreen({
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.endCallBtn} onPress={handleHangUp}>
+        <TouchableOpacity className="w-16.5 h-16.5 rounded-[33px] bg-[#EF4444] justify-center items-center" onPress={handleHangUp}>
           <PhoneOffIcon size={28} color="#FFF" />
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.controlBtn, isSpeakerOn && styles.controlBtnActive]}
+          className={`w-14 h-14 rounded-[28px] border justify-center items-center ${isSpeakerOn ? "bg-[#EF4444] border-[#EF4444]" : "bg-[#141416] border-[#26262A]"}`}
           onPress={toggleSpeaker}
         >
           <Volume2Icon size={24} color="#FFF" />
@@ -434,110 +434,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 36,
   },
-  header: {
-    alignItems: "center",
-    marginTop: 28,
-    paddingHorizontal: 24,
-  },
-  betaBadge: {
-    backgroundColor: "rgba(255, 193, 7, 0.16)",
-    borderWidth: 1,
-    borderColor: "#FFC107",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-    marginBottom: 18,
-  },
-  betaBadgeText: {
-    fontSize: 11,
-    color: "#FFC107",
-    letterSpacing: 0.6,
-  },
-  avatarContainer: {
-    width: 124,
-    height: 124,
-    borderRadius: 62,
-    borderWidth: 2,
-    borderColor: "#FFC107",
-    overflow: "hidden",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 18,
-  },
-  avatar: {
-    width: "100%",
-    height: "100%",
-  },
-  avatarFallback: {
-    backgroundColor: "#141416",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  name: {
-    fontSize: 24,
-    color: "#FAFAFA",
-    marginBottom: 6,
-  },
-  statusRow: {
-    height: 28,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  connectingBox: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  statusText: {
-    fontSize: 15,
-    color: "#A1A1AA",
-  },
-  timerText: {
-    fontSize: 17,
-    color: "#22C55E",
-    fontWeight: "600",
-  },
-  betaNoteCard: {
-    marginTop: 14,
-    backgroundColor: "#141416",
-    borderWidth: 1,
-    borderColor: "#26262A",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  betaNoteText: {
-    fontSize: 12,
-    color: "#A1A1AA",
-    textAlign: "center",
-    lineHeight: 17,
-  },
-  controlsContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-evenly",
-    width: width * 0.8,
-    marginBottom: 24,
-  },
-  controlBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: "#141416",
-    borderWidth: 1,
-    borderColor: "#26262A",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  controlBtnActive: {
-    backgroundColor: "#EF4444",
-    borderColor: "#EF4444",
-  },
-  endCallBtn: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    backgroundColor: "#EF4444",
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  controlsContainer: { width: width * 0.8 },
 });

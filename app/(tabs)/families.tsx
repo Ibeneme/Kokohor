@@ -55,7 +55,6 @@ import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
 import { appAlert } from "@/src/ui/Dialog";
 
 const ShimmerPlaceholder = ({ style }: { style?: any }) => {
-  const { colors } = useTheme();
   const animatedValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -84,24 +83,20 @@ const ShimmerPlaceholder = ({ style }: { style?: any }) => {
 
   return (
     <Animated.View
-      style={[
-        { backgroundColor: colors.border, overflow: "hidden" },
-        style,
-        { opacity },
-      ]}
+      className="bg-border overflow-hidden"
+      style={[style, { opacity }]}
     />
   );
 };
 
 const HomeSkeletonLoader = () => {
-  const styles = useStyles();
   return (
-    <View style={styles.skeletonWrapper}>
-      <View style={styles.skeletonHeader}>
+    <View className="flex-1 px-4 pt-3">
+      <View className="flex-row justify-between items-center">
         <ShimmerPlaceholder
           style={{ width: 130, height: 24, borderRadius: 6 }}
         />
-        <View style={{ flexDirection: "row", gap: 8 }}>
+        <View className="flex-row gap-2">
           <ShimmerPlaceholder
             style={{ width: 36, height: 36, borderRadius: 12 }}
           />
@@ -111,7 +106,7 @@ const HomeSkeletonLoader = () => {
         </View>
       </View>
 
-      <View style={{ gap: 10, marginTop: 16, marginBottom: 14 }}>
+      <View className="gap-2.5 mt-4 mb-3.5">
         <ShimmerPlaceholder
           style={{ width: "100%", height: 68, borderRadius: 16 }}
         />
@@ -129,7 +124,7 @@ const HomeSkeletonLoader = () => {
         }}
       />
 
-      <View style={{ gap: 10 }}>
+      <View className="gap-2.5">
         <ShimmerPlaceholder
           style={{ width: "100%", height: 70, borderRadius: 16 }}
         />
@@ -316,7 +311,7 @@ const HomePage = () => {
   if (isSyncing && families.length === 0) {
     return (
       <SafeAreaView
-        style={[styles.container, { backgroundColor: colors.background }]}
+        className="flex-1 bg-background"
       >
         <HomeSkeletonLoader />
       </SafeAreaView>
@@ -325,23 +320,23 @@ const HomePage = () => {
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      className="flex-1 bg-background"
     >
-      <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
+      <Animated.View className="flex-1" style={{ opacity: fadeAnim }}>
         {/* Minimalist Header */}
-        <View style={styles.header}>
+        <View className="px-4.5 pt-2.5 pb-3 flex-row justify-between items-center">
           <View>
-            <AppText type="bold" style={styles.headerTitle}>
+            <AppText type="bold" className="text-[24px] text-text tracking-[-0.4px]">
               Circles
             </AppText>
-            <AppText style={styles.headerSub}>
+            <AppText className="text-[12.5px] text-text-muted mt-px">
               Welcome back, {user?.firstName || "friend"}
             </AppText>
           </View>
 
-          <View style={styles.headerActions}>
+          <View className="flex-row gap-2">
             <TouchableOpacity
-              style={[styles.iconBtn, searchOpen && styles.iconBtnActive]}
+              className={`w-9 h-9 rounded-[12px] border justify-center items-center ${searchOpen ? "bg-primary-soft border-primary" : "bg-card border-border"}`}
               onPress={() => {
                 if (searchOpen) setLocalSearch("");
                 setSearchOpen((v) => !v);
@@ -356,17 +351,14 @@ const HomePage = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.iconBtn}
+              className="w-9 h-9 rounded-[12px] bg-card border border-border justify-center items-center"
               onPress={() => router.push("/(tabs)/notifications")}
               activeOpacity={0.75}
             >
               <Bell size={18} color={colors.text} />
               {globalNotificationsCount > 0 && (
                 <View
-                  style={[
-                    styles.notifBadge,
-                    { backgroundColor: colors.danger },
-                  ]}
+                  className="absolute top-2 right-2 w-[7px] h-[7px] rounded-[3.5px] bg-danger"
                 />
               )}
             </TouchableOpacity>
@@ -375,12 +367,12 @@ const HomePage = () => {
 
         {/* Expandable Search */}
         {searchOpen && (
-          <View style={styles.searchWrap}>
-            <View style={styles.searchBox}>
+          <View className="px-4 pb-2.5">
+            <View className="flex-row items-center bg-card rounded-[12px] px-3.5 h-10.5 border border-border">
               <Search size={16} color={colors.textMuted} />
               <TextInput
                 placeholder="Search family circles..."
-                style={styles.searchInput}
+                className="flex-1 ml-2 text-[14px] text-text"
                 value={localSearch}
                 onChangeText={setLocalSearch}
                 placeholderTextColor={colors.placeholder}
@@ -398,7 +390,7 @@ const HomePage = () => {
         <KeyboardAvoider>
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.scrollContent}
+            contentContainerClassName="px-4 pt-1 pb-30"
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
@@ -409,20 +401,20 @@ const HomePage = () => {
             }
           >
             {/* Stacked Circle Actions Layout */}
-            <View style={styles.circleActionsStack}>
+            <View className="gap-2.5 mb-3.5">
               <TouchableOpacity
-                style={styles.createCircleRow}
+                className="flex-row items-center bg-primary rounded-[16px] p-3.5 gap-3"
                 onPress={() => router.push("/(routers)/family/CreateFamily")}
                 activeOpacity={0.84}
               >
-                <View style={styles.createIconBox}>
+                <View className="w-9.5 h-9.5 rounded-[12px] bg-[rgba(0,0,0,0.14)] items-center justify-center">
                   <Plus size={18} color={colors.primaryText} />
                 </View>
-                <View style={styles.rowTextBlock}>
-                  <AppText type="bold" style={styles.createTitleText}>
+                <View className="flex-1">
+                  <AppText type="bold" className="text-[15px] text-primary-text">
                     Create Circle
                   </AppText>
-                  <AppText style={styles.createSubText}>
+                  <AppText className="text-[12px] text-primary-text opacity-80 mt-px">
                     Start a private space for your family
                   </AppText>
                 </View>
@@ -430,24 +422,21 @@ const HomePage = () => {
               </TouchableOpacity>
 
               <View
-                style={[
-                  styles.joinCodeContainer,
-                  inviteOpen && { borderColor: colors.primary },
-                ]}
+                className={`bg-card rounded-[16px] border overflow-hidden ${inviteOpen ? "border-primary" : "border-border"}`}
               >
                 <TouchableOpacity
-                  style={styles.joinCodeHeaderRow}
+                  className="flex-row items-center p-3.5 gap-3"
                   onPress={() => setInviteOpen((v) => !v)}
                   activeOpacity={0.8}
                 >
-                  <View style={styles.joinIconBox}>
+                  <View className="w-9.5 h-9.5 rounded-[12px] bg-background border border-border items-center justify-center">
                     <Hash size={17} color={colors.text} />
                   </View>
-                  <View style={styles.rowTextBlock}>
-                    <AppText type="bold" style={styles.joinTitleText}>
+                  <View className="flex-1">
+                    <AppText type="bold" className="text-[15px] text-text">
                       Join Circle by Code
                     </AppText>
-                    <AppText style={styles.joinSubText}>
+                    <AppText className="text-[12px] text-text-muted mt-px">
                       Enter an invite code to connect immediately
                     </AppText>
                   </View>
@@ -463,10 +452,10 @@ const HomePage = () => {
                 </TouchableOpacity>
 
                 {inviteOpen && (
-                  <View style={styles.inviteInlineBar}>
+                  <View className="flex-row items-center gap-2 px-3.5 pb-3.5 pt-1 border-t-border" style={styles.inviteInlineBar}>
                     <TextInput
                       placeholder="Paste or type invite code"
-                      style={styles.inviteInput}
+                      className="flex-1 bg-background rounded-[12px] px-3 h-10.5 text-[14px] text-text border border-border"
                       value={inviteCode}
                       onChangeText={setInviteCode}
                       placeholderTextColor={colors.placeholder}
@@ -474,7 +463,7 @@ const HomePage = () => {
                       autoFocus
                     />
                     <TouchableOpacity
-                      style={styles.inviteGoBtn}
+                      className="flex-row items-center gap-1 h-10.5 px-3.5 rounded-[12px] bg-primary"
                       onPress={handleJoinByCode}
                       activeOpacity={0.85}
                     >
@@ -484,7 +473,7 @@ const HomePage = () => {
                         />
                       ) : (
                         <>
-                          <AppText type="bold" style={styles.inviteGoLabel}>
+                          <AppText type="bold" className="text-[13px] text-primary-text">
                             Join
                           </AppText>
                           <ArrowRight size={16} color={colors.primaryText} />
@@ -498,25 +487,25 @@ const HomePage = () => {
 
             {/* Personal Notes Navigation Card */}
             <TouchableOpacity
-              style={styles.notesBanner}
+              className="flex-row items-center bg-card rounded-[16px] p-3.5 mb-3.5 border border-border gap-3"
               onPress={() => router.push("/(routers)/family/notes")}
               activeOpacity={0.8}
             >
-              <View style={styles.notesIconWrap}>
+              <View className="w-10 h-10 rounded-[12px] bg-primary-soft items-center justify-center">
                 <StickyNote size={20} color={colors.primary} />
               </View>
 
-              <View style={styles.notesCopy}>
-                <AppText type="bold" style={styles.notesTitle}>
+              <View className="flex-1">
+                <AppText type="bold" className="text-[14.5px] text-text">
                   Personal Notes
                 </AppText>
-                <AppText style={styles.notesDesc} numberOfLines={2}>
+                <AppText className="text-[12px] text-text-muted leading-[16px] mt-0.5" numberOfLines={2}>
                   Private drafts & thoughts auto-saved to your server
                 </AppText>
               </View>
 
-              <View style={styles.notesCtaPill}>
-                <AppText type="bold" style={styles.notesCtaText}>
+              <View className="flex-row items-center bg-primary px-[11px] py-[7px] rounded-[10px] gap-0.5">
+                <AppText type="bold" className="text-[12px] text-primary-text">
                   Write Note
                 </AppText>
                 <ChevronRight size={15} color={colors.primaryText} />
@@ -524,18 +513,18 @@ const HomePage = () => {
             </TouchableOpacity>
 
             {/* Section Header */}
-            <View style={styles.listHeader}>
-              <AppText type="bold" style={styles.listTitle}>
+            <View className="flex-row justify-between items-center px-1 mt-1 mb-2">
+              <AppText type="bold" className="text-[11.5px] text-text-muted tracking-[0.8px]">
                 FAMILY CHATS
               </AppText>
-              <AppText style={styles.listCount}>
+              <AppText className="text-[11.5px] text-text-muted">
                 {filteredFamilies.length}
               </AppText>
             </View>
 
             {/* Grouped Flat Card List */}
             {filteredFamilies.length > 0 ? (
-              <View style={styles.chatGroupCard}>
+              <View className="bg-card rounded-[18px] border border-border overflow-hidden">
                 {filteredFamilies.map((item, index) => {
                   const blocked = isFamilyBlocked(moderation, item._id);
                   const snoozed = !!activeSnooze(
@@ -552,10 +541,8 @@ const HomePage = () => {
                   return (
                     <TouchableOpacity
                       key={item?._id || index}
-                      style={[
-                        styles.chatRow,
-                        isLast && { borderBottomWidth: 0 },
-                      ]}
+                      className="flex-row items-center py-[13px] px-3.5 border-b-border gap-3"
+                      style={[styles.chatRow, isLast && { borderBottomWidth: 0 }]}
                       onPress={() =>
                         router.push({
                           pathname: "/(routers)/family/[id]",
@@ -571,12 +558,12 @@ const HomePage = () => {
                         size={48}
                       />
 
-                      <View style={styles.chatRowBody}>
-                        <View style={styles.chatRowTop}>
-                          <View style={styles.nameRow}>
+                      <View className="flex-1">
+                        <View className="flex-row items-center justify-between mb-[3px] gap-2">
+                          <View className="flex-row items-center gap-1.5 flex-1">
                             <AppText
                               type="bold"
-                              style={styles.chatRowName}
+                              className="text-[15px] text-text shrink"
                               numberOfLines={1}
                             >
                               {item.familyName}
@@ -586,31 +573,28 @@ const HomePage = () => {
                             )}
                             {blocked && (
                               <AppText
-                                style={{ fontSize: 11, color: colors.danger }}
+                                className="text-[11px] text-danger"
                               >
                                 Blocked
                               </AppText>
                             )}
                           </View>
-                          <AppText style={styles.chatRowTime}>
+                          <AppText className="text-[11.5px] text-text-muted">
                             {formatPreviewTimestamp(lastItem?.createdAt)}
                           </AppText>
                         </View>
 
-                        <View style={styles.chatRowBottom}>
+                        <View className="flex-row items-center justify-between">
                           <AppText
-                            style={[
-                              styles.chatRowPreview,
-                              totalUnread > 0 && { color: colors.text },
-                            ]}
+                            className={`text-[13px] flex-1 mr-2 ${totalUnread > 0 ? "text-text" : "text-text-muted"}`}
                             numberOfLines={1}
                           >
                             {previewLabelFor(lastItem)}
                           </AppText>
 
                           {totalUnread > 0 && (
-                            <View style={styles.unreadBadge}>
-                              <AppText type="bold" style={styles.unreadText}>
+                            <View className="bg-primary px-[7px] h-5 min-w-5 rounded-[10px] justify-center items-center">
+                              <AppText type="bold" className="text-[11px] text-primary-text">
                                 {totalUnread > 99 ? "99+" : totalUnread}
                               </AppText>
                             </View>
@@ -622,14 +606,14 @@ const HomePage = () => {
                 })}
               </View>
             ) : (
-              <View style={styles.emptyState}>
-                <View style={styles.emptyIcon}>
+              <View className="items-center py-13 px-6 bg-card rounded-[18px] border border-border gap-1.5">
+                <View className="w-13.5 h-13.5 rounded-[27px] bg-background border border-border items-center justify-center mb-1.5">
                   <Users size={26} color={colors.textMuted} />
                 </View>
-                <AppText type="bold" style={styles.emptyTitle}>
+                <AppText type="bold" className="text-[15.5px] text-text">
                   No family circles yet
                 </AppText>
-                <AppText style={styles.emptyText}>
+                <AppText className="text-[13px] text-text-muted text-center">
                   Create a new circle or join one using an invite code.
                 </AppText>
               </View>
@@ -644,357 +628,9 @@ const HomePage = () => {
 export default HomePage;
 
 const useStyles = makeThemedStyles((c) => ({
-  container: {
-    flex: 1,
-  },
-  skeletonWrapper: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-  },
-  skeletonHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
 
-  // Header
-  header: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 12,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  headerTitle: {
-    fontSize: 24,
-    color: c.text,
-    letterSpacing: -0.4,
-  },
-  headerSub: {
-    fontSize: 12.5,
-    color: c.textMuted,
-    marginTop: 1,
-  },
-  headerActions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: c.border,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  iconBtnActive: {
-    borderColor: c.primary,
-    backgroundColor: c.primarySoft,
-  },
-  notifBadge: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
+  inviteInlineBar: { borderTopWidth: StyleSheet.hairlineWidth },
 
-  // Search
-  searchWrap: {
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    height: 42,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 14,
-    color: c.text,
-  },
+  chatRow: { borderBottomWidth: StyleSheet.hairlineWidth },
 
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 120,
-  },
-
-  // Stacked Create Circle & Join by Code Layout
-  circleActionsStack: {
-    gap: 10,
-    marginBottom: 14,
-  },
-  createCircleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.primary,
-    borderRadius: 16,
-    padding: 14,
-    gap: 12,
-  },
-  createIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: "rgba(0,0,0,0.14)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowTextBlock: {
-    flex: 1,
-  },
-  createTitleText: {
-    fontSize: 15,
-    color: c.primaryText,
-  },
-  createSubText: {
-    fontSize: 12,
-    color: c.primaryText,
-    opacity: 0.8,
-    marginTop: 1,
-  },
-  joinCodeContainer: {
-    backgroundColor: c.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: c.border,
-    overflow: "hidden",
-  },
-  joinCodeHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    gap: 12,
-  },
-  joinIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: c.background,
-    borderWidth: 1,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  joinTitleText: {
-    fontSize: 15,
-    color: c.text,
-  },
-  joinSubText: {
-    fontSize: 12,
-    color: c.textMuted,
-    marginTop: 1,
-  },
-  inviteInlineBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    paddingTop: 4,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: c.border,
-  },
-  inviteInput: {
-    flex: 1,
-    backgroundColor: c.background,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 42,
-    fontSize: 14,
-    color: c.text,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  inviteGoBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    height: 42,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    backgroundColor: c.primary,
-  },
-  inviteGoLabel: {
-    fontSize: 13,
-    color: c.primaryText,
-  },
-
-  // Personal Notes Banner Card
-  notesBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-    gap: 12,
-  },
-  notesIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: c.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  notesCopy: {
-    flex: 1,
-  },
-  notesTitle: {
-    fontSize: 14.5,
-    color: c.text,
-  },
-  notesDesc: {
-    fontSize: 12,
-    color: c.textMuted,
-    lineHeight: 16,
-    marginTop: 2,
-  },
-  notesCtaPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.primary,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: 10,
-    gap: 2,
-  },
-  notesCtaText: {
-    fontSize: 12,
-    color: c.primaryText,
-  },
-
-  // List Header
-  listHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 4,
-    marginTop: 4,
-    marginBottom: 8,
-  },
-  listTitle: {
-    fontSize: 11.5,
-    color: c.textMuted,
-    letterSpacing: 0.8,
-  },
-  listCount: {
-    fontSize: 11.5,
-    color: c.textMuted,
-  },
-
-  // Grouped Chat Card
-  chatGroupCard: {
-    backgroundColor: c.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: c.border,
-    overflow: "hidden",
-  },
-  chatRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
-    gap: 12,
-  },
-  chatRowBody: {
-    flex: 1,
-  },
-  chatRowTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 3,
-    gap: 8,
-  },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flex: 1,
-  },
-  chatRowName: {
-    fontSize: 15,
-    color: c.text,
-    flexShrink: 1,
-  },
-  chatRowTime: {
-    fontSize: 11.5,
-    color: c.textMuted,
-  },
-  chatRowBottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  chatRowPreview: {
-    fontSize: 13,
-    color: c.textMuted,
-    flex: 1,
-    marginRight: 8,
-  },
-  unreadBadge: {
-    backgroundColor: c.primary,
-    paddingHorizontal: 7,
-    height: 20,
-    minWidth: 20,
-    borderRadius: 10,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  unreadText: {
-    fontSize: 11,
-    color: c.primaryText,
-  },
-
-  // Empty
-  emptyState: {
-    alignItems: "center",
-    paddingVertical: 52,
-    paddingHorizontal: 24,
-    backgroundColor: c.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: c.border,
-    gap: 6,
-  },
-  emptyIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: c.background,
-    borderWidth: 1,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 6,
-  },
-  emptyTitle: {
-    fontSize: 15.5,
-    color: c.text,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: c.textMuted,
-    textAlign: "center",
-  },
 }));

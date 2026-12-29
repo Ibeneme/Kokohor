@@ -1,3 +1,89 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "react-native-headwind/editor.css";
+
+/* The colours of src/theme/tokens.ts, as classes: c.textMuted -> text-text-muted.
+   Change a colour in both places; scripts/check-theme-css.js compares them. */
+@theme {
+  --color-background: #F3F3F1;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #F3F4F6;
+  --color-card: #FFFFFF;
+  --color-border: #E9E9E6;
+  --color-divider: #EFEFEC;
+  --color-text: #222222;
+  --color-text-secondary: #4B5160;
+  --color-text-muted: #7B8294;
+  --color-text-inverse: #FFFFFF;
+  --color-placeholder: #A4A9B6;
+  --color-primary: #FFC107;
+  --color-primary-dark: #854D0E;
+  --color-primary-soft: #FFF4CC;
+  --color-primary-text: #222222;
+  --color-accent: #2563EB;
+  --color-accent-soft: #E3EDFD;
+  --color-success: #16A34A;
+  --color-success-soft: #E8F7EC;
+  --color-danger: #DC2626;
+  --color-danger-soft: #FDECEC;
+  --color-warning: #D97706;
+  --color-warning-soft: #FFF4E2;
+  --color-on-color: #FFFFFF;
+  --color-overlay: rgba(20, 20, 20, 0.40);
+  --color-input-background: #FFFFFF;
+  --color-tab-bar-background: #FFFFFF;
+  --color-tab-bar-icon-active: #222222;
+  --color-tab-bar-icon-inactive: #A4A9B6;
+  --color-chat-bubble-mine: #FFC107;
+  --color-chat-bubble-theirs: #FFFFFF;
+  --color-chat-bubble-mine-text: #222222;
+  --color-chat-bubble-theirs-text: #222222;
+  --color-modal-background: #FFFFFF;
+  --color-skeleton: #E8E8E5;
+  --color-shadow: #1A1A1A;
+}
+
+.theme-dark {
+  --color-background: #09090B;
+  --color-surface: #141416;
+  --color-surface-alt: #1C1C1F;
+  --color-card: #141416;
+  --color-border: #26262A;
+  --color-divider: #1E1E22;
+  --color-text: #FAFAFA;
+  --color-text-secondary: #D4D4D8;
+  --color-text-muted: #9CA3AF;
+  --color-text-inverse: #09090B;
+  --color-placeholder: #71717A;
+  --color-primary: #FFC107;
+  --color-primary-dark: #FDE68A;
+  --color-primary-soft: rgba(255, 193, 7, 0.14);
+  --color-primary-text: #09090B;
+  --color-accent: #3B82F6;
+  --color-accent-soft: rgba(59, 130, 246, 0.16);
+  --color-success: #22C55E;
+  --color-success-soft: rgba(34, 197, 94, 0.16);
+  --color-danger: #EF4444;
+  --color-danger-soft: rgba(239, 68, 68, 0.16);
+  --color-warning: #F59E0B;
+  --color-warning-soft: rgba(245, 158, 11, 0.16);
+  --color-on-color: #FFFFFF;
+  --color-overlay: rgba(0, 0, 0, 0.72);
+  --color-input-background: #1C1C1F;
+  --color-tab-bar-background: #09090B;
+  --color-tab-bar-icon-active: #FAFAFA;
+  --color-tab-bar-icon-inactive: #71717A;
+  --color-chat-bubble-mine: #FFC107;
+  --color-chat-bubble-theirs: #1C1C1F;
+  --color-chat-bubble-mine-text: #09090B;
+  --color-chat-bubble-theirs-text: #FAFAFA;
+  --color-modal-background: #141416;
+  --color-skeleton: #1F1F23;
+  --color-shadow: #000000;
+}
+
+/* Browsers: the light overrides in ThemeProvider. */
+.theme-web {
+  --color-background: #F6F8FA;
+  --color-border: #E8ECF1;
+  --color-divider: #EEF1F5;
+}

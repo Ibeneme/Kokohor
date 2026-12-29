@@ -306,9 +306,9 @@ export default function CallScreen() {
     : receiverName || callInfo?.receiverName || "You";
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 bg-[#09090B]">
       {isVideoMode ? (
-        <View style={styles.videoContainer}>
+        <View className="flex-1 bg-[#09090B]">
           {remoteVideoURL ? (
             <RTCView
               key={remoteVideoURL}
@@ -329,7 +329,7 @@ export default function CallScreen() {
             <View style={[styles.absoluteBackground, styles.fallbackBg]} />
           )}
 
-          <View style={styles.localVideoPreview}>
+          <View className="absolute top-22.5 right-5 w-25 h-35 bg-[#141416] rounded-[12px] border border-[#26262A] z-2 overflow-hidden justify-end items-center pb-1.5">
             {localVideoURL && !isCameraOff ? (
               <RTCView
                 key={localVideoURL}
@@ -342,7 +342,7 @@ export default function CallScreen() {
             ) : (
               <View style={styles.previewFallback} />
             )}
-            <AppText style={styles.previewText}>
+            <AppText className="text-[#FAFAFA] text-[10px] bg-[rgba(0,0,0,0.6)] px-1.5 py-0.5 rounded-[4px] overflow-hidden">
               {localVideoStream
                 ? isCameraOff
                   ? "Camera off"
@@ -356,33 +356,34 @@ export default function CallScreen() {
             style={remoteVideoURL ? styles.overlayLight : styles.overlay}
           />
 
-          <SafeAreaView style={styles.safeArea}>
+          <SafeAreaView className="flex-1 justify-between z-1">
             <View
-              style={[styles.header, { paddingTop: Math.max(insets.top, 8) }]}
+              className="flex-row items-center justify-between px-5"
+              style={{ paddingTop: Math.max(insets.top, 8) }}
             >
               <TouchableOpacity
                 onPress={handleMinimize}
-                style={styles.headerIconBtn}
+                className="w-9 h-9 rounded-[18px] bg-[rgba(255,255,255,0.16)] border border-[rgba(255,255,255,0.2)] justify-center items-center"
                 activeOpacity={0.7}
               >
                 <ChevronDown size={22} color={COLORS.white} />
               </TouchableOpacity>
-              <View style={styles.headerTitleContainer}>
-                <View style={styles.nameWithBetaRow}>
-                  <AppText type="bold" style={styles.remoteNameText}>
+              <View className="items-center">
+                <View className="flex-row items-center gap-2">
+                  <AppText type="bold" className="text-[#FAFAFA] text-[18px] text-center">
                     {remoteName}
                   </AppText>
-                  <View style={styles.betaPill}>
-                    <AppText type="bold" style={styles.betaPillText}>
+                  <View className="bg-[rgba(255,193,7,0.16)] border border-[#FFC107] px-[9px] py-[3px] rounded-[9px]">
+                    <AppText type="bold" className="text-[10.5px] text-[#FFC107] tracking-[0.5px]">
                       BETA
                     </AppText>
                   </View>
                 </View>
-                <View style={styles.topTimerPill}>
+                <View className="flex-row items-center self-center gap-1.5 mt-1 px-2.5 py-[3px] rounded-[999px] bg-[rgba(0,0,0,0.5)]">
                   {callStatus === "connected" && (
-                    <View style={styles.liveDot} />
+                    <View className="w-[7px] h-[7px] rounded-[4px] bg-[#22C55E]" />
                   )}
-                  <AppText type="medium" style={styles.topTimer}>
+                  <AppText type="medium" className="text-white text-[13px]" style={styles.topTimer}>
                     {callStatus === "connected"
                       ? formatDuration(callDuration)
                       : callStatus === "ringing"
@@ -392,24 +393,22 @@ export default function CallScreen() {
                           : "Connecting..."}
                   </AppText>
                 </View>
-                <AppText style={styles.videoBetaNote}>
+                <AppText className="text-[#E4E4E7] text-[11px] mt-1 text-center">
                   Beta calling — occasional call bugs may occur
                 </AppText>
               </View>
-              <View style={{ width: 36 }} />
+              <View className="w-9" />
             </View>
 
             <View
-              style={[
-                styles.controlsContainer,
-                { paddingBottom: Math.max(insets.bottom + 16, 24) },
-              ]}
+              className="px-5"
+              style={{ paddingBottom: Math.max(insets.bottom + 16, 24) }}
             >
-              <View style={styles.controlsRow}>
+              <View className="flex-row items-center justify-around flex-wrap gap-y-4">
                 {/* Browsers handle this themselves. */}
                 {Platform.OS !== "web" && (
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={() => {
                     console.log(
                       "🔊 [CallScreen] Toggled Speaker, current:",
@@ -420,10 +419,7 @@ export default function CallScreen() {
                   activeOpacity={0.8}
                 >
                   <View
-                    style={[
-                      styles.controlCircle,
-                      isSpeakerOn && styles.controlCircleActive,
-                    ]}
+                    className={`w-14 h-14 rounded-[28px] justify-center items-center border ${isSpeakerOn ? "bg-[#FFC107] border-[#FFC107]" : "bg-[#141416] border-[#26262A]"}`}
                   >
                     {isSpeakerOn ? (
                       <Volume2 size={24} color={COLORS.white} />
@@ -431,12 +427,12 @@ export default function CallScreen() {
                       <VolumeX size={24} color={COLORS.white} />
                     )}
                   </View>
-                  <AppText style={styles.btnLabel}>Speaker</AppText>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">Speaker</AppText>
                 </TouchableOpacity>
                 )}
 
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={() => {
                     console.log(
                       "🎤 [CallScreen] Toggled Mute, current:",
@@ -447,10 +443,7 @@ export default function CallScreen() {
                   activeOpacity={0.8}
                 >
                   <View
-                    style={[
-                      styles.controlCircle,
-                      isMuted && styles.controlCircleActiveRed,
-                    ]}
+                    className={`w-14 h-14 rounded-[28px] justify-center items-center border ${isMuted ? "bg-[#EF4444] border-[#EF4444]" : "bg-[#141416] border-[#26262A]"}`}
                   >
                     {isMuted ? (
                       <MicOff size={24} color={COLORS.white} />
@@ -458,22 +451,19 @@ export default function CallScreen() {
                       <Mic size={24} color={COLORS.white} />
                     )}
                   </View>
-                  <AppText style={styles.btnLabel}>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">
                     {isMuted ? "Muted" : "Mute"}
                   </AppText>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={handleToggleCamera}
                   activeOpacity={0.8}
                   disabled={callStatus === "ended"}
                 >
                   <View
-                    style={[
-                      styles.controlCircle,
-                      isCameraOff && styles.controlCircleActiveRed,
-                    ]}
+                    className={`w-14 h-14 rounded-[28px] justify-center items-center border ${isCameraOff ? "bg-[#EF4444] border-[#EF4444]" : "bg-[#141416] border-[#26262A]"}`}
                   >
                     {isCameraOff || !localVideoStream ? (
                       <VideoOff size={24} color={COLORS.white} />
@@ -481,7 +471,7 @@ export default function CallScreen() {
                       <Video size={24} color={COLORS.white} />
                     )}
                   </View>
-                  <AppText style={styles.btnLabel}>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">
                     {isCameraOff || !localVideoStream ? "Camera on" : "Camera"}
                   </AppText>
                 </TouchableOpacity>
@@ -489,7 +479,7 @@ export default function CallScreen() {
                 {/* Browsers handle this themselves. */}
                 {Platform.OS !== "web" && (
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={() => {
                     console.log("🔄 [CallScreen] Toggled Switch Camera");
                     switchCamera();
@@ -502,33 +492,30 @@ export default function CallScreen() {
                       re-parent the icon's SvgView and crash on call end. */}
                   <View
                     collapsable={false}
-                    style={[
-                      styles.controlCircle,
-                      { opacity: localVideoStream ? 1 : 0.4 },
-                    ]}
+                    className={`w-14 h-14 rounded-[28px] bg-[#141416] justify-center items-center border border-[#26262A] ${localVideoStream ? "opacity-100" : "opacity-40"}`}
                   >
                     <SwitchCamera size={24} color={COLORS.white} />
                   </View>
-                  <AppText style={styles.btnLabel}>Flip</AppText>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">Flip</AppText>
                 </TouchableOpacity>
                 )}
 
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={handleEndCall}
                   activeOpacity={0.85}
                 >
-                  <View style={styles.endCallCircle}>
+                  <View className="w-14 h-14 rounded-[28px] bg-[#EF4444] justify-center items-center">
                     <PhoneOff size={28} color={COLORS.white} />
                   </View>
-                  <AppText style={styles.btnLabel}>End</AppText>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">End</AppText>
                 </TouchableOpacity>
               </View>
             </View>
           </SafeAreaView>
         </View>
       ) : (
-        <View style={styles.audioContainer}>
+        <View className="flex-1 bg-[#09090B]">
           {remotePicture ? (
             <Image
               source={{ uri: remotePicture }}
@@ -541,51 +528,52 @@ export default function CallScreen() {
 
           <View style={styles.overlay} />
 
-          <SafeAreaView style={styles.safeArea}>
+          <SafeAreaView className="flex-1 justify-between z-1">
             <View
-              style={[styles.header, { paddingTop: Math.max(insets.top, 8) }]}
+              className="flex-row items-center justify-between px-5"
+              style={{ paddingTop: Math.max(insets.top, 8) }}
             >
               <TouchableOpacity
                 onPress={handleMinimize}
-                style={styles.headerIconBtn}
+                className="w-9 h-9 rounded-[18px] bg-[rgba(255,255,255,0.16)] border border-[rgba(255,255,255,0.2)] justify-center items-center"
                 activeOpacity={0.7}
               >
                 <ChevronDown size={22} color={COLORS.white} />
               </TouchableOpacity>
-              <View style={styles.betaPill}>
-                <AppText type="bold" style={styles.betaPillText}>
+              <View className="bg-[rgba(255,193,7,0.16)] border border-[#FFC107] px-[9px] py-[3px] rounded-[9px]">
+                <AppText type="bold" className="text-[10.5px] text-[#FFC107] tracking-[0.5px]">
                   BETA CALL
                 </AppText>
               </View>
-              <View style={{ width: 36 }} />
+              <View className="w-9" />
             </View>
 
-            <View style={styles.statusSection}>
-              <AppText type="bold" style={styles.remoteNameTextAudio}>
+            <View className="items-center gap-2 px-6">
+              <AppText type="bold" className="text-[#FAFAFA] text-[26px] text-center mb-1">
                 {remoteName}
               </AppText>
-              <AppText style={styles.statusText}>
+              <AppText className="text-[15px] text-[rgba(250,250,250,0.85)] font-medium">
                 {callStatus === "connecting" && "Connecting call..."}
                 {callStatus === "ringing" && "Ringing..."}
                 {callStatus === "connected" && "Connected"}
                 {callStatus === "ended" && "Call Ended"}
               </AppText>
               {!!process.env.EXPO_PUBLIC_CALL_DEBUG && !!callDebug && (
-                <AppText style={styles.debugText}>{callDebug}</AppText>
+                <AppText className="text-[rgba(250,250,250,0.7)] text-[11px]">{callDebug}</AppText>
               )}
-              <View style={styles.durationCard}>
+              <View className="flex-row items-center bg-[#141416] py-2 px-4 rounded-[20px] border border-[#26262A] gap-2">
                 <Clock size={15} color={COLORS.white} />
-                <AppText style={styles.durationTimerText}>
+                <AppText className="text-[#FAFAFA] text-[14px] font-semibold tracking-[0.5px]">
                   {callStatus === "connected"
                     ? formatDuration(callDuration)
                     : "00:00"}
                 </AppText>
               </View>
-              <View style={styles.betaNoticeCard}>
-                <AppText type="bold" style={styles.betaNoticeTitle}>
+              <View className="mt-1.5 bg-[rgba(255,193,7,0.14)] border border-[rgba(255,193,7,0.45)] rounded-[14px] px-3.5 py-[9px] max-w-80 gap-0.5">
+                <AppText type="bold" className="text-[12px] text-[#FFC107] text-center">
                   Calling is in Beta
                 </AppText>
-                <AppText style={styles.betaNoticeBody}>
+                <AppText className="text-[11.5px] text-[#E4E4E7] text-center leading-[16px]">
                   You may experience occasional call bugs or connection drops
                   while we improve call quality.
                 </AppText>
@@ -593,16 +581,14 @@ export default function CallScreen() {
             </View>
 
             <View
-              style={[
-                styles.controlsContainer,
-                { paddingBottom: Math.max(insets.bottom + 16, 24) },
-              ]}
+              className="px-5"
+              style={{ paddingBottom: Math.max(insets.bottom + 16, 24) }}
             >
-              <View style={styles.controlsRow}>
+              <View className="flex-row items-center justify-around flex-wrap gap-y-4">
                 {/* Browsers handle this themselves. */}
                 {Platform.OS !== "web" && (
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={() => {
                     console.log(
                       "🔊 [CallScreen] Toggled Speaker (Audio mode), current:",
@@ -614,10 +600,7 @@ export default function CallScreen() {
                   disabled={callStatus === "ended"}
                 >
                   <View
-                    style={[
-                      styles.controlCircle,
-                      isSpeakerOn && styles.controlCircleActive,
-                    ]}
+                    className={`w-14 h-14 rounded-[28px] justify-center items-center border ${isSpeakerOn ? "bg-[#FFC107] border-[#FFC107]" : "bg-[#141416] border-[#26262A]"}`}
                   >
                     {isSpeakerOn ? (
                       <Volume2 size={24} color={COLORS.white} />
@@ -625,12 +608,12 @@ export default function CallScreen() {
                       <VolumeX size={24} color={COLORS.white} />
                     )}
                   </View>
-                  <AppText style={styles.btnLabel}>Speaker</AppText>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">Speaker</AppText>
                 </TouchableOpacity>
                 )}
 
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={() => {
                     console.log(
                       "🎤 [CallScreen] Toggled Mute (Audio mode), current:",
@@ -642,10 +625,7 @@ export default function CallScreen() {
                   disabled={callStatus === "ended"}
                 >
                   <View
-                    style={[
-                      styles.controlCircle,
-                      isMuted && styles.controlCircleActiveRed,
-                    ]}
+                    className={`w-14 h-14 rounded-[28px] justify-center items-center border ${isMuted ? "bg-[#EF4444] border-[#EF4444]" : "bg-[#141416] border-[#26262A]"}`}
                   >
                     {isMuted ? (
                       <MicOff size={24} color={COLORS.white} />
@@ -653,38 +633,35 @@ export default function CallScreen() {
                       <Mic size={24} color={COLORS.white} />
                     )}
                   </View>
-                  <AppText style={styles.btnLabel}>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">
                     {isMuted ? "Muted" : "Mute"}
                   </AppText>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={handleUpgradeToVideo}
                   activeOpacity={0.8}
                   disabled={callStatus !== "connected"}
                 >
                   <View
                     collapsable={false}
-                    style={[
-                      styles.controlCircle,
-                      { opacity: callStatus === "connected" ? 1 : 0.4 },
-                    ]}
+                    className={`w-14 h-14 rounded-[28px] bg-[#141416] justify-center items-center border border-[#26262A] ${callStatus === "connected" ? "opacity-100" : "opacity-40"}`}
                   >
                     <Video size={24} color={COLORS.white} />
                   </View>
-                  <AppText style={styles.btnLabel}>Video</AppText>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">Video</AppText>
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.controlItem}
+                  className="items-center"
                   onPress={handleEndCall}
                   activeOpacity={0.85}
                 >
-                  <View style={styles.endCallCircle}>
+                  <View className="w-14 h-14 rounded-[28px] bg-[#EF4444] justify-center items-center">
                     <PhoneOff size={28} color={COLORS.white} />
                   </View>
-                  <AppText style={styles.btnLabel}>End</AppText>
+                  <AppText className="text-[#FAFAFA] text-[12px] mt-1.5">End</AppText>
                 </TouchableOpacity>
               </View>
             </View>
@@ -696,18 +673,6 @@ export default function CallScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  audioContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  videoContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
   absoluteBackground: {
     ...StyleSheet.absoluteFillObject,
     width: "100%",
@@ -726,200 +691,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(9, 9, 11, 0.2)",
     zIndex: 0,
   },
-  safeArea: {
-    flex: 1,
-    justifyContent: "space-between",
-    zIndex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-  },
-  headerTitleContainer: {
-    alignItems: "center",
-  },
-  nameWithBetaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  betaPill: {
-    backgroundColor: "rgba(255, 193, 7, 0.16)",
-    borderWidth: 1,
-    borderColor: "#FFC107",
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 9,
-  },
-  betaPillText: {
-    fontSize: 10.5,
-    color: "#FFC107",
-    letterSpacing: 0.5,
-  },
-  headerIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 255, 255, 0.16)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  remoteNameText: {
-    color: COLORS.white,
-    fontSize: 18,
-    textAlign: "center",
-  },
-  remoteNameTextAudio: {
-    color: COLORS.white,
-    fontSize: 26,
-    textAlign: "center",
-    marginBottom: 4,
-  },
-  topTimerPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "center",
-    gap: 6,
-    marginTop: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-  },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: "#22C55E",
-  },
-  topTimer: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontVariant: ["tabular-nums"],
-  },
-  videoBetaNote: {
-    color: "#E4E4E7",
-    fontSize: 11,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  statusSection: {
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 24,
-  },
-  statusText: {
-    fontSize: 15,
-    color: "rgba(250, 250, 250, 0.85)",
-    fontWeight: "500",
-  },
-  debugText: {
-    color: "rgba(250, 250, 250, 0.7)",
-    fontSize: 11,
-  },
-  durationCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 8,
-  },
-  durationTimerText: {
-    color: COLORS.white,
-    fontSize: 14,
-    fontWeight: "600",
-    letterSpacing: 0.5,
-  },
-  betaNoticeCard: {
-    marginTop: 6,
-    backgroundColor: "rgba(255, 193, 7, 0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 193, 7, 0.45)",
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    maxWidth: 320,
-    gap: 2,
-  },
-  betaNoticeTitle: {
-    fontSize: 12,
-    color: "#FFC107",
-    textAlign: "center",
-  },
-  betaNoticeBody: {
-    fontSize: 11.5,
-    color: "#E4E4E7",
-    textAlign: "center",
-    lineHeight: 16,
-  },
-  controlsContainer: {
-    paddingHorizontal: 20,
-  },
-  controlsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-around",
-    flexWrap: "wrap",
-    rowGap: 16,
-  },
-  controlItem: {
-    alignItems: "center",
-  },
-  controlCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: COLORS.surface,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  controlCircleActive: {
-    backgroundColor: "#FFC107",
-    borderColor: "#FFC107",
-  },
-  controlCircleActiveRed: {
-    backgroundColor: "#EF4444",
-    borderColor: "#EF4444",
-  },
-  endCallCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: COLORS.danger,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  btnLabel: {
-    color: COLORS.white,
-    fontSize: 12,
-    marginTop: 6,
-  },
-  localVideoPreview: {
-    position: "absolute",
-    top: 90,
-    right: 20,
-    width: 100,
-    height: 140,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    zIndex: 2,
-    overflow: "hidden",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    paddingBottom: 6,
-  },
+  topTimer: { fontVariant: ["tabular-nums"] },
   previewImage: {
     ...StyleSheet.absoluteFillObject,
     width: "100%",
@@ -928,14 +700,5 @@ const styles = StyleSheet.create({
   previewFallback: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: COLORS.surface,
-  },
-  previewText: {
-    color: COLORS.white,
-    fontSize: 10,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    overflow: "hidden",
   },
 });

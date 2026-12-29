@@ -25,8 +25,6 @@ function Column({ name, items, selected, onPick }: {
   selected: number;
   onPick: (value: number) => void;
 }) {
-  const styles = useStyles();
-  const { colors } = useTheme();
   const ref = useRef<ScrollView>(null);
   useEffect(() => {
     // Start with the current value in the middle of the column.
@@ -35,7 +33,7 @@ function Column({ name, items, selected, onPick }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <ScrollView ref={ref} style={styles.column} showsVerticalScrollIndicator={false}>
+    <ScrollView ref={ref} className="flex-1" showsVerticalScrollIndicator={false}>
       {items.map((item) => {
         const on = item.value === selected;
         return (
@@ -45,9 +43,9 @@ function Column({ name, items, selected, onPick }: {
             accessibilityLabel={`${name} ${item.label}`}
             {...{ "aria-pressed": on }}
             onPress={() => onPick(item.value)}
-            style={[styles.slot, on && { backgroundColor: colors.primary }]}
+            className={`h-9 rounded-[10px] items-center justify-center ${on ? "bg-primary" : ""}`}
           >
-            <AppText type={on ? "bold" : "medium"} style={{ color: on ? colors.primaryText : colors.text }}>
+            <AppText type={on ? "bold" : "medium"} className={`${on ? "text-primary-text" : "text-text"}`}>
               {item.label}
             </AppText>
           </TouchableOpacity>
@@ -108,26 +106,26 @@ export function ThemedDateTimePicker({
 
   return (
     <PopupCard onClose={cancel} width={sideBySide ? 560 : withDate ? 348 : 300}>
-      <View testID={testID} style={styles.header}>
-        <AppText style={{ fontSize: 13, color: colors.textMuted }}>
+      <View testID={testID} className="gap-1 px-5 py-4 border-b border-b-border">
+        <AppText className="text-[13px] text-text-muted">
           {mode === "time" ? "Choose a time" : mode === "date" ? "Choose a date" : "Choose a date and time"}
         </AppText>
-        <AppText type="bold" style={{ fontSize: 20 }}>
+        <AppText type="bold" className="text-[20px]">
           {[withDate && dateText, withTime && timeText].filter(Boolean).join(", ")}
         </AppText>
       </View>
 
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={sideBySide && { flexDirection: "row" }}>
+      <ScrollView className="shrink" contentContainerClassName={`${sideBySide ? "flex-row" : ""}`}>
         {withDate && (
-          <View style={[styles.calendar, sideBySide && styles.calendarBeside]}>
-            <View style={styles.nav}>
+          <View className={`p-3.5 pb-1.5 ${sideBySide ? "w-82.5 border-r border-r-border" : ""}`}>
+            <View className="flex-row items-center gap-2 h-10">
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel={pickingYear ? "Back to days" : "Choose year"}
-                style={styles.monthBtn}
+                className="flex-1 flex-row items-center gap-1.5 pl-2 h-10"
                 onPress={() => setPickingYear((v) => !v)}
               >
-                <AppText type="bold" style={{ fontSize: 15 }}>
+                <AppText type="bold" className="text-[15px]">
                   {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
                 </AppText>
                 {pickingYear
@@ -146,7 +144,7 @@ export function ThemedDateTimePicker({
                     disabled={off}
                     accessibilityRole="button"
                     accessibilityLabel={step < 0 ? "Previous month" : "Next month"}
-                    style={[styles.arrow, off && { opacity: 0.35 }]}
+                    className={`w-8.5 h-8.5 rounded-[10px] border border-border items-center justify-center ${off ? "opacity-35" : ""}`}
                     onPress={() => setMonth(to)}
                   >
                     <Icon size={18} color={colors.text} />
@@ -157,8 +155,8 @@ export function ThemedDateTimePicker({
 
             {pickingYear ? (
               <ScrollView
-                style={{ height: 7 * 42 }}
-                contentContainerStyle={styles.grid}
+                className="h-73.5"
+                contentContainerClassName="flex-row flex-wrap content-start"
                 ref={(node) => node?.scrollTo({ y: Math.max(0, Math.floor((lastYear - year) / 4) - 2) * 42, animated: false })}
               >
                 {range(lastYear - firstYear + 1).map((i) => {
@@ -170,14 +168,14 @@ export function ThemedDateTimePicker({
                       accessibilityRole="button"
                       accessibilityLabel={`Year ${y}`}
                       {...{ "aria-pressed": on }}
-                      style={styles.year}
+                      className="w-[25%] h-10.5 items-center justify-center"
                       onPress={() => {
                         setMonth(new Date(y, month.getMonth(), 1));
                         setPickingYear(false);
                       }}
                     >
-                      <View style={[styles.yearPill, on && { backgroundColor: colors.primary }]}>
-                        <AppText type={on ? "bold" : "medium"} style={{ color: on ? colors.primaryText : colors.text }}>
+                      <View className={`px-3 py-[7px] rounded-[11px] ${on ? "bg-primary" : ""}`}>
+                        <AppText type={on ? "bold" : "medium"} className={`${on ? "text-primary-text" : "text-text"}`}>
                           {y}
                         </AppText>
                       </View>
@@ -186,17 +184,17 @@ export function ThemedDateTimePicker({
                 })}
               </ScrollView>
             ) : (
-              <View style={[styles.grid, { height: 7 * 42 }]}>
+              <View className="flex-row flex-wrap content-start h-73.5">
                 {range(7).map((i) => (
-                  <View key={`w${i}`} style={styles.cell}>
-                    <AppText style={{ fontSize: 12, color: colors.textMuted }}>
+                  <View key={`w${i}`} className="h-10.5 items-center justify-center" style={styles.cell}>
+                    <AppText className="text-[12px] text-text-muted">
                       {/* 1 Jan 2023 was a Sunday. */}
                       {new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: "short" }).slice(0, 2)}
                     </AppText>
                   </View>
                 ))}
                 {cells.map((day, i) => {
-                  if (!day) return <View key={`e${i}`} style={styles.cell} />;
+                  if (!day) return <View key={`e${i}`} className="h-10.5 items-center justify-center" style={styles.cell} />;
                   const d = new Date(year, month.getMonth(), day);
                   const on = dayStart(d) === dayStart(draft);
                   const isToday = dayStart(d) === dayStart(today);
@@ -208,19 +206,16 @@ export function ThemedDateTimePicker({
                       accessibilityRole="button"
                       accessibilityLabel={d.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}
                       {...{ "aria-pressed": on }}
+                      className="h-10.5 items-center justify-center"
                       style={styles.cell}
                       onPress={() => pickDay(d)}
                     >
                       <View
-                        style={[
-                          styles.day,
-                          isToday && { borderColor: colors.primary },
-                          on && { backgroundColor: colors.primary },
-                        ]}
+                        className={`w-9 h-9 rounded-[11px] border items-center justify-center ${isToday ? "border-primary" : "border-transparent"} ${on ? "bg-primary" : ""}`}
                       >
                         <AppText
                           type={on || isToday ? "bold" : "medium"}
-                          style={{ color: on ? colors.primaryText : colors.text, opacity: off ? 0.3 : 1 }}
+                          className={`${on ? "text-primary-text" : "text-text"} ${off ? "opacity-30" : "opacity-100"}`}
                         >
                           {day}
                         </AppText>
@@ -234,7 +229,7 @@ export function ThemedDateTimePicker({
         )}
 
         {withTime && (
-          <View style={[styles.time, { height: sideBySide ? 354 : mode === "time" ? 220 : 150 }]}>
+          <View className="grow flex-row gap-1.5 p-3.5" style={{ height: sideBySide ? 354 : mode === "time" ? 220 : 150 }}>
             <Column
               name="Hour"
               selected={HOUR12 ? hours % 12 : hours}
@@ -260,15 +255,15 @@ export function ThemedDateTimePicker({
       </ScrollView>
 
       {(tooEarly || tooLate) && (
-        <AppText style={{ paddingHorizontal: 20, paddingBottom: 4, fontSize: 13, color: colors.danger }}>
+        <AppText className="px-5 pb-1 text-[13px] text-danger">
           {tooEarly ? "Choose a later time." : "Choose an earlier time."}
         </AppText>
       )}
-      <View style={styles.footer}>
+      <View className="flex-row items-center gap-1.5 p-3 border-t border-t-border">
         {withDate && allowed(today) && (
           <TouchableOpacity
             accessibilityRole="button"
-            style={styles.textBtn}
+            className="px-3 py-[11px]"
             onPress={() => {
               pickDay(today);
               setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
@@ -278,18 +273,18 @@ export function ThemedDateTimePicker({
             <AppText type="bold">Today</AppText>
           </TouchableOpacity>
         )}
-        <View style={{ flex: 1 }} />
-        <TouchableOpacity accessibilityRole="button" style={styles.textBtn} onPress={cancel}>
-          <AppText type="medium" style={{ color: colors.textMuted }}>Cancel</AppText>
+        <View className="flex-1" />
+        <TouchableOpacity accessibilityRole="button" className="px-3 py-[11px]" onPress={cancel}>
+          <AppText type="medium" className="text-text-muted">Cancel</AppText>
         </TouchableOpacity>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Set"
           disabled={!valid}
-          style={[styles.set, !valid && { opacity: 0.4 }]}
+          className={`px-6 py-[11px] rounded-[12px] bg-primary ${!valid ? "opacity-40" : ""}`}
           onPress={() => onChange({ type: "set", nativeEvent: {} } as any, draft)}
         >
-          <AppText type="bold" style={{ color: colors.primaryText }}>Set</AppText>
+          <AppText type="bold" className="text-primary-text">Set</AppText>
         </TouchableOpacity>
       </View>
     </PopupCard>
@@ -299,30 +294,5 @@ export function ThemedDateTimePicker({
 export default ThemedDateTimePicker;
 
 const useStyles = makeThemedStyles((c) => ({
-  header: { gap: 4, paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: c.border },
-  calendar: { padding: 14, paddingBottom: 6 },
-  calendarBeside: { width: 330, borderRightWidth: 1, borderRightColor: c.border },
-  nav: { flexDirection: "row", alignItems: "center", gap: 8, height: 40 },
-  monthBtn: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6, paddingLeft: 8, height: 40 },
-  arrow: {
-    width: 34, height: 34, borderRadius: 10, borderWidth: 1, borderColor: c.border,
-    alignItems: "center", justifyContent: "center",
-  },
-  grid: { flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start" },
-  cell: { width: `${100 / 7}%`, height: 42, alignItems: "center", justifyContent: "center" },
-  day: {
-    width: 36, height: 36, borderRadius: 11, borderWidth: 1, borderColor: "transparent",
-    alignItems: "center", justifyContent: "center",
-  },
-  year: { width: "25%", height: 42, alignItems: "center", justifyContent: "center" },
-  yearPill: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 11 },
-  time: { flexGrow: 1, flexDirection: "row", gap: 6, padding: 14 },
-  column: { flex: 1 },
-  slot: { height: ROW, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  footer: {
-    flexDirection: "row", alignItems: "center", gap: 6, padding: 12,
-    borderTopWidth: 1, borderTopColor: c.border,
-  },
-  textBtn: { paddingHorizontal: 12, paddingVertical: 11 },
-  set: { paddingHorizontal: 24, paddingVertical: 11, borderRadius: 12, backgroundColor: c.primary },
+  cell: { width: `${100 / 7}%` },
 }));

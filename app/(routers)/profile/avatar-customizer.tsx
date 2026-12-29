@@ -9,7 +9,6 @@ import { setUser } from "@/src/redux/slices/userSlice";
 import axiosInstance from "@/src/redux/services/axiosInstance";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { CharacterAvatar } from "@/src/components/Avatar";
 import {
@@ -29,7 +28,6 @@ import {
 } from "@/src/utils/avatarOptions";
 
 export default function AvatarCustomizerScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -68,11 +66,8 @@ export default function AvatarCustomizerScreen() {
   }) => (
     <TouchableOpacity
       onPress={onPress}
-      style={[
-        styles.swatch,
-        { backgroundColor: color },
-        active && { borderColor: tc.primary, borderWidth: 3 },
-      ]}
+      className={`w-9 h-9 rounded-[18px] border-border ${active ? "border-3" : "border"}`}
+      style={[{ backgroundColor: color }, active && { borderColor: tc.primary }]}
     />
   );
 
@@ -87,41 +82,39 @@ export default function AvatarCustomizerScreen() {
   }) => (
     <TouchableOpacity
       onPress={onPress}
-      style={[
-        styles.chip,
-        { backgroundColor: active ? tc.primary : tc.surfaceAlt, borderColor: active ? tc.primary : tc.border },
-      ]}
+      className="px-3.5 py-[9px] rounded-[14px] border"
+      style={{ backgroundColor: active ? tc.primary : tc.surfaceAlt, borderColor: active ? tc.primary : tc.border }}
     >
-      <AppText style={{ color: active ? "#1A1A1A" : tc.text, fontSize: 13 }}>{label}</AppText>
+      <AppText className="text-[13px]" style={{ color: active ? "#1A1A1A" : tc.text }}>{label}</AppText>
     </TouchableOpacity>
   );
 
   const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <View style={{ marginBottom: 22 }}>
-      <AppText type="bold" style={styles.sectionTitle}>
+    <View className="mb-5.5">
+      <AppText type="bold" className="text-[12px] tracking-[1px] text-text-muted mb-2.5">
         {title}
       </AppText>
-      <View style={styles.rowWrap}>{children}</View>
+      <View className="flex-row flex-wrap gap-2">{children}</View>
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => router.back()} style={{ padding: 8 }}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-3 py-2.5">
+        <TouchableOpacity onPress={() => router.back()} className="p-2">
           <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={{ fontSize: 17, color: tc.text }}>
+        <AppText type="bold" className="text-[17px]" style={{ color: tc.text }}>
           Customize Avatar
         </AppText>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
-      <View style={styles.previewWrap}>
+      <View className="items-center py-4">
         <CharacterAvatar config={config} size={120} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 0 }}>
+      <ScrollView contentContainerClassName="p-5 pt-0">
         <Section title="STYLE">
           {STYLE_OPTIONS.map((o) => (
             <Chip key={o.value} label={o.label} active={config.style === o.value} onPress={() => set("style", o.value)} />
@@ -199,12 +192,12 @@ export default function AvatarCustomizerScreen() {
         </Section>
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
-        <TouchableOpacity style={styles.saveBtn} onPress={save} disabled={saving}>
+      <View className="px-5 pb-5">
+        <TouchableOpacity className="bg-primary h-13 rounded-[14px] items-center justify-center" onPress={save} disabled={saving}>
           {saving ? (
             <ActivityIndicator color="#1A1A1A" />
           ) : (
-            <AppText type="bold" style={styles.saveBtnText}>
+            <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
               Save Avatar
             </AppText>
           )}
@@ -213,38 +206,3 @@ export default function AvatarCustomizerScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  previewWrap: { alignItems: "center", paddingVertical: 16 },
-  sectionTitle: { fontSize: 12, letterSpacing: 1, color: c.textMuted, marginBottom: 10 },
-  rowWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  swatch: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  saveBtn: {
-    backgroundColor: c.primary,
-    height: 52,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  saveBtnText: { color: "#1A1A1A", fontSize: 15 },
-}));

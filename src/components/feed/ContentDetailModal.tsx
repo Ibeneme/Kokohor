@@ -73,9 +73,9 @@ export function ContentDetailModal({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoider>
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { borderBottomColor: colors.divider }]}>
-          <View style={[styles.typeBadge, { backgroundColor: colors.inputBackground }]}>
+      <View className="flex-1 pt-12.5 bg-background">
+        <View className="flex-row items-center justify-between px-4.5 pb-3.5 border-b-divider" style={styles.header}>
+          <View className="rounded-[8px] px-2.5 py-[5px] bg-input-background">
             <Text style={[typeStyle.label, { color: colors.textMuted }]}>
               {TYPE_LABEL[content.type] || content.type}
             </Text>
@@ -85,7 +85,7 @@ export function ContentDetailModal({
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerClassName="p-4.5 pb-10">
           <Text style={[typeStyle.bodyBold, { color: colors.text }]}>
             {authorName(content.author)}
           </Text>
@@ -116,16 +116,13 @@ export function ContentDetailModal({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={{ marginTop: 14 }}
+              className="mt-3.5"
             >
               {images.map((img, idx) => (
                 <TouchableOpacity key={idx} onPress={() => setViewerIndex(idx)}>
                   <Image
                     source={{ uri: img.url }}
-                    style={[
-                      styles.thumb,
-                      { marginRight: idx === images.length - 1 ? 0 : 8 },
-                    ]}
+                    className={`w-35 h-35 rounded-[12px] ${idx === images.length - 1 ? "mr-0" : "mr-2"}`}
                     resizeMode="cover"
                   />
                 </TouchableOpacity>
@@ -133,9 +130,9 @@ export function ContentDetailModal({
             </ScrollView>
           )}
 
-          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+          <View className="my-4 bg-divider" style={styles.divider} />
 
-          <View style={styles.rowIconLabel}>
+          <View className="flex-row items-center">
             <MessageCircle size={16} color={colors.textMuted} />
             <Text style={[typeStyle.bodyBold, { color: colors.text, marginLeft: 8 }]}>
               Comments ({visibleComments.length})
@@ -148,7 +145,7 @@ export function ContentDetailModal({
             </Text>
           ) : (
             visibleComments.map((c) => (
-              <View key={c._id} style={styles.commentRow}>
+              <View key={c._id} className="flex-row mt-2.5">
                 <Text style={[typeStyle.captionMedium, { color: colors.text }]}>
                   {authorName(c.author)}{" "}
                 </Text>
@@ -161,25 +158,19 @@ export function ContentDetailModal({
         </ScrollView>
 
         <View
-          style={[
-            styles.commentInputRow,
-            { borderTopColor: colors.divider },
-            sheetBottomPadding(styles.commentInputRow, sheetInset),
-          ]}
+          className="flex-row items-center p-3.5 border-t-divider"
+          style={[styles.commentInputRow, sheetBottomPadding(styles.commentInputRow, sheetInset)]}
         >
           <TextInput
             value={draft}
             onChangeText={setDraft}
             placeholder="Write a comment…"
             placeholderTextColor={colors.placeholder}
-            style={[
-              styles.commentInput,
-              { backgroundColor: colors.inputBackground, color: colors.text },
-            ]}
+            className="flex-1 rounded-[10px] px-3 py-2.5 text-[14px] bg-input-background text-text"
             onSubmitEditing={submitComment}
             returnKeyType="send"
           />
-          <TouchableOpacity onPress={submitComment} style={styles.sendBtn}>
+          <TouchableOpacity onPress={submitComment} className="px-3 py-2.5">
             <Text style={[typeStyle.captionMedium, { color: colors.accent }]}>Send</Text>
           </TouchableOpacity>
         </View>
@@ -197,50 +188,12 @@ export function ContentDetailModal({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingTop: 50 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  typeBadge: {
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  scrollContent: { padding: 18, paddingBottom: 40 },
-  thumb: {
-    width: 140,
-    height: 140,
-    borderRadius: 12,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginVertical: 16,
-  },
-  rowIconLabel: { flexDirection: "row", alignItems: "center" },
-  commentRow: {
-    flexDirection: "row",
-    marginTop: 10,
-  },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth },
+  divider: { height: StyleSheet.hairlineWidth },
   commentInputRow: {
     flexDirection: "row",
     alignItems: "center",
     padding: 14,
     borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  commentInput: {
-    flex: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-  },
-  sendBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
   },
 });

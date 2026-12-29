@@ -3,7 +3,6 @@ import {
   KeyboardAvoidingView,
   KeyboardAvoidingViewProps,
   Platform,
-  StyleSheet,
 } from "react-native";
 
 /**
@@ -32,7 +31,8 @@ export function KeyboardAvoider({
   return (
     <KeyboardAvoidingView
       behavior={resolved}
-      style={[sheet ? styles.sheet : styles.fill, style]}
+      className={`flex-1 ${sheet ? "justify-end" : ""}`}
+      style={style}
       {...rest}
     >
       {children}
@@ -43,8 +43,3 @@ export function KeyboardAvoider({
 /** Default behaviour for an existing KeyboardAvoidingView. */
 export const keyboardBehavior: "padding" | "height" =
   Platform.OS === "ios" ? "padding" : "height";
-
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  sheet: { flex: 1, justifyContent: "flex-end" },
-});

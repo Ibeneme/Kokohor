@@ -37,18 +37,16 @@ export default function OfflineBanner() {
 
   return (
     <View
-      style={[
-        styles.bar,
-        { paddingTop: insets.top, backgroundColor: offline ? "#3F3F46" : "#1D4ED8" },
-      ]}
+      className={`w-full ${offline ? "bg-[#3F3F46]" : "bg-[#1D4ED8]"}`}
+      style={{ paddingTop: insets.top }}
     >
-      <View style={styles.row}>
+      <View className="flex-row items-center gap-2 px-3.5 py-2">
         {offline ? (
           <Globe size={15} color="#FFFFFF" />
         ) : (
           <RefreshCw size={15} color="#FFFFFF" />
         )}
-        <AppText style={styles.text} numberOfLines={1}>
+        <AppText className="flex-1 text-white text-[12.5px]" numberOfLines={1}>
           {offline
             ? "You're offline — showing saved content"
             : "Back online — catching up"}
@@ -62,21 +60,6 @@ export default function OfflineBanner() {
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    width: "100%",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  text: {
-    flex: 1,
-    color: "#FFFFFF",
-    fontSize: 12.5,
-  },
   spinner: {
     transform: [{ scale: 0.75 }],
   },

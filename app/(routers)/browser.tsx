@@ -100,29 +100,29 @@ export default function BrowserScreen() {
 
   if (!startUrl) {
     return (
-      <SafeAreaView style={[s.fill, { backgroundColor: colors.background, alignItems: "center", justifyContent: "center" }]}>
-        <AppText style={{ color: colors.textMuted }}>This link can't be opened.</AppText>
-        <TouchableOpacity onPress={close} style={{ marginTop: 12 }}>
-          <AppText type="bold" style={{ color: colors.primary }}>Close</AppText>
+      <SafeAreaView className="flex-1 bg-background items-center justify-center">
+        <AppText className="text-text-muted">This link can't be opened.</AppText>
+        <TouchableOpacity onPress={close} className="mt-3">
+          <AppText type="bold" className="text-primary">Close</AppText>
         </TouchableOpacity>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={[s.fill, { backgroundColor: colors.card }]}>
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-card">
       {/* Header */}
-      <View style={[s.header, { borderBottomColor: colors.border }]}>
+      <View className="flex-row items-center gap-3.5 px-4 py-2.5 border-b-border" style={s.header}>
         <TouchableOpacity hitSlop={12} onPress={close} accessibilityLabel="Close">
           <X size={22} color={colors.text} />
         </TouchableOpacity>
-        <View style={s.titleBox}>
-          <AppText type="bold" numberOfLines={1} style={{ color: colors.text, fontSize: 15 }}>
+        <View className="flex-1 items-center">
+          <AppText type="bold" numberOfLines={1} className="text-text text-[15px]">
             {title || hostOf(current)}
           </AppText>
-          <View style={s.hostRow}>
+          <View className="flex-row items-center gap-1 mt-px">
             {secure && <Lock size={11} color={colors.textMuted} />}
-            <AppText numberOfLines={1} style={{ color: colors.textMuted, fontSize: 12 }}>
+            <AppText numberOfLines={1} className="text-text-muted text-[12px]">
               {hostOf(current)}
             </AppText>
           </View>
@@ -133,41 +133,38 @@ export default function BrowserScreen() {
       </View>
 
       {/* Loading bar */}
-      <View style={{ height: 2, backgroundColor: "transparent" }}>
+      <View className="h-0.5 bg-transparent">
         {loading && (
           <View
-            style={{
-              height: 2,
-              width: `${Math.max(8, Math.round(progress * 100))}%`,
-              backgroundColor: colors.primary,
-            }}
+            className="h-0.5 bg-primary"
+            style={{ width: `${Math.max(8, Math.round(progress * 100))}%` }}
           />
         )}
       </View>
 
       {failed ? (
-        <View style={[s.fill, s.center, { backgroundColor: colors.background }]}>
-          <AppText type="bold" style={{ color: colors.text, fontSize: 16 }}>
+        <View className="flex-1 items-center justify-center bg-background">
+          <AppText type="bold" className="text-text text-[16px]">
             Couldn't load this page
           </AppText>
-          <AppText style={{ color: colors.textMuted, marginTop: 6, textAlign: "center", paddingHorizontal: 32 }}>
+          <AppText className="text-text-muted mt-1.5 text-center px-8">
             Check your connection, or open it in your browser.
           </AppText>
-          <View style={{ flexDirection: "row", gap: 12, marginTop: 18 }}>
+          <View className="flex-row gap-3 mt-4.5">
             <TouchableOpacity
               onPress={() => {
                 setFailed(false);
                 web.current?.reload();
               }}
-              style={[s.pill, { backgroundColor: colors.text }]}
+              className="rounded-[999px] px-4.5 py-[11px] bg-text"
             >
-              <AppText type="bold" style={{ color: colors.background }}>Try again</AppText>
+              <AppText type="bold" className="text-background">Try again</AppText>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => Linking.openURL(current).catch(() => {})}
-              style={[s.pill, { borderWidth: 1, borderColor: colors.border }]}
+              className="rounded-[999px] px-4.5 py-[11px] border border-border"
             >
-              <AppText type="bold" style={{ color: colors.text }}>Open in browser</AppText>
+              <AppText type="bold" className="text-text">Open in browser</AppText>
             </TouchableOpacity>
           </View>
         </View>
@@ -192,7 +189,7 @@ export default function BrowserScreen() {
       )}
 
       {/* Bottom bar: back / forward / reload */}
-      <View style={[s.bottomBar, { borderTopColor: colors.border, backgroundColor: colors.card }]}>
+      <View className="flex-row justify-around items-center py-2.5 border-t-border bg-card" style={s.bottomBar}>
         <TouchableOpacity disabled={!canGoBack} onPress={() => web.current?.goBack()} hitSlop={10}>
           <ChevronLeft size={24} color={canGoBack ? colors.text : colors.placeholder} />
         </TouchableOpacity>
@@ -212,8 +209,8 @@ export default function BrowserScreen() {
 
       {/* More menu */}
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
-        <Pressable style={[s.fill, { backgroundColor: colors.overlay, justifyContent: "flex-end" }]} onPress={() => setMenu(false)}>
-          <Pressable style={[s.sheet, { backgroundColor: colors.modalBackground }]}>
+        <Pressable className="flex-1 bg-overlay justify-end" onPress={() => setMenu(false)}>
+          <Pressable className="rounded-tl-[24px] rounded-tr-[24px] p-5 pb-8.5 bg-modal-background">
             {[
               {
                 icon: <Copy size={19} color={colors.text} />,
@@ -243,17 +240,17 @@ export default function BrowserScreen() {
             ].map((item) => (
               <TouchableOpacity
                 key={item.label}
-                style={s.menuRow}
+                className="flex-row items-center gap-3.5 py-[13px]"
                 onPress={() => {
                   item.run();
                   if (!item.keepOpen) setMenu(false);
                 }}
               >
                 {item.icon}
-                <AppText style={{ color: colors.text, fontSize: 15 }}>{item.label}</AppText>
+                <AppText className="text-text text-[15px]">{item.label}</AppText>
               </TouchableOpacity>
             ))}
-            <AppText numberOfLines={2} style={{ color: colors.textMuted, fontSize: 12, marginTop: 8 }}>
+            <AppText numberOfLines={2} className="text-text-muted text-[12px] mt-2">
               {current}
             </AppText>
           </Pressable>
@@ -265,30 +262,6 @@ export default function BrowserScreen() {
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
-  center: { alignItems: "center", justifyContent: "center" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  titleBox: { flex: 1, alignItems: "center" },
-  hostRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 1 },
-  bottomBar: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  pill: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 11 },
-  sheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
-    paddingBottom: 34,
-  },
-  menuRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 13 },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth },
+  bottomBar: { borderTopWidth: StyleSheet.hairlineWidth },
 });

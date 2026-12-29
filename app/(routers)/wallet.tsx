@@ -225,14 +225,14 @@ export default function WalletScreen() {
     { color: colors.text, borderColor: colors.border, backgroundColor: colors.inputBackground },
   ];
   const label = (t: string) => (
-    <AppText style={{ color: colors.textMuted, fontSize: 12, marginTop: 10, marginBottom: 4 }}>
+    <AppText className="text-text-muted text-[12px] mt-2.5 mb-1">
       {t}
     </AppText>
   );
   const Notice = ({ n }: { n: { ok: boolean; text: string } | null }) =>
     n ? (
-      <View style={[s.notice, { borderColor: n.ok ? colors.success : colors.danger }]}>
-        <AppText style={{ color: n.ok ? colors.success : colors.danger, fontSize: 13 }}>
+      <View className={`border rounded-[12px] p-3 mt-3 ${n.ok ? "border-success" : "border-danger"}`}>
+        <AppText className={`text-[13px] ${n.ok ? "text-success" : "text-danger"}`}>
           {n.text}
         </AppText>
       </View>
@@ -250,22 +250,22 @@ export default function WalletScreen() {
     : "";
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[s.header, { borderBottomColor: colors.border }]}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 py-3 border-b-border" style={s.header}>
         <TouchableOpacity
           hitSlop={12}
           onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/home"))}
         >
           <ArrowLeft size={22} color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={{ color: colors.text, fontSize: 17 }}>
+        <AppText type="bold" className="text-text text-[17px]">
           Wallet
         </AppText>
-        <View style={{ width: 22 }} />
+        <View className="w-5.5" />
       </View>
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48 }}
+        contentContainerClassName="p-4 gap-3.5 pb-12"
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -281,10 +281,10 @@ export default function WalletScreen() {
         {loading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : !data ? (
-          <View style={[s.card, card]}>
-            <AppText style={{ color: colors.danger }}>{error}</AppText>
-            <TouchableOpacity onPress={load} style={{ marginTop: 10 }}>
-              <AppText type="bold" style={{ color: colors.primary }}>
+          <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+            <AppText className="text-danger">{error}</AppText>
+            <TouchableOpacity onPress={load} className="mt-2.5">
+              <AppText type="bold" className="text-primary">
                 Try again
               </AppText>
             </TouchableOpacity>
@@ -292,28 +292,28 @@ export default function WalletScreen() {
         ) : (
           <>
             {/* Balance */}
-            <View style={[s.card, card]}>
-              <AppText style={{ color: colors.textMuted, fontSize: 12 }}>AVAILABLE BALANCE</AppText>
-              <AppText type="bold" style={{ color: colors.text, fontSize: 34, marginTop: 4 }}>
+            <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+              <AppText className="text-text-muted text-[12px]">AVAILABLE BALANCE</AppText>
+              <AppText type="bold" className="text-text text-[34px] mt-1">
                 {money(data.wallet.balance)}
               </AppText>
-              <View style={s.statsRow}>
+              <View className="flex-row gap-2 mt-3.5">
                 {[
                   ["Pending", data.wallet.pending],
                   ["Earned", data.wallet.totalEarned],
                   ["Withdrawn", data.wallet.totalWithdrawn],
                 ].map(([k, v]) => (
-                  <View key={String(k)} style={[s.stat, { backgroundColor: colors.surfaceAlt }]}>
-                    <AppText type="bold" style={{ color: colors.text, fontSize: 15 }}>
+                  <View key={String(k)} className="flex-1 rounded-[16px] py-3 items-center gap-0.5 bg-surface-alt">
+                    <AppText type="bold" className="text-text text-[15px]">
                       {money(Number(v))}
                     </AppText>
-                    <AppText style={{ color: colors.textMuted, fontSize: 11 }}>{k}</AppText>
+                    <AppText className="text-text-muted text-[11px]">{k}</AppText>
                   </View>
                 ))}
               </View>
-              <View style={[s.bonusRow, { backgroundColor: colors.primarySoft }]}>
+              <View className="flex-row items-center gap-2.5 rounded-[16px] p-3 mt-3.5 bg-primary-soft">
                 <Gift size={18} color={colors.primaryDark} />
-                <AppText style={{ color: colors.primaryDark, fontSize: 13, flex: 1 }}>
+                <AppText className="text-primary-dark text-[13px] flex-1">
                   {data.settings.referralBonus > 0
                     ? `Earn ${money(data.settings.referralBonus)} for every friend who joins a family with your invite link.`
                     : "Referral bonuses aren't switched on yet. Invites you send now still count."}
@@ -321,29 +321,29 @@ export default function WalletScreen() {
               </View>
               <TouchableOpacity
                 onPress={() => router.push("/referrals" as any)}
-                style={[s.primaryBtn, { backgroundColor: colors.primary }]}
+                className="items-center justify-center rounded-[999px] py-3.5 mt-3.5 bg-primary"
               >
-                <AppText type="bold" style={{ color: colors.primaryText }}>
+                <AppText type="bold" className="text-primary-text">
                   Invite friends
                 </AppText>
               </TouchableOpacity>
             </View>
 
             {/* Withdraw */}
-            <View style={[s.card, card]}>
-              <AppText type="bold" style={{ color: colors.text, fontSize: 16 }}>
+            <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+              <AppText type="bold" className="text-text text-[16px]">
                 Withdraw to your bank
               </AppText>
               {!data.settings.withdrawalsEnabled ? (
-                <AppText style={{ color: colors.textMuted, marginTop: 6 }}>
+                <AppText className="text-text-muted mt-1.5">
                   Withdrawals aren't open right now. Your balance stays safe here until they are.
                 </AppText>
               ) : (
                 <>
-                  <AppText style={{ color: colors.textMuted, fontSize: 12, marginTop: 4 }}>
+                  <AppText className="text-text-muted text-[12px] mt-1">
                     {limits}
                   </AppText>
-                  <AppText style={{ color: colors.textMuted, fontSize: 12, marginTop: 4 }}>
+                  <AppText className="text-text-muted text-[12px] mt-1">
                     Requests are reviewed by an admin. Once approved, the money is sent to
                     your bank account within 24–72 hours.
                   </AppText>
@@ -386,12 +386,12 @@ export default function WalletScreen() {
                   <TouchableOpacity
                     disabled={sending}
                     onPress={withdraw}
-                    style={[s.primaryBtn, { backgroundColor: colors.text, opacity: sending ? 0.6 : 1 }]}
+                    className={`items-center justify-center rounded-[999px] py-3.5 mt-3.5 bg-text ${sending ? "opacity-60" : "opacity-100"}`}
                   >
                     {sending ? (
                       <ActivityIndicator color={colors.background} />
                     ) : (
-                      <AppText type="bold" style={{ color: colors.background }}>
+                      <AppText type="bold" className="text-background">
                         Request withdrawal
                       </AppText>
                     )}
@@ -401,11 +401,11 @@ export default function WalletScreen() {
             </View>
 
             {/* History */}
-            <AppText type="bold" style={{ color: colors.text, fontSize: 16, marginTop: 4 }}>
+            <AppText type="bold" className="text-text text-[16px] mt-1">
               History
             </AppText>
             {data.transactions.length === 0 ? (
-              <AppText style={{ color: colors.textMuted }}>
+              <AppText className="text-text-muted">
                 Nothing yet. Bonuses appear here when friends you invite join a family.
               </AppText>
             ) : (
@@ -420,12 +420,9 @@ export default function WalletScreen() {
                       : "Rejected · refunded"
                     : "";
                 return (
-                  <View key={t._id} style={[s.txRow, card]}>
+                  <View key={t._id} className="flex-row items-center gap-3 rounded-[20px] p-3.5" style={[s.txRow, card]}>
                     <View
-                      style={[
-                        s.txIcon,
-                        { backgroundColor: credit ? colors.successSoft : colors.surfaceAlt },
-                      ]}
+                      className={`w-9.5 h-9.5 rounded-[19px] items-center justify-center ${credit ? "bg-success-soft" : "bg-surface-alt"}`}
                     >
                       {credit ? (
                         <ArrowDownLeft size={18} color={colors.success} />
@@ -433,25 +430,23 @@ export default function WalletScreen() {
                         <ArrowUpRight size={18} color={colors.text} />
                       )}
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <AppText type="bold" style={{ color: colors.text }}>
+                    <View className="flex-1">
+                      <AppText type="bold" className="text-text">
                         {t.type === "referral_bonus"
                           ? `Referral bonus${t.referee ? ` · ${t.referee}` : ""}`
                           : t.type === "withdrawal"
                           ? `Withdrawal${t.payout ? ` · ${t.payout.bankName} ${t.payout.accountNumber}` : ""}`
                           : t.note || "Adjustment"}
                       </AppText>
-                      <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+                      <AppText className="text-text-muted text-[12px]">
                         {fmtDate(t.createdAt)}
                         {statusText ? ` · ${statusText}` : ""}
                       </AppText>
                     </View>
                     <AppText
                       type="bold"
-                      style={{
-                        color: credit ? colors.success : t.status === "rejected" ? colors.textMuted : colors.text,
-                        textDecorationLine: t.status === "rejected" ? "line-through" : "none",
-                      }}
+                      className={`${t.status === "rejected" ? "line-through" : "no-underline"}`}
+                      style={{ color: credit ? colors.success : t.status === "rejected" ? colors.textMuted : colors.text }}
                     >
                       {credit ? "+" : "−"}
                       {money(t.amount)}
@@ -464,35 +459,35 @@ export default function WalletScreen() {
             {/* Rewards admin */}
             {data.isAdmin && (
               <>
-                <View style={[s.adminTitle]}>
+                <View className="flex-row items-center gap-2 mt-2.5">
                   <ShieldCheck size={18} color={colors.primary} />
-                  <AppText type="bold" style={{ color: colors.text, fontSize: 16 }}>
+                  <AppText type="bold" className="text-text text-[16px]">
                     Rewards admin
                   </AppText>
                 </View>
 
                 {admin && (
-                  <View style={[s.card, card]}>
-                    <AppText style={{ color: colors.textMuted, fontSize: 12 }}>ALL USERS</AppText>
-                    <View style={s.statsRow}>
+                  <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+                    <AppText className="text-text-muted text-[12px]">ALL USERS</AppText>
+                    <View className="flex-row gap-2 mt-3.5">
                       {[
                         ["Balances", admin.totals.balance],
                         ["Awaiting payout", admin.totals.pending],
                         ["Paid out", admin.totals.withdrawn],
                       ].map(([k, v]) => (
-                        <View key={String(k)} style={[s.stat, { backgroundColor: colors.surfaceAlt }]}>
-                          <AppText type="bold" style={{ color: colors.text, fontSize: 14 }}>
+                        <View key={String(k)} className="flex-1 rounded-[16px] py-3 items-center gap-0.5 bg-surface-alt">
+                          <AppText type="bold" className="text-text text-[14px]">
                             {money(Number(v))}
                           </AppText>
-                          <AppText style={{ color: colors.textMuted, fontSize: 11 }}>{k}</AppText>
+                          <AppText className="text-text-muted text-[11px]">{k}</AppText>
                         </View>
                       ))}
                     </View>
                   </View>
                 )}
 
-                <View style={[s.card, card]}>
-                  <AppText type="bold" style={{ color: colors.text }}>
+                <View className="rounded-[24px] p-4.5" style={[s.card, card]}>
+                  <AppText type="bold" className="text-text">
                     Bonus & limits
                   </AppText>
                   {label(`Referral bonus (${cur}) — paid when the friend joins a family`)}
@@ -525,8 +520,8 @@ export default function WalletScreen() {
                     keyboardType="number-pad"
                     style={inputStyle}
                   />
-                  <View style={s.switchRow}>
-                    <AppText style={{ color: colors.text, flex: 1 }}>Allow withdrawals</AppText>
+                  <View className="flex-row items-center mt-3.5 mb-1.5">
+                    <AppText className="text-text flex-1">Allow withdrawals</AppText>
                     <Switch
                       value={form.withdrawalsEnabled}
                       onValueChange={(v) => setForm((f) => ({ ...f, withdrawalsEnabled: v }))}
@@ -534,7 +529,7 @@ export default function WalletScreen() {
                     />
                   </View>
                   {admin?.settings.updatedBy ? (
-                    <AppText style={{ color: colors.textMuted, fontSize: 11 }}>
+                    <AppText className="text-text-muted text-[11px]">
                       Last changed by {admin.settings.updatedBy}
                     </AppText>
                   ) : null}
@@ -542,68 +537,68 @@ export default function WalletScreen() {
                   <TouchableOpacity
                     disabled={saving}
                     onPress={saveSettings}
-                    style={[s.primaryBtn, { backgroundColor: colors.primary, opacity: saving ? 0.6 : 1 }]}
+                    className={`items-center justify-center rounded-[999px] py-3.5 mt-3.5 bg-primary ${saving ? "opacity-60" : "opacity-100"}`}
                   >
                     {saving ? (
                       <ActivityIndicator color={colors.primaryText} />
                     ) : (
-                      <AppText type="bold" style={{ color: colors.primaryText }}>
+                      <AppText type="bold" className="text-primary-text">
                         Save
                       </AppText>
                     )}
                   </TouchableOpacity>
                 </View>
 
-                <AppText type="bold" style={{ color: colors.text }}>
+                <AppText type="bold" className="text-text">
                   Withdrawal requests ({admin?.withdrawals.length ?? 0})
                 </AppText>
-                <AppText style={{ color: colors.textMuted, fontSize: 12, marginTop: -8 }}>
+                <AppText className="text-text-muted text-[12px] -mt-2">
                   Users are told they'll be paid within 24–72 hours. Send the money from
                   your bank first, then mark the request paid.
                 </AppText>
                 {(admin?.withdrawals || []).length === 0 ? (
-                  <AppText style={{ color: colors.textMuted }}>No requests waiting.</AppText>
+                  <AppText className="text-text-muted">No requests waiting.</AppText>
                 ) : (
                   admin!.withdrawals.map((w) => (
-                    <View key={w._id} style={[s.card, card]}>
-                      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                        <AppText type="bold" style={{ color: colors.text }}>
+                    <View key={w._id} className="rounded-[24px] p-4.5" style={[s.card, card]}>
+                      <View className="flex-row justify-between">
+                        <AppText type="bold" className="text-text">
                           {w.user?.name || "Unknown user"}
                         </AppText>
-                        <AppText type="bold" style={{ color: colors.text }}>
+                        <AppText type="bold" className="text-text">
                           {fmtMoney(w.amount, w.currency)}
                         </AppText>
                       </View>
-                      <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+                      <AppText className="text-text-muted text-[12px]">
                         {[w.user?.email, w.user?.phone].filter(Boolean).join(" · ")}
                       </AppText>
-                      <AppText selectable style={{ color: colors.text, marginTop: 8 }}>
+                      <AppText selectable className="text-text mt-2">
                         {w.payout.bankName} · {w.payout.accountNumber}
                         {"\n"}
                         {w.payout.accountName}
                       </AppText>
-                      <AppText style={{ color: colors.textMuted, fontSize: 12, marginTop: 4 }}>
+                      <AppText className="text-text-muted text-[12px] mt-1">
                         Requested {fmtDate(w.createdAt)}
                       </AppText>
-                      <View style={{ flexDirection: "row", gap: 10, marginTop: 12 }}>
+                      <View className="flex-row gap-2.5 mt-3">
                         <TouchableOpacity
                           disabled={busyId === w._id}
                           onPress={() => resolve(w, "rejected")}
-                          style={[s.smallBtn, { borderColor: colors.border }]}
+                          className="flex-1 border rounded-[999px] py-[11px] items-center justify-center border-border"
                         >
-                          <AppText type="bold" style={{ color: colors.danger }}>
+                          <AppText type="bold" className="text-danger">
                             Reject
                           </AppText>
                         </TouchableOpacity>
                         <TouchableOpacity
                           disabled={busyId === w._id}
                           onPress={() => resolve(w, "paid")}
-                          style={[s.smallBtn, { backgroundColor: colors.text, borderColor: colors.text }]}
+                          className="flex-1 border rounded-[999px] py-[11px] items-center justify-center bg-text border-text"
                         >
                           {busyId === w._id ? (
                             <ActivityIndicator color={colors.background} />
                           ) : (
-                            <AppText type="bold" style={{ color: colors.background }}>
+                            <AppText type="bold" className="text-background">
                               Mark paid
                             </AppText>
                           )}
@@ -622,33 +617,8 @@ export default function WalletScreen() {
 }
 
 const s = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 24, padding: 18 },
-  notice: { borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 12 },
-  statsRow: { flexDirection: "row", gap: 8, marginTop: 14 },
-  stat: { flex: 1, borderRadius: 16, paddingVertical: 12, alignItems: "center", gap: 2 },
-  bonusRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 16,
-    padding: 12,
-    marginTop: 14,
-  },
-  primaryBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 999,
-    paddingVertical: 14,
-    marginTop: 14,
-  },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth },
+  card: { borderWidth: StyleSheet.hairlineWidth },
   input: {
     borderWidth: 1,
     borderRadius: 14,
@@ -656,23 +626,5 @@ const s = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
   },
-  txRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 20,
-    padding: 14,
-  },
-  txIcon: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },
-  adminTitle: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
-  switchRow: { flexDirection: "row", alignItems: "center", marginTop: 14, marginBottom: 6 },
-  smallBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingVertical: 11,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  txRow: { borderWidth: StyleSheet.hairlineWidth },
 });

@@ -38,15 +38,11 @@ import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 import { getAuthToken } from "@/src/redux/services/secureStore";
 import { useSocket } from "@/src/contexts/SocketProvider";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { directChatRoomId } from "@/src/utils/directCall";
 import { routeForModule } from "@/src/utils/familyModules";
 import { fullName } from "@/src/utils/personName";
 
 // Keep these numbers in step with public/index.html.
-const TOP_HEIGHT = 72;
-const NAV_WIDTH = 296;
-const PROFILE_WIDTH = 336;
 const NAV_QUERY = "(min-width: 1000px)";
 const PROFILE_QUERY = "(min-width: 1280px)";
 
@@ -101,11 +97,11 @@ export function DesktopFrame({ children }: { children: React.ReactNode }) {
 
   if (Platform.OS !== "web") return <>{children}</>;
   return (
-    <View style={{ flex: 1 }}>
+    <View className="flex-1">
       {showNav && <TopBar />}
-      <View style={{ flex: 1, minHeight: 0, flexDirection: "row", justifyContent: "center" }}>
+      <View className="flex-1 min-h-0 flex-row justify-center">
         {showNav && <SideNav />}
-        <View style={{ flex: 1, minWidth: 0, maxWidth: root === "(auth)" ? 520 : undefined }}>{children}</View>
+        <View className="flex-1 min-w-0" style={{ maxWidth: root === "(auth)" ? 520 : undefined }}>{children}</View>
         {showNav && hasRoomForProfile && <RightColumn />}
       </View>
     </View>
@@ -113,7 +109,6 @@ export function DesktopFrame({ children }: { children: React.ReactNode }) {
 }
 
 function TopBar() {
-  const styles = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
   const onHome = usePathname() === "/home";
@@ -133,15 +128,15 @@ function TopBar() {
   };
 
   return (
-    <View style={styles.top}>
+    <View className="h-18 flex-row items-center gap-3.5 px-6 bg-surface border-b border-b-border">
       <Image
         source={colors.statusBarStyle === "light" ? logoDark : logoLight}
-        style={styles.logo}
+        className="w-31 h-9.5"
         contentFit="contain"
         contentPosition="left"
       />
-      <View style={{ flex: 1 }} />
-      <View style={styles.search}>
+      <View className="flex-1" />
+      <View className="flex-row items-center gap-2.5 w-80 h-10.5 px-3.5 rounded-[10px] bg-surface-alt">
         <Search size={17} color={colors.textMuted} />
         <TextInput
           ref={input}
@@ -153,7 +148,7 @@ function TopBar() {
           }
           placeholder="Search posts, people, families"
           placeholderTextColor={colors.placeholder}
-          style={styles.searchInput}
+          className="flex-1 min-w-0 h-10.5 text-[14.5px] text-text"
           accessibilityLabel="Search"
         />
         {(!!text || (onHome && q !== undefined)) && (
@@ -170,12 +165,12 @@ function TopBar() {
         )}
       </View>
       <TouchableOpacity
-        style={[styles.button, { paddingHorizontal: 18 }]}
+        className="flex-row items-center justify-center gap-[7px] h-10.5 rounded-[10px] bg-primary px-4.5"
         onPress={() => router.push("/family/create-post" as any)}
         accessibilityRole="link"
       >
         <Plus size={17} color={colors.primaryText} />
-        <AppText type="bold" style={{ color: colors.primaryText }}>
+        <AppText type="bold" className="text-primary-text">
           Create
         </AppText>
       </TouchableOpacity>
@@ -212,11 +207,10 @@ function useUnreadByPerson(): Record<string, number> {
 }
 
 function Badge({ count, quiet }: { count: number; quiet?: boolean }) {
-  const styles = useStyles();
   if (!count) return null;
   return (
-    <View style={[styles.badge, quiet && styles.badgeQuiet]}>
-      <AppText type="bold" style={[styles.badgeText, quiet && styles.badgeTextQuiet]}>
+    <View className={`min-w-5 h-5 rounded-[10px] px-[5px] items-center justify-center ${quiet ? "bg-border" : "bg-danger"}`}>
+      <AppText type="bold" className={`text-[11px] ${quiet ? "text-text-secondary" : "text-on-color"}`}>
         {count > 99 ? "99+" : count}
       </AppText>
     </View>
@@ -224,10 +218,9 @@ function Badge({ count, quiet }: { count: number; quiet?: boolean }) {
 }
 
 function SectionTitle({ label, count }: { label: string; count?: number }) {
-  const styles = useStyles();
   return (
-    <View style={styles.sectionRow}>
-      <AppText type="bold" style={styles.sectionTitle}>
+    <View className="flex-row justify-between items-center h-5 mt-1.5 -mb-1 px-1">
+      <AppText type="bold" className="text-[12.5px] tracking-[0.4px] text-text-muted">
         {label}
       </AppText>
       {!!count && <Badge count={count} quiet />}
@@ -236,7 +229,6 @@ function SectionTitle({ label, count }: { label: string; count?: number }) {
 }
 
 function SideNav() {
-  const styles = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
@@ -278,14 +270,14 @@ function SideNav() {
       <TouchableOpacity
         key={item.path}
         onPress={open}
-        style={[styles.navRow, !first && styles.rowLine, active && styles.navRowActive]}
+        className={`flex-row items-center gap-3.5 h-13 px-5 ${!first ? "border-t border-t-divider" : ""} ${active ? "bg-primary-soft" : ""}`}
         activeOpacity={0.75}
         accessibilityRole="link"
         accessibilityState={{ selected: active }}
       >
-        {active && <View style={styles.activeBar} />}
+        {active && <View className="absolute left-0 top-0 bottom-0 w-[3px] bg-primary" />}
         <item.Icon size={20} strokeWidth={active ? 2.3 : 1.8} color={active ? colors.primaryDark : colors.textMuted} />
-        <AppText type={active ? "bold" : "medium"} style={[styles.label, active && { color: colors.primaryDark }]}>
+        <AppText type={active ? "bold" : "medium"} className={`flex-1 text-[14.5px] ${active ? "text-primary-dark" : "text-text"}`}>
           {item.label}
         </AppText>
         <Badge count={item.badge || 0} />
@@ -295,22 +287,22 @@ function SideNav() {
 
   return (
     <ScrollView
-      style={{ width: NAV_WIDTH, flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={[styles.column, { paddingRight: 16 }]}
+      className="w-74 grow-[0] shrink-[0]"
+      contentContainerClassName="p-6 gap-4 pr-4"
       accessibilityLabel="Main navigation"
     >
       <TouchableOpacity
-        style={[styles.card, styles.me]}
+        className="rounded-[14px] border border-border bg-card overflow-hidden flex-row items-center gap-3 p-4"
         onPress={() => router.dismissTo("/(tabs)/profile" as any)}
         accessibilityRole="link"
       >
         <Avatar profilePicture={user?.profilePicture} avatarConfig={user?.avatarConfig} size={44} />
-        <View style={{ flex: 1 }}>
-          <AppText type="bold" style={styles.name} numberOfLines={1}>
+        <View className="flex-1">
+          <AppText type="bold" className="text-[15px] text-text" numberOfLines={1}>
             {fullName(user, "You")}
           </AppText>
           {!!user?.email && (
-            <AppText style={styles.hint} numberOfLines={1}>
+            <AppText className="text-[12.5px] text-text-muted mt-px" numberOfLines={1}>
               {user.email}
             </AppText>
           )}
@@ -318,7 +310,7 @@ function SideNav() {
       </TouchableOpacity>
 
       {/* Tabs sit at the bottom of the stack: go back to them, don't pile up. */}
-      <View style={styles.card}>
+      <View className="rounded-[14px] border border-border bg-card overflow-hidden">
         {tabs.map((t, i) =>
           row(t, i === 0, () =>
             t.path === "/home" && pathname === "/home"
@@ -329,7 +321,7 @@ function SideNav() {
       </View>
 
       <SectionTitle label="MORE" />
-      <View style={styles.card}>
+      <View className="rounded-[14px] border border-border bg-card overflow-hidden">
         {pages.map((p, i) => row(p, i === 0, () => openPage(p.path)))}
       </View>
       <SelectModal
@@ -392,8 +384,6 @@ function useJoinRequests() {
 }
 
 function RightColumn() {
-  const styles = useStyles();
-  const { colors } = useTheme();
   const router = useRouter();
   const user = useSelector((state: RootState) => state.user.user) as any;
   const families = useSelector((state: RootState) => state.family.families);
@@ -427,34 +417,34 @@ function RightColumn() {
 
   return (
     <ScrollView
-      style={{ width: PROFILE_WIDTH, flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={[styles.column, { paddingLeft: 16 }]}
+      className="w-84 grow-[0] shrink-[0]"
+      contentContainerClassName="p-6 gap-4 pl-4"
     >
       {requests.length > 0 && <SectionTitle label="REQUESTS" count={requests.length} />}
       {requests.map((r) => (
-        <View key={r.familyId + r.person._id} style={[styles.card, { padding: 16, gap: 14 }]}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View key={r.familyId + r.person._id} className="rounded-[14px] border border-border bg-card overflow-hidden p-4 gap-3.5">
+          <View className="flex-row items-center gap-3">
             <Avatar profilePicture={r.person.profilePicture} size={40} />
-            <AppText style={[styles.label, { lineHeight: 20 }]}>
+            <AppText className="flex-1 text-[14.5px] text-text leading-[20px]">
               <AppText type="bold">{fullName(r.person, "Someone")}</AppText> wants to join {r.familyName}
             </AppText>
           </View>
-          <View style={{ flexDirection: "row", gap: 10, opacity: busy === r.person._id ? 0.5 : 1 }}>
+          <View className={`flex-row gap-2.5 ${busy === r.person._id ? "opacity-50" : "opacity-100"}`}>
             <TouchableOpacity
-              style={[styles.button, { flex: 1 }]}
+              className="flex-row items-center justify-center gap-[7px] h-10.5 rounded-[10px] bg-primary flex-1"
               onPress={() => answer(r, true)}
               accessibilityRole="button"
             >
-              <AppText type="bold" style={{ color: colors.primaryText }}>
+              <AppText type="bold" className="text-primary-text">
                 Accept
               </AppText>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.button, styles.buttonPlain]}
+              className="flex-row items-center justify-center gap-[7px] h-10.5 rounded-[10px] bg-card flex-1 border border-border"
               onPress={() => answer(r, false)}
               accessibilityRole="button"
             >
-              <AppText type="bold" style={{ color: colors.text }}>
+              <AppText type="bold" className="text-text">
                 Decline
               </AppText>
             </TouchableOpacity>
@@ -463,17 +453,17 @@ function RightColumn() {
       ))}
 
       <SectionTitle label="FAMILIES" count={families.length} />
-      <View style={[styles.card, styles.people]}>
+      <View className="rounded-[14px] border border-border bg-card overflow-hidden py-2">
         {families.map((f: any) => (
           <TouchableOpacity
             key={f._id}
-            style={styles.person}
+            className="flex-row items-center gap-3 px-4 py-2"
             onPress={() => router.push(`/family/${f._id}` as any)}
             activeOpacity={0.75}
             accessibilityRole="link"
           >
             <FamilyAvatar name={f.familyName} photo={f.familyPhoto} seed={f._id} size={38} />
-            <AppText type="medium" style={styles.label} numberOfLines={1}>
+            <AppText type="medium" className="flex-1 text-[14.5px] text-text" numberOfLines={1}>
               {f.familyName}
             </AppText>
             <Badge count={unreadByFamily[f._id] || 0} />
@@ -481,29 +471,29 @@ function RightColumn() {
         ))}
         {families.length === 0 && (
           <TouchableOpacity
-            style={styles.person}
+            className="flex-row items-center gap-3 px-4 py-2"
             onPress={() => router.dismissTo("/(tabs)/families" as any)}
             accessibilityRole="link"
           >
-            <AppText style={styles.hint}>Create or join a family</AppText>
+            <AppText className="text-[12.5px] text-text-muted mt-px">Create or join a family</AppText>
           </TouchableOpacity>
         )}
       </View>
 
       {contacts.length > 0 && <SectionTitle label="CONTACTS" count={contacts.length} />}
       {contacts.length > 0 && (
-        <View style={[styles.card, styles.people]}>
+        <View className="rounded-[14px] border border-border bg-card overflow-hidden py-2">
           {contacts.map((m) => (
             <TouchableOpacity
               key={m._id}
-              style={styles.person}
+              className="flex-row items-center gap-3 px-4 py-2"
               onPress={() => openChat(m)}
               activeOpacity={0.75}
               accessibilityRole="link"
               accessibilityLabel={`Message ${fullName(m, "")}`}
             >
               <Avatar profilePicture={m.profilePicture} avatarConfig={m.avatarConfig} size={38} />
-              <AppText type="medium" style={styles.label} numberOfLines={1}>
+              <AppText type="medium" className="flex-1 text-[14.5px] text-text" numberOfLines={1}>
                 {fullName(m, "")}
               </AppText>
               <Badge count={unreadByPerson[m._id] || 0} />
@@ -514,78 +504,3 @@ function RightColumn() {
     </ScrollView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  top: {
-    height: TOP_HEIGHT,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingHorizontal: 24,
-    backgroundColor: c.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-  },
-  logo: { width: 124, height: 38 },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    width: 320,
-    height: 42,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: c.surfaceAlt,
-  },
-  searchInput: { flex: 1, minWidth: 0, height: 42, fontSize: 14.5, color: c.text },
-  column: { padding: 24, gap: 16 },
-  card: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.card,
-    overflow: "hidden",
-  },
-  me: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
-  name: { fontSize: 15, color: c.text },
-  hint: { fontSize: 12.5, color: c.textMuted, marginTop: 1 },
-  navRow: { flexDirection: "row", alignItems: "center", gap: 14, height: 52, paddingHorizontal: 20 },
-  rowLine: { borderTopWidth: 1, borderTopColor: c.divider },
-  navRowActive: { backgroundColor: c.primarySoft },
-  activeBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: c.primary },
-  label: { flex: 1, fontSize: 14.5, color: c.text },
-  people: { paddingVertical: 8 },
-  person: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
-  badge: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    paddingHorizontal: 5,
-    backgroundColor: c.danger,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  badgeQuiet: { backgroundColor: c.border },
-  badgeText: { fontSize: 11, color: c.onColor },
-  badgeTextQuiet: { color: c.textSecondary },
-  button: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    height: 42,
-    borderRadius: 10,
-    backgroundColor: c.primary,
-  },
-  buttonPlain: { flex: 1, backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
-  sectionRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    height: 20,
-    marginTop: 6,
-    marginBottom: -4,
-    paddingHorizontal: 4,
-  },
-  sectionTitle: { fontSize: 12.5, letterSpacing: 0.4, color: c.textMuted },
-}));

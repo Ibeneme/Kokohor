@@ -13,7 +13,6 @@ import { AppText } from "@/src/ui/AppText";
 import { TextInput } from "@/src/ui/TextInput";
 import { Avatar } from "@/src/components/Avatar";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useSingleFlight, useTapGuard } from "@/src/utils/useSingleFlight";
 import {
@@ -41,7 +40,6 @@ type Tab = "flagged" | "users";
  * is checked again server-side.
  */
 export default function ModerationScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
 
@@ -187,22 +185,22 @@ export default function ModerationScreen() {
   const goBack = useTapGuard(() => router.back());
 
   const header = (
-    <View style={styles.header}>
-      <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={10}>
+    <View className="flex-row items-center justify-between px-3.5 py-3 border-b-[0.5px] border-b-border">
+      <TouchableOpacity onPress={goBack} className="p-0.5" hitSlop={10}>
         <ChevronLeft size={24} color={tc.text} />
       </TouchableOpacity>
-      <AppText type="bold" style={styles.title}>
+      <AppText type="bold" className="text-[18px] text-text">
         Moderation
       </AppText>
-      <View style={{ width: 24 }} />
+      <View className="w-6" />
     </View>
   );
 
   if (allowed === null) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="items-center justify-center gap-3 p-9">
           <ActivityIndicator color={tc.primary} />
         </View>
       </SafeAreaView>
@@ -211,11 +209,11 @@ export default function ModerationScreen() {
 
   if (!allowed) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="items-center justify-center gap-3 p-9">
           <Ban size={32} color={tc.textMuted} />
-          <AppText style={styles.emptyText}>
+          <AppText className="text-[14px] text-text-muted text-center mt-4">
             This section isn't available on your account.
           </AppText>
         </View>
@@ -224,33 +222,31 @@ export default function ModerationScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {header}
 
-      <View style={styles.tabs}>
+      <View className="flex-row border-b-[0.5px] border-b-border">
         {(["flagged", "users"] as Tab[]).map((t) => (
           <TouchableOpacity
             key={t}
-            style={styles.tab}
+            className="flex-1 items-center py-[13px]"
             onPress={() => setTab(t)}
           >
             <AppText
               type={tab === t ? "bold" : "regular"}
-              style={[
-                styles.tabText,
-                { color: tab === t ? tc.text : tc.textMuted },
-              ]}
+              className="text-[14.5px]"
+              style={{ color: tab === t ? tc.text : tc.textMuted }}
             >
               {t === "flagged" ? "Flagged posts" : "Users"}
             </AppText>
-            {tab === t && <View style={styles.underline} />}
+            {tab === t && <View className="absolute bottom-0 h-[3px] w-14 rounded-[2px] bg-primary" />}
           </TouchableOpacity>
         ))}
       </View>
 
       {tab === "flagged" ? (
         <ScrollView
-          contentContainerStyle={{ padding: 14, paddingBottom: 40 }}
+          contentContainerClassName="p-3.5 pb-10"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -265,52 +261,52 @@ export default function ModerationScreen() {
           {loadingPosts ? (
             <ActivityIndicator color={tc.primary} style={{ marginTop: 30 }} />
           ) : posts.length === 0 ? (
-            <View style={styles.centered}>
+            <View className="items-center justify-center gap-3 p-9">
               <Check size={30} color={tc.textMuted} />
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[14px] text-text-muted text-center mt-4">
                 Nothing in the queue. Reported posts show up here.
               </AppText>
             </View>
           ) : (
             posts.map((p) => (
-              <View key={p._id} style={styles.card}>
-                <View style={styles.cardHead}>
+              <View key={p._id} className="bg-surface rounded-[16px] p-3.5 mb-3">
+                <View className="flex-row items-center gap-2.5">
                   <Avatar
                     size={34}
                     profilePicture={p.author?.profilePicture || null}
                     avatarConfig={p.author?.avatarConfig || null}
                   />
-                  <View style={{ flex: 1 }}>
-                    <AppText type="bold" style={styles.authorName}>
+                  <View className="flex-1">
+                    <AppText type="bold" className="text-[14.5px] text-text">
                       {p.author?.name || "Unknown"}
                     </AppText>
-                    <AppText style={styles.authorMeta}>
+                    <AppText className="text-[12px] text-text-muted mt-px">
                       {p.type} · {new Date(p.createdAt).toLocaleDateString()}
                     </AppText>
                   </View>
-                  <View style={styles.flagPill}>
+                  <View className="flex-row items-center gap-1 bg-primary px-2 py-[3px] rounded-[9px]">
                     <Flag size={11} color="#1A1A1A" />
-                    <AppText type="bold" style={styles.flagPillText}>
+                    <AppText type="bold" className="text-[11.5px] text-[#1A1A1A]">
                       {p.flagCount}
                     </AppText>
                   </View>
                 </View>
 
                 {!!p.title && (
-                  <AppText type="bold" style={styles.postTitle}>
+                  <AppText type="bold" className="text-[14.5px] text-text mt-2.5">
                     {p.title}
                   </AppText>
                 )}
                 {!!p.body && (
-                  <AppText style={styles.postBody} numberOfLines={6}>
+                  <AppText className="text-[13.5px] text-text-secondary mt-[5px] leading-[19px]" numberOfLines={6}>
                     {p.body}
                   </AppText>
                 )}
 
-                <View style={styles.reasons}>
+                <View className="flex-row flex-wrap gap-1.5 mt-2.5">
                   {p.flags.slice(0, 4).map((f, i) => (
-                    <View key={i} style={styles.reasonChip}>
-                      <AppText style={styles.reasonChipText}>
+                    <View key={i} className="px-[9px] py-1 rounded-[8px] border border-border">
+                      <AppText className="text-[11.5px] text-text-muted">
                         {FLAG_REASON_LABELS[f.reason] || f.reason}
                       </AppText>
                     </View>
@@ -318,25 +314,26 @@ export default function ModerationScreen() {
                 </View>
 
                 {p.flags.some((f) => f.notes) && (
-                  <AppText style={styles.note} numberOfLines={3}>
+                  <AppText className="text-[12.5px] text-text-muted mt-[9px] italic" numberOfLines={3}>
                     “{p.flags.find((f) => f.notes)?.notes}”
                   </AppText>
                 )}
 
-                <View style={styles.actions}>
+                <View className="flex-row gap-2.5 mt-3.5">
                   <TouchableOpacity
-                    style={styles.secondaryBtn}
+                    className="flex-1 flex-row items-center justify-center gap-1.5 h-10.5 rounded-[12px] border border-border"
                     onPress={() => guardedDismiss(p)}
                   >
                     <Check size={15} color={tc.text} />
-                    <AppText style={styles.secondaryText}>Looks fine</AppText>
+                    <AppText className="text-[13px] text-text">Looks fine</AppText>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.dangerBtn, { borderColor: tc.danger }]}
+                    className="flex-1 flex-row items-center justify-center gap-1.5 h-10.5 rounded-[12px] border"
+                    style={{ borderColor: tc.danger }}
                     onPress={() => guardedRemove(p)}
                   >
                     <Trash2 size={15} color={tc.danger} />
-                    <AppText style={[styles.secondaryText, { color: tc.danger }]}>
+                    <AppText className="text-[13px] text-text" style={{ color: tc.danger }}>
                       Remove post
                     </AppText>
                   </TouchableOpacity>
@@ -346,8 +343,8 @@ export default function ModerationScreen() {
           )}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 40 }}>
-          <View style={styles.searchRow}>
+        <ScrollView contentContainerClassName="p-3.5 pb-10">
+          <View className="flex-row gap-[9px] mb-3.5">
             <TextInput
               placeholder="Search by name or email"
               placeholderTextColor={tc.placeholder}
@@ -356,9 +353,9 @@ export default function ModerationScreen() {
               onSubmitEditing={runSearch.run}
               returnKeyType="search"
               autoCapitalize="none"
-              style={styles.search}
+              className="flex-1 h-11 rounded-[12px] border border-border bg-input-background text-text px-3 text-[14px]"
             />
-            <TouchableOpacity onPress={runSearch.run} style={styles.searchBtn}>
+            <TouchableOpacity onPress={runSearch.run} className="w-11.5 h-11 rounded-[12px] bg-primary items-center justify-center">
               <Search size={18} color="#1A1A1A" />
             </TouchableOpacity>
           </View>
@@ -366,26 +363,26 @@ export default function ModerationScreen() {
           {loadingUsers ? (
             <ActivityIndicator color={tc.primary} style={{ marginTop: 26 }} />
           ) : users.length === 0 ? (
-            <AppText style={styles.emptyText}>No accounts found.</AppText>
+            <AppText className="text-[14px] text-text-muted text-center mt-4">No accounts found.</AppText>
           ) : (
             users.map((u) => {
               const suspended = u.status === "suspended";
               return (
-                <View key={u._id} style={styles.userRow}>
+                <View key={u._id} className="flex-row items-center gap-[11px] py-[11px] border-b-[0.5px] border-b-border">
                   <Avatar
                     size={40}
                     profilePicture={u.profilePicture}
                     avatarConfig={u.avatarConfig}
                   />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <AppText type="bold" style={styles.authorName} numberOfLines={1}>
+                  <View className="flex-1 min-w-0">
+                    <AppText type="bold" className="text-[14.5px] text-text" numberOfLines={1}>
                       {u.name || "Unnamed"}
                     </AppText>
-                    <AppText style={styles.authorMeta} numberOfLines={1}>
+                    <AppText className="text-[12px] text-text-muted mt-px" numberOfLines={1}>
                       {u.email}
                     </AppText>
                     {suspended && (
-                      <AppText style={[styles.authorMeta, { color: tc.danger }]}>
+                      <AppText className="text-[12px] text-text-muted mt-px" style={{ color: tc.danger }}>
                         Suspended
                         {u.suspension?.suspendedUntil
                           ? ` until ${new Date(
@@ -397,19 +394,15 @@ export default function ModerationScreen() {
                   </View>
                   <TouchableOpacity
                     onPress={() => guardedSuspend(u)}
-                    style={[
-                      styles.suspendBtn,
-                      {
+                    className="px-3 py-2 rounded-[10px] border"
+                    style={{
                         borderColor: suspended ? tc.primary : tc.danger,
-                      },
-                    ]}
+                      }}
                   >
                     <AppText
                       type="bold"
-                      style={{
-                        fontSize: 12.5,
-                        color: suspended ? tc.primary : tc.danger,
-                      }}
+                      className="text-[12.5px]"
+                      style={{ color: suspended ? tc.primary : tc.danger }}
                     >
                       {suspended ? "Reinstate" : "Suspend"}
                     </AppText>
@@ -423,123 +416,3 @@ export default function ModerationScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  centered: { alignItems: "center", justifyContent: "center", gap: 12, padding: 36 },
-  emptyText: { fontSize: 14, color: c.textMuted, textAlign: "center", marginTop: 16 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  backBtn: { padding: 2 },
-  title: { fontSize: 18, color: c.text },
-  tabs: {
-    flexDirection: "row",
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 13 },
-  tabText: { fontSize: 14.5 },
-  underline: {
-    position: "absolute",
-    bottom: 0,
-    height: 3,
-    width: 56,
-    borderRadius: 2,
-    backgroundColor: c.primary,
-  },
-  card: {
-    backgroundColor: c.surface,
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
-  },
-  cardHead: { flexDirection: "row", alignItems: "center", gap: 10 },
-  authorName: { fontSize: 14.5, color: c.text },
-  authorMeta: { fontSize: 12, color: c.textMuted, marginTop: 1 },
-  flagPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: c.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 9,
-  },
-  flagPillText: { fontSize: 11.5, color: "#1A1A1A" },
-  postTitle: { fontSize: 14.5, color: c.text, marginTop: 10 },
-  postBody: { fontSize: 13.5, color: c.textSecondary, marginTop: 5, lineHeight: 19 },
-  reasons: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
-  reasonChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  reasonChipText: { fontSize: 11.5, color: c.textMuted },
-  note: { fontSize: 12.5, color: c.textMuted, marginTop: 9, fontStyle: "italic" },
-  actions: { flexDirection: "row", gap: 10, marginTop: 14 },
-  secondaryBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    height: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  dangerBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    height: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  secondaryText: { fontSize: 13, color: c.text },
-  searchRow: { flexDirection: "row", gap: 9, marginBottom: 14 },
-  search: {
-    flex: 1,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.inputBackground,
-    color: c.text,
-    paddingHorizontal: 12,
-    fontSize: 14,
-  },
-  searchBtn: {
-    width: 46,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  userRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
-    paddingVertical: 11,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  suspendBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-}));

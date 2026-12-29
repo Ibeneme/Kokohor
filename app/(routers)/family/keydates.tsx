@@ -317,27 +317,27 @@ const KeyDatesPage = () => {
     const author = item.creator ? fullName(item.creator, "") : "";
 
     return (
-      <View style={[styles.eventCard, isPast && styles.eventCardPast]}>
-        <View style={styles.dateBox}>
-          <AppText style={styles.dateBoxMonth} type="bold">
+      <View className={`flex-row bg-card rounded-[16px] p-4 mb-3 border border-border ${isPast ? "opacity-70" : ""}`}>
+        <View className="w-15.5 h-15.5 bg-primary rounded-[12px] justify-center items-center mr-3.5">
+          <AppText className="text-[12px] text-primary-text tracking-[0.5px]" type="bold">
             {date.toLocaleString("en-GB", { month: "short" }).toUpperCase()}
           </AppText>
-          <AppText style={styles.dateBoxDay} type="bold">
+          <AppText className="text-[24px] text-primary-text leading-[28px]" type="bold">
             {date.getDate()}
           </AppText>
         </View>
 
-        <View style={styles.eventInfo}>
-          <View style={styles.titleRow}>
-            <AppText type="bold" style={styles.eventTitle} numberOfLines={2}>
+        <View className="flex-1 justify-center">
+          <View className="flex-row items-center gap-1.5 mb-1">
+            <AppText type="bold" className="text-[17px] text-text shrink" numberOfLines={2}>
               {item.title}
             </AppText>
             {isPrivate && <Lock size={14} color={colors.primary} />}
           </View>
 
-          <View style={styles.metaRow}>
+          <View className="flex-row items-center mt-1 gap-1.5">
             <Clock size={15} color={colors.textMuted} />
-            <AppText style={styles.metaText}>
+            <AppText className="text-[13.5px] text-text-muted shrink">
               {date.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
               {" · "}
               {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -345,31 +345,31 @@ const KeyDatesPage = () => {
           </View>
 
           {item.metadata?.place ? (
-            <View style={styles.metaRow}>
+            <View className="flex-row items-center mt-1 gap-1.5">
               <MapPin size={15} color={colors.textMuted} />
-              <AppText style={styles.metaText} numberOfLines={1}>
+              <AppText className="text-[13.5px] text-text-muted shrink" numberOfLines={1}>
                 {item.metadata.place}
               </AppText>
             </View>
           ) : null}
 
           {item.description ? (
-            <AppText style={styles.eventDescription} numberOfLines={3}>
+            <AppText className="text-[14px] text-text-secondary mt-2 leading-[20px]" numberOfLines={3}>
               {item.description}
             </AppText>
           ) : null}
 
-          {!!author && <AppText style={styles.byText}>Added by {item.isOwner ? "you" : author}</AppText>}
+          {!!author && <AppText className="text-[12px] text-text-muted mt-2">Added by {item.isOwner ? "you" : author}</AppText>}
 
           {MEETINGS && item.metadata?.meeting && filterMode === "upcoming" && (
             <TouchableOpacity
-              style={[styles.emptyBtn, { alignSelf: "flex-start", marginTop: 10 }]}
+              className="flex-row items-center gap-1.5 bg-primary px-4 py-[11px] rounded-[12px] mt-2.5 self-start"
               onPress={() => openMeeting(item)}
               disabled={!!openingId}
               accessibilityRole="button"
             >
               <Phone size={16} color={colors.primaryText} />
-              <AppText type="bold" style={styles.emptyBtnText}>
+              <AppText type="bold" className="text-primary-text text-[14px]">
                 {openingId === item._id ? "Opening..." : item.isOwner ? "Start meeting" : "Join meeting"}
               </AppText>
             </TouchableOpacity>
@@ -377,7 +377,7 @@ const KeyDatesPage = () => {
         </View>
 
         {(canEditItem || canDeleteItem) && (
-          <View style={styles.cardActions}>
+          <View className="justify-between items-center pl-2 gap-4.5">
             {canEditItem && (
               <TouchableOpacity hitSlop={12} onPress={() => openEdit(item)}>
                 <Edit3 size={19} color={colors.primary} />
@@ -397,12 +397,12 @@ const KeyDatesPage = () => {
   const showSpinner = loading && keyDates.length === 0 && !refreshing;
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
+      <View className="flex-row items-center justify-between px-4 py-3.5 bg-surface border-b border-b-divider">
         <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
           <ChevronLeft size={28} color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[20px] text-text">
           Key Dates
         </AppText>
         <TouchableOpacity onPress={openCreate} hitSlop={10}>
@@ -410,16 +410,16 @@ const KeyDatesPage = () => {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.filterContainer}>
+      <View className="flex-row mx-4 my-3 bg-surface-alt rounded-[12px] p-1">
         {(["upcoming", "past"] as const).map((m) => (
           <TouchableOpacity
             key={m}
-            style={[styles.filterTab, filterMode === m && styles.filterTabActive]}
+            className={`flex-1 py-[11px] items-center rounded-[9px] ${filterMode === m ? "bg-card" : ""}`}
             onPress={() => setFilterMode(m)}
           >
             <AppText
               type={filterMode === m ? "bold" : "medium"}
-              style={[styles.filterTabText, filterMode === m && styles.filterTabTextActive]}
+              className={`text-[15px] ${filterMode === m ? "text-text" : "text-text-muted"}`}
             >
               {m === "upcoming" ? "Upcoming" : "Past"}
             </AppText>
@@ -428,7 +428,7 @@ const KeyDatesPage = () => {
       </View>
 
       {showSpinner ? (
-        <View style={styles.loadingContainer}>
+        <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : (
@@ -436,21 +436,21 @@ const KeyDatesPage = () => {
           data={filteredData}
           keyExtractor={(i: any) => i._id}
           renderItem={renderEventCard}
-          contentContainerStyle={[styles.listContent, filteredData.length === 0 && { flexGrow: 1 }]}
+          contentContainerClassName={`px-4 pb-35 ${filteredData.length === 0 ? "grow" : ""}`}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
+            <View className="flex-1 justify-center items-center p-10 gap-3">
               <Calendar size={44} color={colors.border} />
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[15px] text-text-muted text-center leading-[22px]">
                 {filterMode === "upcoming"
                   ? "No upcoming events yet.\nAdd birthdays, anniversaries and family gatherings."
                   : "No past events."}
               </AppText>
               {filterMode === "upcoming" && (
-                <TouchableOpacity style={styles.emptyBtn} onPress={openCreate}>
+                <TouchableOpacity className="flex-row items-center gap-1.5 bg-primary px-4 py-[11px] rounded-[12px] mt-1" onPress={openCreate}>
                   <Plus size={18} color={colors.primaryText} />
-                  <AppText type="bold" style={styles.emptyBtnText}>
+                  <AppText type="bold" className="text-primary-text text-[14px]">
                     Add a key date
                   </AppText>
                 </TouchableOpacity>
@@ -460,18 +460,18 @@ const KeyDatesPage = () => {
         />
       )}
 
-      <TouchableOpacity style={styles.fab} onPress={openCreate} activeOpacity={0.85}>
+      <TouchableOpacity className="absolute right-6 bottom-24 w-15.5 h-15.5 rounded-[31px] bg-primary justify-center items-center" onPress={openCreate} activeOpacity={0.85}>
         <Plus size={30} color={colors.primaryText} />
       </TouchableOpacity>
 
       {/* ── CREATE / EDIT SHEET ─────────────────────────────── */}
       <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={closeModal}>
-        <View style={styles.modalOverlay}>
-          <Pressable style={{ flex: 1 }} onPress={closeModal} />
-          <KeyboardAvoidingView behavior="padding" style={Platform.OS === "web" && { maxHeight: "92%" }}>
-            <View style={[styles.modalContent, sheetBottomPadding(styles.modalContent, sheetInset)]}>
-              <View style={styles.modalHeader}>
-                <AppText type="bold" style={styles.modalTitle}>
+        <View className="flex-1 bg-overlay justify-end">
+          <Pressable className="flex-1" onPress={closeModal} />
+          <KeyboardAvoidingView behavior="padding" className={`${Platform.OS === "web" ? "max-h-[92%]" : ""}`}>
+            <View className="bg-modal-background rounded-tl-[28px] rounded-tr-[28px] max-h-[92%] web:max-h-full" style={sheetBottomPadding(styles.modalContent, sheetInset)}>
+              <View className="flex-row justify-between items-center px-6 py-4.5 border-b border-b-divider">
+                <AppText type="bold" className="text-[20px] text-text">
                   {selectedItem ? "Edit Key Date" : "New Key Date"}
                 </AppText>
                 <TouchableOpacity onPress={closeModal} hitSlop={10}>
@@ -479,20 +479,20 @@ const KeyDatesPage = () => {
                 </TouchableOpacity>
               </View>
 
-              <ScrollView style={styles.modalScroll} keyboardShouldPersistTaps="handled">
+              <ScrollView className="px-6 pt-1" keyboardShouldPersistTaps="handled">
                 {MEETINGS && (
-                  <View style={styles.visibilityRow}>
+                  <View className="flex-row gap-2.5">
                     {[false, true].map((m) => (
                       <TouchableOpacity
                         key={String(m)}
-                        style={[styles.visibilityOption, isMeeting === m && styles.visibilityOptionActive]}
+                        className={`flex-1 border rounded-[12px] p-3 ${isMeeting === m ? "border-primary bg-primary" : "border-border bg-input-background"}`}
                         onPress={() => setIsMeeting(m)}
                         activeOpacity={0.85}
                       >
-                        <AppText type="bold" style={[styles.visibilityLabel, isMeeting === m && { color: colors.primaryText }]}>
+                        <AppText type="bold" className={`text-[14px] ${isMeeting === m ? "text-primary-text" : "text-text"}`}>
                           {m ? "Meeting" : "Event"}
                         </AppText>
-                        <AppText style={[styles.visibilityHint, isMeeting === m && { color: colors.primaryText }]}>
+                        <AppText className={`text-[11.5px] mt-[3px] ${isMeeting === m ? "text-primary-text" : "text-text-muted"}`}>
                           {m ? "A voice call the family joins" : "A birthday, reunion or other date"}
                         </AppText>
                       </TouchableOpacity>
@@ -500,11 +500,11 @@ const KeyDatesPage = () => {
                   </View>
                 )}
 
-                <AppText type="bold" style={styles.formLabel}>
+                <AppText type="bold" className="text-[14px] text-text-secondary mt-4.5 mb-2">
                   Event Title *
                 </AppText>
                 <TextInput
-                  style={[styles.input, !!titleError && { borderColor: colors.danger }]}
+                  className={`bg-input-background border rounded-[12px] px-4 py-3.5 text-[16px] text-text ${!!titleError ? "border-danger" : "border-border"}`}
                   value={title}
                   onChangeText={(t) => {
                     setTitle(t);
@@ -513,19 +513,19 @@ const KeyDatesPage = () => {
                   placeholder="Birthday, anniversary, reunion..."
                   placeholderTextColor={colors.placeholder}
                 />
-                {!!titleError && <AppText style={styles.errorText}>{titleError}</AppText>}
+                {!!titleError && <AppText className="text-danger text-[12.5px] mt-1.5">{titleError}</AppText>}
 
-                <AppText type="bold" style={styles.formLabel}>
+                <AppText type="bold" className="text-[14px] text-text-secondary mt-4.5 mb-2">
                   Date & Time
                 </AppText>
                 <Pressable
-                  style={styles.datePickerTrigger}
+                  className="flex-row items-center bg-input-background border border-border rounded-[12px] p-4 gap-3"
                   onPress={() =>
                     Platform.OS === "android" ? openAndroidDateTimePicker() : setShowIOSPicker((v) => !v)
                   }
                 >
                   <Calendar size={20} color={colors.textMuted} />
-                  <AppText style={styles.dateText}>
+                  <AppText className="text-[16px] text-text flex-1">
                     {eventDate.toLocaleString([], {
                       weekday: "short",
                       day: "numeric",
@@ -538,7 +538,7 @@ const KeyDatesPage = () => {
                 </Pressable>
 
                 {Platform.OS !== "android" && showIOSPicker && (
-                  <View style={Platform.OS === "ios" && styles.iosPickerBox}>
+                  <View className={`${Platform.OS === "ios" ? "mt-2 rounded-[12px] border border-border bg-card overflow-hidden" : ""}`}>
                     <ThemedDateTimePicker
                       value={eventDate}
                       mode="datetime"
@@ -549,8 +549,8 @@ const KeyDatesPage = () => {
                       }}
                     />
                     {Platform.OS === "ios" && (
-                    <TouchableOpacity style={styles.iosDoneBtn} onPress={() => setShowIOSPicker(false)}>
-                      <AppText type="bold" style={{ color: colors.primary }}>
+                    <TouchableOpacity className="self-end px-4 py-2.5" onPress={() => setShowIOSPicker(false)}>
+                      <AppText type="bold" className="text-primary">
                         Done
                       </AppText>
                     </TouchableOpacity>
@@ -558,22 +558,22 @@ const KeyDatesPage = () => {
                   </View>
                 )}
 
-                <AppText type="bold" style={styles.formLabel}>
+                <AppText type="bold" className="text-[14px] text-text-secondary mt-4.5 mb-2">
                   Location
                 </AppText>
                 <TextInput
-                  style={styles.input}
+                  className="bg-input-background border border-border rounded-[12px] px-4 py-3.5 text-[16px] text-text"
                   value={place}
                   onChangeText={setPlace}
                   placeholder="City, venue or online"
                   placeholderTextColor={colors.placeholder}
                 />
 
-                <AppText type="bold" style={styles.formLabel}>
+                <AppText type="bold" className="text-[14px] text-text-secondary mt-4.5 mb-2">
                   Notes
                 </AppText>
                 <TextInput
-                  style={[styles.input, styles.textArea]}
+                  className="bg-input-background border border-border rounded-[12px] px-4 py-3.5 text-[16px] text-text min-h-24 pt-3.5"
                   value={description}
                   onChangeText={setDescription}
                   placeholder="Anything the family should know..."
@@ -585,23 +585,23 @@ const KeyDatesPage = () => {
 
                 {!isMeeting && (
                   <>
-                <AppText type="bold" style={styles.formLabel}>
+                <AppText type="bold" className="text-[14px] text-text-secondary mt-4.5 mb-2">
                   Who can see this
                 </AppText>
-                <View style={styles.visibilityRow}>
+                <View className="flex-row gap-2.5">
                   {VISIBILITY_OPTIONS.map((opt) => {
                     const active = visibility === opt.value;
                     return (
                       <TouchableOpacity
                         key={opt.value}
-                        style={[styles.visibilityOption, active && styles.visibilityOptionActive]}
+                        className={`flex-1 border rounded-[12px] p-3 ${active ? "border-primary bg-primary" : "border-border bg-input-background"}`}
                         onPress={() => setVisibility(opt.value)}
                         activeOpacity={0.85}
                       >
-                        <AppText type="bold" style={[styles.visibilityLabel, active && { color: colors.primaryText }]}>
+                        <AppText type="bold" className={`text-[14px] ${active ? "text-primary-text" : "text-text"}`}>
                           {opt.label}
                         </AppText>
-                        <AppText style={[styles.visibilityHint, active && { color: colors.primaryText }]}>
+                        <AppText className={`text-[11.5px] mt-[3px] ${active ? "text-primary-text" : "text-text-muted"}`}>
                           {opt.hint}
                         </AppText>
                       </TouchableOpacity>
@@ -612,20 +612,20 @@ const KeyDatesPage = () => {
                 )}
 
                 <TouchableOpacity
-                  style={[styles.saveBtn, isSaving && styles.saveBtnDisabled]}
+                  className={`mt-7 bg-primary rounded-[14px] py-[17px] items-center ${isSaving ? "opacity-60" : ""}`}
                   onPress={handleSave}
                   disabled={isSaving}
                 >
                   {isSaving ? (
                     <ActivityIndicator color={colors.primaryText} />
                   ) : (
-                    <AppText type="bold" style={styles.saveBtnText}>
+                    <AppText type="bold" className="text-primary-text text-[16px]">
                       {selectedItem ? "Update Event" : "Create Event"}
                     </AppText>
                   )}
                 </TouchableOpacity>
 
-                <View style={{ height: 40 }} />
+                <View className="h-10" />
               </ScrollView>
             </View>
           </KeyboardAvoidingView>
@@ -636,74 +636,6 @@ const KeyDatesPage = () => {
 };
 
 const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: c.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: c.divider,
-  },
-  headerTitle: { fontSize: 20, color: c.text },
-  filterContainer: {
-    flexDirection: "row",
-    marginHorizontal: 16,
-    marginVertical: 12,
-    backgroundColor: c.surfaceAlt,
-    borderRadius: 12,
-    padding: 4,
-  },
-  filterTab: { flex: 1, paddingVertical: 11, alignItems: "center", borderRadius: 9 },
-  filterTabActive: {
-    backgroundColor: c.card,
-  },
-  filterTabText: { fontSize: 15, color: c.textMuted },
-  filterTabTextActive: { color: c.text },
-  listContent: { paddingHorizontal: 16, paddingBottom: 140 },
-  eventCard: {
-    flexDirection: "row",
-    backgroundColor: c.card,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  eventCardPast: { opacity: 0.7 },
-  dateBox: {
-    width: 62,
-    height: 62,
-    backgroundColor: c.primary,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 14,
-  },
-  dateBoxMonth: { fontSize: 12, color: c.primaryText, letterSpacing: 0.5 },
-  dateBoxDay: { fontSize: 24, color: c.primaryText, lineHeight: 28 },
-  eventInfo: { flex: 1, justifyContent: "center" },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
-  eventTitle: { fontSize: 17, color: c.text, flexShrink: 1 },
-  metaRow: { flexDirection: "row", alignItems: "center", marginTop: 4, gap: 6 },
-  metaText: { fontSize: 13.5, color: c.textMuted, flexShrink: 1 },
-  eventDescription: { fontSize: 14, color: c.textSecondary, marginTop: 8, lineHeight: 20 },
-  byText: { fontSize: 12, color: c.textMuted, marginTop: 8 },
-  cardActions: { justifyContent: "space-between", alignItems: "center", paddingLeft: 8, gap: 18 },
-  fab: {
-    position: "absolute",
-    right: 24,
-    bottom: 96,
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: c.primary,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalOverlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
   modalContent: {
     backgroundColor: c.modalBackground,
     borderTopLeftRadius: 28,
@@ -711,85 +643,6 @@ const useStyles = makeThemedStyles((c) => ({
     // Browsers measure this against the wrapper above, which has the 92%.
     maxHeight: Platform.OS === "web" ? "100%" : "92%",
   },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: c.divider,
-  },
-  modalTitle: { fontSize: 20, color: c.text },
-  modalScroll: { paddingHorizontal: 24, paddingTop: 4 },
-  formLabel: { fontSize: 14, color: c.textSecondary, marginTop: 18, marginBottom: 8 },
-  input: {
-    backgroundColor: c.inputBackground,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: c.text,
-  },
-  errorText: { color: c.danger, fontSize: 12.5, marginTop: 6 },
-  textArea: { minHeight: 96, paddingTop: 14 },
-  datePickerTrigger: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.inputBackground,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
-  },
-  dateText: { fontSize: 16, color: c.text, flex: 1 },
-  iosPickerBox: {
-    marginTop: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.card,
-    overflow: "hidden",
-  },
-  iosDoneBtn: { alignSelf: "flex-end", paddingHorizontal: 16, paddingVertical: 10 },
-  visibilityRow: { flexDirection: "row", gap: 10 },
-  visibilityOption: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.inputBackground,
-    borderRadius: 12,
-    padding: 12,
-  },
-  visibilityOptionActive: { backgroundColor: c.primary, borderColor: c.primary },
-  visibilityLabel: { fontSize: 14, color: c.text },
-  visibilityHint: { fontSize: 11.5, color: c.textMuted, marginTop: 3 },
-  saveBtn: {
-    marginTop: 28,
-    backgroundColor: c.primary,
-    borderRadius: 14,
-    paddingVertical: 17,
-    alignItems: "center",
-  },
-  saveBtnDisabled: { opacity: 0.6 },
-  saveBtnText: { color: c.primaryText, fontSize: 16 },
-  loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
-  emptyContainer: { flex: 1, justifyContent: "center", alignItems: "center", padding: 40, gap: 12 },
-  emptyText: { fontSize: 15, color: c.textMuted, textAlign: "center", lineHeight: 22 },
-  emptyBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: c.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    borderRadius: 12,
-    marginTop: 4,
-  },
-  emptyBtnText: { color: c.primaryText, fontSize: 14 },
 }));
 
 export default KeyDatesPage;

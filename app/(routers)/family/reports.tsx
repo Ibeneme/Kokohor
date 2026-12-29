@@ -287,28 +287,28 @@ const ReportsPage = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* NAVBAR */}
-      <View style={[styles.navBar, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.navIcon}>
+      <View className="flex-row items-center px-4 h-15 border-b bg-surface border-b-divider">
+        <TouchableOpacity onPress={() => router.back()} className="p-2">
           <ArrowLeft size={24} color={colors.text} />
         </TouchableOpacity>
         {!isSearchVisible ? (
           <>
-            <AppText type="bold" style={[styles.navTitle, { color: colors.text }]}>
+            <AppText type="bold" className="flex-1 text-[18px] text-center text-text">
               {familyName} Reports
             </AppText>
             <TouchableOpacity
               onPress={() => setIsSearchVisible(true)}
-              style={styles.navIcon}
+              className="p-2"
             >
               <Search size={22} color={colors.text} />
             </TouchableOpacity>
           </>
         ) : (
-          <View style={[styles.searchContainer, { backgroundColor: colors.inputBackground }]}>
+          <View className="flex-1 flex-row items-center rounded-[8px] px-2.5 h-10 bg-input-background">
             <TextInput
-              style={[styles.searchInput, { color: colors.text }]}
+              className="flex-1 text-[15px] text-text"
               placeholder="Search reports..."
               placeholderTextColor={colors.placeholder}
               autoFocus
@@ -328,23 +328,18 @@ const ReportsPage = () => {
       </View>
 
       {/* TABS */}
-      <View style={styles.tabWrapper}>
-        <View style={[styles.tabBackground as any, { backgroundColor: colors.inputBackground }]}>
+      <View className="p-4">
+        <View className="flex-row rounded-[12px] p-1 bg-input-background">
           {["sent", "received"].map((t: any) => (
             <TouchableOpacity
               key={t}
-              style={[
-                styles.tabItem,
-                tab === t && [styles.tabActive, { backgroundColor: colors.card }],
-              ]}
+              className={`flex-1 py-2.5 items-center rounded-[10px] ${tab === t ? "bg-card" : ""}`}
+              style={[tab === t && styles.tabActive]}
               onPress={() => setTab(t)}
             >
               <AppText
                 type="bold"
-                style={[
-                  styles.tabTextBase,
-                  { color: tab === t ? colors.text : colors.textMuted },
-                ]}
+                className={`text-[13px] ${tab === t ? "text-text" : "text-text-muted"}`}
               >
                 {t.toUpperCase()}
               </AppText>
@@ -366,28 +361,31 @@ const ReportsPage = () => {
           const needsReadMore = workDone.length > 100;
 
           return (
-            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View className="rounded-[16px] mb-4 border overflow-hidden bg-card border-border">
               <View
-                style={[styles.cardAccent, { backgroundColor: visuals.color }]}
+                className="h-1"
+                style={{ backgroundColor: visuals.color }}
               />
-              <View style={styles.cardBody}>
-                <View style={styles.rowBetween}>
-                  <View style={{ flex: 1 }}>
-                    <AppText type="bold" style={[styles.reportTitle, { color: colors.text }]}>
+              <View className="p-4">
+                <View className="flex-row justify-between mb-3">
+                  <View className="flex-1">
+                    <AppText type="bold" className="text-[16px] text-text">
                       {item.title}
                     </AppText>
-                    <View style={styles.dateRow}>
+                    <View className="flex-row items-center gap-[5px] mt-1">
                       <Clock size={12} color={colors.textMuted} />
-                      <AppText style={[styles.dateLabel, { color: colors.textMuted }]}>
+                      <AppText className="text-[12px] text-text-muted">
                         {new Date(item.createdAt).toLocaleDateString()}
                       </AppText>
                     </View>
                   </View>
                   <View
-                    style={[styles.statusPill, { backgroundColor: visuals.bg }]}
+                    className="px-2.5 py-1 rounded-[12px]"
+                    style={{ backgroundColor: visuals.bg }}
                   >
                     <AppText
-                      style={[styles.statusPillText, { color: visuals.color }]}
+                      className="text-[11px] font-extrabold"
+                      style={{ color: visuals.color }}
                     >
                       {status}
                     </AppText>
@@ -395,9 +393,9 @@ const ReportsPage = () => {
                 </View>
 
                 {/* WORK DONE SECTION WITH READ MORE */}
-                <View style={styles.contentSection}>
+                <View className="mb-[15px]">
                   <AppText
-                    style={[styles.reportPreview, { color: colors.textMuted }]}
+                    className="text-[14px] leading-[20px] text-text-muted"
                     numberOfLines={isExpanded ? undefined : 3}
                   >
                     {workDone}
@@ -405,49 +403,47 @@ const ReportsPage = () => {
                   {needsReadMore && (
                     <TouchableOpacity
                       onPress={() => toggleExpand(item._id)}
-                      style={styles.readMoreBtn}
+                      className="mt-1"
                     >
-                      <AppText type="bold" style={[styles.readMoreText, { color: colors.primary }]}>
+                      <AppText type="bold" className="text-[12px] text-primary">
                         {isExpanded ? "Show Less" : "Read More..."}
                       </AppText>
                     </TouchableOpacity>
                   )}
                 </View>
 
-                <View style={styles.progressRow}>
-                  <View style={[styles.progressTrack, { backgroundColor: colors.border }]}>
+                <View className="flex-row items-center gap-3 mb-4.5">
+                  <View className="flex-1 h-1.5 rounded-[3px] overflow-hidden bg-border">
                     <View
-                      style={[
-                        styles.progressIndicator,
-                        {
+                      className="h-full"
+                      style={{
                           width: `${completionPercentage}%`,
                           backgroundColor: visuals.color,
-                        },
-                      ]}
+                        }}
                     />
                   </View>
-                  <AppText style={[styles.progressValue, { color: colors.text }]}>
+                  <AppText className="text-[12px] font-bold text-text">
                     {completionPercentage}%
                   </AppText>
                 </View>
-                <View style={[styles.cardActions, { borderTopColor: colors.divider }]}>
+                <View className="flex-row justify-between border-t pt-3 border-t-divider">
                   <TouchableOpacity
-                    style={styles.commentTrigger}
+                    className="flex-row items-center gap-1.5"
                     onPress={() => {
                       setActiveReport(item);
                       setCommentModalVisible(true);
                     }}
                   >
                     <MessageSquare size={18} color={colors.textMuted} />
-                    <AppText style={[styles.commentStats, { color: colors.textMuted }]}>
+                    <AppText className="text-[14px] text-text-muted">
                       {item.comments?.filter((c) => !c.isDeleted).length || 0}
                     </AppText>
                   </TouchableOpacity>
                   {author?._id === currentUserId && (
-                    <View style={styles.ownerControls}>
+                    <View className="flex-row gap-4">
                       <TouchableOpacity
                         onPress={() => openEditModal(item)}
-                        style={styles.iconButton}
+                        className="p-0.5"
                       >
                         <Edit size={18} color={colors.textMuted} />
                       </TouchableOpacity>
@@ -456,7 +452,7 @@ const ReportsPage = () => {
                           setReportToDelete(item._id);
                           setDeleteModalVisible(true);
                         }}
-                        style={styles.iconButton}
+                        className="p-0.5"
                       >
                         <Trash2 size={18} color={colors.danger} />
                       </TouchableOpacity>
@@ -467,7 +463,7 @@ const ReportsPage = () => {
             </View>
           );
         }}
-        contentContainerStyle={styles.scrollList}
+        contentContainerClassName="p-4 pb-25"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -479,7 +475,7 @@ const ReportsPage = () => {
       />
 
       <TouchableOpacity
-        style={[styles.floatingButton, { backgroundColor: colors.text }]}
+        className="absolute bottom-24 right-6 w-15 h-15 rounded-[30px] justify-center items-center bg-text"
         onPress={() => openEditModal()}
       >
         <Plus size={28} color={colors.background} />
@@ -489,21 +485,21 @@ const ReportsPage = () => {
       <Modal visible={modalVisible} transparent animationType="slide">
         <KeyboardAvoidingView
           behavior="padding"
-          style={[styles.fullOverlay, { backgroundColor: colors.overlay }]}
+          className="flex-1 justify-end bg-overlay"
         >
-          <View style={[styles.bottomSheet, { backgroundColor: colors.modalBackground }, sheetBottomPadding(styles.bottomSheet, sheetInset)]}>
-            <View style={[styles.sheetHeader, { borderBottomColor: colors.divider }]}>
+          <View className="rounded-tl-[28px] rounded-tr-[28px] max-h-[90%] bg-modal-background" style={sheetBottomPadding(styles.bottomSheet, sheetInset)}>
+            <View className="flex-row justify-between p-5 border-b border-b-divider">
               <TouchableOpacity onPress={() => setModalVisible(false)}>
                 <X size={24} color={colors.text} />
               </TouchableOpacity>
-              <AppText type="bold" style={[styles.sheetTitle, { color: colors.text }]}>
+              <AppText type="bold" className="text-[18px] text-text">
                 {editingId ? "Update Report" : "New Report"}
               </AppText>
               <TouchableOpacity onPress={handleSaveReport}>
                 {isSubmitting ? (
                   <ActivityIndicator size="small" color={colors.primary} />
                 ) : (
-                  <AppText type="bold" style={{ color: colors.primary }}>
+                  <AppText type="bold" className="text-primary">
                     Save
                   </AppText>
                 )}
@@ -511,65 +507,57 @@ const ReportsPage = () => {
             </View>
 
             <ScrollView
-              style={styles.sheetBody}
+              className="p-5"
               showsVerticalScrollIndicator={false}
             >
-              <AppText style={[styles.inputLabel, { color: colors.text }]}>Report Title *</AppText>
+              <AppText className="text-[14px] font-bold mb-2.5 text-text">Report Title *</AppText>
               <TextInput
-                style={[styles.textInput, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+                className="border rounded-[12px] p-3 mb-5 bg-input-background border-border text-text"
                 value={form.reportName}
                 onChangeText={(t) => setForm({ ...form, reportName: t })}
                 placeholder="Enter title..."
                 placeholderTextColor={colors.placeholder}
               />
-              <AppText style={[styles.inputLabel, { color: colors.text }]}>Work Details *</AppText>
+              <AppText className="text-[14px] font-bold mb-2.5 text-text">Work Details *</AppText>
               <TextInput
-                style={[styles.textInput, styles.longInput, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+                className="border rounded-[12px] p-3 mb-5 h-25 bg-input-background border-border text-text"
+                style={styles.longInput}
                 value={form.workDone}
                 onChangeText={(t) => setForm({ ...form, workDone: t })}
                 multiline
                 placeholder="What did you achieve?"
                 placeholderTextColor={colors.placeholder}
               />
-              <AppText style={[styles.inputLabel, { color: colors.text }]}>Status</AppText>
-              <View style={styles.statusGrid}>
+              <AppText className="text-[14px] font-bold mb-2.5 text-text">Status</AppText>
+              <View className="flex-row flex-wrap gap-2.5 mb-5">
                 {STATUS_OPTIONS.map((opt) => (
                   <TouchableOpacity
                     key={opt.label}
                     onPress={() => setForm({ ...form, status: opt.label })}
-                    style={[
-                      styles.statusItem,
-                      { borderColor: colors.border },
-                      form.status === opt.label && {
+                    className="flex-row items-center gap-2 p-2.5 rounded-[12px] border-[1.5px] border-border"
+                    style={[form.status === opt.label && {
                         borderColor: opt.color,
                         backgroundColor: opt.color + "15",
-                      },
-                    ]}
+                      }]}
                   >
                     <opt.icon
                       size={18}
                       color={form.status === opt.label ? opt.color : colors.textMuted}
                     />
                     <AppText
-                      style={[
-                        styles.statusItemText,
-                        { color: colors.textMuted },
-                        form.status === opt.label && {
-                          color: opt.color,
-                          fontWeight: "bold",
-                        },
-                      ]}
+                      className={`text-[13px] text-text-muted ${form.status === opt.label ? "font-bold" : ""}`}
+                      style={[form.status === opt.label && { color: opt.color }]}
                     >
                       {opt.label}
                     </AppText>
                   </TouchableOpacity>
                 ))}
               </View>
-              <AppText style={[styles.inputLabel, { color: colors.text }]}>
+              <AppText className="text-[14px] font-bold mb-2.5 text-text">
                 Completion ({form.completionPercentage}%)
               </AppText>
               <TextInput
-                style={[styles.textInput, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+                className="border rounded-[12px] p-3 mb-5 bg-input-background border-border text-text"
                 keyboardType="numeric"
                 value={form.completionPercentage}
                 onChangeText={(t) =>
@@ -577,14 +565,14 @@ const ReportsPage = () => {
                 }
                 placeholderTextColor={colors.placeholder}
               />
-              <AppText style={[styles.inputLabel, { color: colors.text }]}>Shared With</AppText>
+              <AppText className="text-[14px] font-bold mb-2.5 text-text">Shared With</AppText>
               <TouchableOpacity
-                style={[styles.dropdownTrigger, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+                className="flex-row justify-between items-center border rounded-[12px] p-3.5 mb-2.5 bg-input-background border-border"
                 onPress={() => setMemberDropdownVisible(true)}
               >
-                <View style={styles.rowCenter}>
+                <View className="flex-row items-center gap-2.5">
                   <UserPlus size={18} color={colors.textMuted} />
-                  <AppText style={[styles.dropdownPlaceholder, { color: colors.textMuted }]}>
+                  <AppText className="text-[14px] text-text-muted">
                     {form.sharedWith.length > 0
                       ? `${form.sharedWith.length} Members Selected`
                       : "Select team members"}
@@ -603,12 +591,12 @@ const ReportsPage = () => {
                 value={form.sharedWith}
                 onSelect={toggleMemberSelection}
               />
-              <View style={styles.chipContainer}>
+              <View className="flex-row flex-wrap gap-2 mb-5">
                 {members
                   .filter((m: any) => form.sharedWith.includes(m._id))
                   .map((m: any) => (
-                    <View key={m._id} style={[styles.selectedChip, { backgroundColor: colors.text }]}>
-                      <AppText style={[styles.chipText, { color: colors.background }]}>{m.firstName}</AppText>
+                    <View key={m._id} className="flex-row items-center gap-1.5 py-1.5 px-3 rounded-[20px] bg-text">
+                      <AppText className="text-[12px] font-bold text-background">{m.firstName}</AppText>
                       <TouchableOpacity
                         onPress={() => toggleMemberSelection(m._id)}
                       >
@@ -624,10 +612,10 @@ const ReportsPage = () => {
 
       {/* FEEDBACK (COMMENTS) MODAL */}
       <Modal visible={commentModalVisible} transparent animationType="slide">
-        <View style={[styles.fullOverlay, { backgroundColor: colors.overlay }]}>
-          <View style={[styles.bottomSheet, { height: "80%", backgroundColor: colors.modalBackground }, sheetBottomPadding(styles.bottomSheet, sheetInset)]}>
-            <View style={[styles.sheetHeader, { borderBottomColor: colors.divider }]}>
-              <AppText type="bold" style={[styles.sheetTitle, { color: colors.text }]}>
+        <View className="flex-1 justify-end bg-overlay">
+          <View className="rounded-tl-[28px] rounded-tr-[28px] max-h-[90%] h-[80%] bg-modal-background" style={sheetBottomPadding(styles.bottomSheet, sheetInset)}>
+            <View className="flex-row justify-between p-5 border-b border-b-divider">
+              <AppText type="bold" className="text-[18px] text-text">
                 Feedback
               </AppText>
               <TouchableOpacity onPress={() => setCommentModalVisible(false)}>
@@ -637,7 +625,7 @@ const ReportsPage = () => {
             <FlatList
               data={activeReport?.comments?.filter((c) => !c.isDeleted) || []}
               keyExtractor={(item) => item._id}
-              contentContainerStyle={{ padding: 20 }}
+              contentContainerClassName="p-5"
               renderItem={({ item }) => {
                 const commentAuthor =
                   typeof item.author === "object" ? item.author : null;
@@ -648,16 +636,13 @@ const ReportsPage = () => {
 
                 return (
                   <View
-                    style={[
-                      styles.commentBubble,
-                      isMine && styles.commentBubbleSent,
-                    ]}
+                    className={`mb-5 max-w-[85%] ${isMine ? "self-end" : "self-start"}`}
                   >
-                    <View style={styles.commentHeader}>
-                      <AppText style={[styles.commentAuthor, { color: colors.textMuted }]}>
+                    <View className="flex-row justify-between mb-1 px-1">
+                      <AppText className="text-[11px] font-bold text-text-muted">
                         {isMine ? "You" : authorName}
                       </AppText>
-                      <AppText style={[styles.commentDate, { color: colors.textMuted }]}>
+                      <AppText className="text-[10px] ml-2 text-text-muted">
                         {new Date(item.createdAt).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -665,18 +650,10 @@ const ReportsPage = () => {
                       </AppText>
                     </View>
                     <View
-                      style={[
-                        styles.commentMessageContainer,
-                        { backgroundColor: colors.inputBackground },
-                        isMine && { backgroundColor: colors.chatBubbleMine, borderTopLeftRadius: 16, borderTopRightRadius: 4 },
-                      ]}
+                      className={`p-3 rounded-[16px] ${isMine ? "rounded-tl-[16px] bg-chat-bubble-mine" : "rounded-tl-[4px] bg-input-background"} ${isMine ? "rounded-tr-[4px]" : ""}`}
                     >
                       <AppText
-                        style={[
-                          styles.commentMessage,
-                          { color: colors.text },
-                          isMine && { color: colors.chatBubbleMineText },
-                        ]}
+                        className={`text-[14px] leading-[20px] ${isMine ? "text-chat-bubble-mine-text" : "text-text"}`}
                       >
                         {item.text}
                       </AppText>
@@ -685,17 +662,17 @@ const ReportsPage = () => {
                 );
               }}
               ListEmptyComponent={
-                <View style={styles.emptyComments}>
+                <View className="flex-1 justify-center items-center py-12.5">
                   <MessageSquare size={48} color={colors.border} />
-                  <AppText style={{ color: colors.textMuted, marginTop: 10 }}>
+                  <AppText className="text-text-muted mt-2.5">
                     No feedback yet.
                   </AppText>
                 </View>
               }
             />
-            <View style={[styles.commentComposer, { borderTopColor: colors.divider, backgroundColor: colors.modalBackground }]}>
+            <View className="flex-row p-4 border-t items-center border-t-divider bg-modal-background">
               <TextInput
-                style={[styles.composerInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
+                className="flex-1 rounded-[20px] px-4 py-2.5 max-h-25 mr-2.5 text-[15px] bg-input-background text-text"
                 placeholder="Type your feedback..."
                 placeholderTextColor={colors.placeholder}
                 value={commentText}
@@ -703,7 +680,7 @@ const ReportsPage = () => {
                 multiline
               />
               <TouchableOpacity
-                style={[styles.composerSend, { backgroundColor: colors.text }]}
+                className="w-11 h-11 rounded-[22px] justify-center items-center bg-text"
                 onPress={handlePostComment}
                 disabled={isSendingComment || !commentText.trim()}
               >
@@ -720,28 +697,28 @@ const ReportsPage = () => {
 
       {/* DELETE CONFIRMATION */}
       <Modal visible={deleteModalVisible} transparent animationType="fade">
-        <View style={[styles.centeredDim, { backgroundColor: colors.overlay }]}>
-          <View style={[styles.confirmBox, { backgroundColor: colors.modalBackground }]}>
+        <View className="flex-1 justify-center items-center bg-overlay">
+          <View className="w-[85%] rounded-[24px] p-6 bg-modal-background">
             <AlertTriangle
               size={40}
               color={colors.danger}
               style={{ alignSelf: "center", marginBottom: 15 }}
             />
-            <AppText type="bold" style={[styles.confirmTitle, { color: colors.text }]}>
+            <AppText type="bold" className="text-[18px] text-center mb-5 text-text">
               Delete Report?
             </AppText>
-            <View style={styles.confirmButtons as any}>
+            <View className="flex-row gap-3">
               <TouchableOpacity
-                style={[styles.cancelAction, { backgroundColor: colors.inputBackground }]}
+                className="flex-1 h-12.5 rounded-[12px] justify-center items-center bg-input-background"
                 onPress={() => setDeleteModalVisible(false)}
               >
-                <AppText style={{ color: colors.text }}>Cancel</AppText>
+                <AppText className="text-text">Cancel</AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.deleteAction, { backgroundColor: colors.danger }]}
+                className="flex-1 h-12.5 rounded-[12px] justify-center items-center bg-danger"
                 onPress={confirmDelete}
               >
-                <AppText style={{ color: colors.background }}>Delete</AppText>
+                <AppText className="text-background">Delete</AppText>
               </TouchableOpacity>
             </View>
           </View>
@@ -752,236 +729,13 @@ const ReportsPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  navBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    height: 60,
-    borderBottomWidth: 1,
-  },
-  navTitle: { flex: 1, fontSize: 18, textAlign: "center" },
-  navIcon: { padding: 8 },
-  searchContainer: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    height: 40,
-  },
-  searchInput: { flex: 1, fontSize: 15 },
-  tabWrapper: { padding: 16 },
-  tabBackground: {
-    flexDirection: "row",
-    borderRadius: 12,
-    padding: 4,
-  },
-  tabItem: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 10,
-  },
   tabActive: { elevation: 2 },
-  tabTextBase: { fontSize: 13 },
-  scrollList: { padding: 16, paddingBottom: 100 },
-  card: {
-    borderRadius: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  cardAccent: { height: 4 },
-  cardBody: { padding: 16 },
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  reportTitle: { fontSize: 16 },
-  dateRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
-  dateLabel: { fontSize: 12 },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
-  statusPillText: { fontSize: 11, fontWeight: "800" },
-  contentSection: { marginBottom: 15 },
-  reportPreview: { fontSize: 14, lineHeight: 20 },
-  readMoreBtn: { marginTop: 4 },
-  readMoreText: { fontSize: 12 },
-  progressRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 18,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 6,
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  progressIndicator: { height: "100%" },
-  progressValue: { fontSize: 12, fontWeight: "bold" },
-  cardActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    paddingTop: 12,
-  },
-  commentTrigger: { flexDirection: "row", alignItems: "center", gap: 6 },
-  commentStats: { fontSize: 14 },
-  ownerControls: { flexDirection: "row", gap: 16 },
-  iconButton: { padding: 2 },
-  floatingButton: {
-    position: "absolute",
-    bottom: 96,
-    right: 24,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  fullOverlay: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
   bottomSheet: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     maxHeight: "90%",
   },
-  sheetHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    padding: 20,
-    borderBottomWidth: 1,
-  },
-  sheetTitle: { fontSize: 18 },
-  sheetBody: { padding: 20 },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: 10,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 20,
-  },
-  longInput: { height: 100, textAlignVertical: "top" },
-  statusGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginBottom: 20,
-  },
-  statusItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    padding: 10,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  statusItemText: { fontSize: 13 },
-  dropdownTrigger: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-  },
-  rowCenter: { flexDirection: "row", alignItems: "center", gap: 10 },
-  dropdownPlaceholder: { fontSize: 14 },
-  chipContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 20,
-  },
-  selectedChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-  },
-  chipText: { fontSize: 12, fontWeight: "bold" },
-  centeredDim: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  confirmBox: {
-    width: "85%",
-    borderRadius: 24,
-    padding: 24,
-  },
-  confirmTitle: { fontSize: 18, textAlign: "center", marginBottom: 20 },
-  confirmButtons: { flexDirection: "row", gap: 12 },
-  cancelAction: {
-    flex: 1,
-    height: 50,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  deleteAction: {
-    flex: 1,
-    height: 50,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  commentBubble: { marginBottom: 20, maxWidth: "85%", alignSelf: "flex-start" },
-  commentBubbleSent: { alignSelf: "flex-end" },
-  commentHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 4,
-    paddingHorizontal: 4,
-  },
-  commentAuthor: { fontSize: 11, fontWeight: "bold" },
-  commentDate: { fontSize: 10, marginLeft: 8 },
-  commentMessageContainer: {
-    padding: 12,
-    borderRadius: 16,
-    borderTopLeftRadius: 4,
-  },
-  commentMessage: { fontSize: 14, lineHeight: 20 },
-  commentComposer: {
-    flexDirection: "row",
-    padding: 16,
-    borderTopWidth: 1,
-    alignItems: "center",
-  },
-  composerInput: {
-    flex: 1,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    maxHeight: 100,
-    marginRight: 10,
-    fontSize: 15,
-  },
-  composerSend: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyComments: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingVertical: 50,
-  },
+  longInput: { textAlignVertical: "top" },
 });
 
 export default ReportsPage;

@@ -92,7 +92,7 @@ function Bar({ styles, colors, icon, title, subtitle, muted, onOpen, onMute, onE
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onOpen} style={styles.bar}>
       <View style={styles.icon}>{icon}</View>
-      <View style={{ flex: 1 }}>
+      <View className="flex-1">
         <AppText type="bold" style={styles.title} numberOfLines={1}>
           {title}
         </AppText>

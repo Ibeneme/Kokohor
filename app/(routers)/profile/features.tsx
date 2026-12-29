@@ -5,7 +5,6 @@ import { useRouter } from "expo-router";
 import { ChevronLeft, Ban } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 import { useFeatureFlags } from "@/src/contexts/FeatureFlagsProvider";
@@ -26,7 +25,6 @@ interface CatalogItem {
  * because the app ships over OTA on a different cadence.
  */
 export default function FeaturesScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const { refresh } = useFeatureFlags();
@@ -75,22 +73,22 @@ export default function FeaturesScreen() {
   const goBack = useTapGuard(() => router.back());
 
   const header = (
-    <View style={styles.header}>
-      <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={10}>
+    <View className="flex-row items-center justify-between px-3.5 py-3 border-b-[0.5px] border-b-border">
+      <TouchableOpacity onPress={goBack} className="p-0.5" hitSlop={10}>
         <ChevronLeft size={24} color={tc.text} />
       </TouchableOpacity>
-      <AppText type="bold" style={styles.title}>
+      <AppText type="bold" className="text-[18px] text-text">
         Features
       </AppText>
-      <View style={{ width: 24 }} />
+      <View className="w-6" />
     </View>
   );
 
   if (canManage === null) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center gap-3 p-8">
           <ActivityIndicator color={tc.primary} />
         </View>
       </SafeAreaView>
@@ -99,11 +97,11 @@ export default function FeaturesScreen() {
 
   if (!canManage) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center gap-3 p-8">
           <Ban size={30} color={tc.textMuted} />
-          <AppText style={styles.muted}>
+          <AppText className="text-[14px] text-text-muted text-center">
             This section isn't available on your account.
           </AppText>
         </View>
@@ -112,22 +110,22 @@ export default function FeaturesScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {header}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-        <AppText style={styles.intro}>
+      <ScrollView contentContainerClassName="p-4 pb-12">
+        <AppText className="text-[13px] text-text-muted leading-[19px] mb-3.5">
           Turning a feature off hides its entry points and makes the server
           refuse the matching actions. Everything else keeps working.
         </AppText>
 
         {(catalog || []).map((f) => (
-          <View key={f.key} style={styles.card}>
-            <View style={styles.row}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
-                <AppText type="bold" style={styles.label}>
+          <View key={f.key} className="bg-surface rounded-[16px] p-4 mb-3">
+            <View className="flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <AppText type="bold" className="text-[15.5px] text-text">
                   {f.label}
                 </AppText>
-                <AppText style={styles.desc}>{f.description}</AppText>
+                <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">{f.description}</AppText>
               </View>
               <Switch
                 value={f.enabled}
@@ -137,7 +135,7 @@ export default function FeaturesScreen() {
               />
             </View>
             {!f.enabled && (
-              <AppText style={styles.off}>
+              <AppText className="text-[12px] text-text-secondary mt-3">
                 Off — hidden in the app and refused by the server.
               </AppText>
             )}
@@ -147,26 +145,3 @@ export default function FeaturesScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
-  muted: { fontSize: 14, color: c.textMuted, textAlign: "center" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  backBtn: { padding: 2 },
-  title: { fontSize: 18, color: c.text },
-  intro: { fontSize: 13, color: c.textMuted, lineHeight: 19, marginBottom: 14 },
-  card: { backgroundColor: c.surface, borderRadius: 16, padding: 16, marginBottom: 12 },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  label: { fontSize: 15.5, color: c.text },
-  desc: { fontSize: 12.8, color: c.textMuted, marginTop: 3, lineHeight: 18 },
-  off: { fontSize: 12, color: c.textSecondary, marginTop: 12 },
-}));

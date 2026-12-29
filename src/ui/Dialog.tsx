@@ -327,39 +327,32 @@ function DialogView({
         />
         <Animated.View
           accessibilityRole="alert"
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.modalBackground,
-              borderColor: colors.border,
-              opacity: anim,
-              transform: [
+          className="w-full max-w-95 rounded-[22px] px-5 pt-5.5 pb-4.5 items-center bg-modal-background border-border"
+          style={[styles.card, { opacity: anim, transform: [
                 {
                   scale: anim.interpolate({
                     inputRange: [0, 1],
                     outputRange: [0.94, 1],
                   }),
                 },
-              ],
-            },
-          ]}
+              ] }]}
         >
-          <View style={[styles.iconWrap, { backgroundColor: toneSoft }]}>
+          <View className="w-12 h-12 rounded-[24px] items-center justify-center mb-3" style={{ backgroundColor: toneSoft }}>
             <ToneIcon size={24} color={toneColor} />
           </View>
 
           {!!dialog.title && (
-            <AppText type="bold" style={[styles.title, { color: colors.text }]}>
+            <AppText type="bold" className="text-[17px] text-center mb-1.5 text-text">
               {dialog.title}
             </AppText>
           )}
           {!!dialog.message && (
-            <AppText style={[styles.message, { color: colors.textMuted }]}>
+            <AppText className="text-[14px] leading-[20px] text-center text-text-muted">
               {dialog.message}
             </AppText>
           )}
 
-          <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
+          <View className={`gap-2.5 mt-5 self-stretch ${stacked ? "flex-col" : "flex-row"}`}>
             {(stacked ? [...ordered].reverse() : ordered).map((b, i, arr) => {
               const isMain = stacked ? i === 0 : i === arr.length - 1;
               const st = buttonStyle(b, isMain);
@@ -367,7 +360,8 @@ function DialogView({
                 <TouchableOpacity
                   key={`${b.text}-${i}`}
                   activeOpacity={0.85}
-                  style={[styles.button, !stacked && styles.buttonFlex, st.box]}
+                  className={`h-11.5 rounded-[14px] items-center justify-center px-3.5 ${!stacked ? "flex-1" : ""}`}
+                  style={st.box}
                   onPress={() =>
                     finish(() => {
                       b.onPress?.();
@@ -377,7 +371,8 @@ function DialogView({
                 >
                   <AppText
                     type="bold"
-                    style={[styles.buttonText, { color: st.text }]}
+                    className="text-[15px]"
+                    style={{ color: st.text }}
                     numberOfLines={1}
                   >
                     {b.text || "OK"}
@@ -400,40 +395,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  card: {
-    width: "100%",
-    maxWidth: 380,
-    borderRadius: 22,
-    paddingHorizontal: 20,
-    paddingTop: 22,
-    paddingBottom: 18,
-    alignItems: "center",
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  iconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  title: { fontSize: 17, textAlign: "center", marginBottom: 6 },
-  message: { fontSize: 14, lineHeight: 20, textAlign: "center" },
-  buttons: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 20,
-    alignSelf: "stretch",
-  },
-  buttonsStacked: { flexDirection: "column" },
-  button: {
-    height: 46,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 14,
-  },
-  buttonFlex: { flex: 1 },
-  buttonText: { fontSize: 15 },
+  card: { borderWidth: StyleSheet.hairlineWidth },
 });

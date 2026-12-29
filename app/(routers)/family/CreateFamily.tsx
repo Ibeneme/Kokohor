@@ -104,48 +104,49 @@ const CreateFamilyPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={{ flex: 1 }}
+        className="flex-1"
       >
         {/* Header */}
-        <View style={styles.header}>
+        <View className="flex-row items-center justify-between px-4 h-15 bg-background border-b border-b-border">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.backBtn}
+            className="w-10 h-10 items-center justify-center"
           >
             <ChevronLeft size={24} color={tc.text} />
           </TouchableOpacity>
-          <AppText type="bold" style={styles.headerTitle}>
+          <AppText type="bold" className="text-[13px] tracking-[1.5px] text-text">
             CREATE CIRCLE
           </AppText>
-          <View style={{ width: 40 }} />
+          <View className="w-10" />
         </View>
 
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerClassName="px-6 pt-5 pb-10"
         >
-          <View style={styles.heroSection}>
-            <AppText type="bold" style={styles.heroTitle}>
+          <View className="mb-7.5">
+            <AppText type="bold" className="text-[34px] text-text leading-[40px] mb-3">
               Start Your{"\n"}
               <AppText
                 type="bold"
-                style={[styles.heroTitleAccent, { color: currentTheme.color }]}
+                className="text-[34px] leading-[40px]"
+                style={{ color: currentTheme.color }}
               >
                 Family Circle.
               </AppText>
             </AppText>
-            <AppText style={styles.heroSub}>
+            <AppText className="text-[15px] text-text-muted leading-[22px]">
               Organize your family, team, or community in a colorful private
               space.
             </AppText>
           </View>
 
           {/* Type Selection (Pills) */}
-          <AppText style={styles.sectionLabel}>CHOOSE CATEGORY</AppText>
-          <View style={styles.typeGrid}>
+          <AppText className="text-[11px] text-text-muted tracking-[1px] mb-[15px] font-extrabold">CHOOSE CATEGORY</AppText>
+          <View className="flex-row flex-wrap gap-3 mb-[35px]">
             {familyTypes.map((type) => {
               const isSelected = selectedType === type.title;
               const theme = categoryThemes[type.title] || {
@@ -157,26 +158,19 @@ const CreateFamilyPage = () => {
                 <TouchableOpacity
                   key={type.id}
                   activeOpacity={0.7}
-                  style={[
-                    styles.typePill,
-                    {
+                  className="flex-row items-center px-4 py-3 rounded-[16px] border-[1.5px]"
+                  style={{
                       backgroundColor: isSelected ? theme.bg : tc.background,
                       borderColor: isSelected ? theme.color : "#E5E7EB",
-                    },
-                    isSelected && {
-                    },
-                  ]}
+                    }}
                   onPress={() => setSelectedType(type.title)}
                 >
                   {React.cloneElement(type.icon as React.ReactElement, {
                     color: isSelected ? theme.color : tc.textMuted,
                   })}
                   <AppText
-                    style={[
-                      styles.typeText,
-                      { color: isSelected ? theme.color : tc.textMuted },
-                      isSelected && { fontWeight: "800" },
-                    ]}
+                    className={`ml-2 text-[13px] ${isSelected ? "font-extrabold" : "font-semibold"}`}
+                    style={{ color: isSelected ? theme.color : tc.textMuted }}
                   >
                     {type.title}
                   </AppText>
@@ -186,20 +180,19 @@ const CreateFamilyPage = () => {
           </View>
 
           {/* Input Fields */}
-          <View style={styles.formSection}>
+          <View className="gap-7">
             <View
-              style={[
-                styles.inputContainer,
-                { borderBottomColor: currentTheme.color },
-              ]}
+              className="border-b-2 pb-1"
+              style={{ borderBottomColor: currentTheme.color }}
             >
               <AppText
-                style={[styles.inputLabel, { color: currentTheme.color }]}
+                className="text-[10px] font-extrabold mb-1 tracking-[0.5px]"
+                style={{ color: currentTheme.color }}
               >
                 FAMILY OR GROUP NAME
               </AppText>
               <TextInput
-                style={styles.textInput}
+                className="text-text text-[18px] font-semibold py-2.5"
                 placeholder="The Smith Family"
                 placeholderTextColor={tc.placeholder}
                 value={familyName}
@@ -207,18 +200,18 @@ const CreateFamilyPage = () => {
               />
             </View>
             <View
-              style={[
-                styles.inputContainer,
-                { borderBottomColor: currentTheme.color },
-              ]}
+              className="border-b-2 pb-1"
+              style={{ borderBottomColor: currentTheme.color }}
             >
               <AppText
-                style={[styles.inputLabel, { color: currentTheme.color }]}
+                className="text-[10px] font-extrabold mb-1 tracking-[0.5px]"
+                style={{ color: currentTheme.color }}
               >
                 DESCRIPTION (OPTIONAL)
               </AppText>
               <TextInput
-                style={[styles.textInput, styles.textArea]}
+                className="text-text text-[15px] font-semibold py-2.5 min-h-20"
+                style={styles.textArea}
                 placeholder="Share the purpose of this circle..."
                 placeholderTextColor={tc.placeholder}
                 multiline
@@ -231,25 +224,19 @@ const CreateFamilyPage = () => {
 
           {/* Large Action Button */}
           <TouchableOpacity
-            style={[
-              styles.createBtn,
-              { backgroundColor: familyName ? currentTheme.color : "#E5E7EB" },
-              familyName && {
-              },
-            ]}
+            className="mt-[45px] h-16 rounded-[18px] items-center justify-center"
+            style={{ backgroundColor: familyName ? currentTheme.color : "#E5E7EB" }}
             onPress={handleCreateFamily}
             disabled={!familyName || loading}
           >
             {loading ? (
               <ActivityIndicator color={familyName ? "#FFFFFF" : tc.placeholder} />
             ) : (
-              <View style={styles.btnContent}>
+              <View className="flex-row items-center gap-2.5">
                 <AppText
                   type="bold"
-                  style={[
-                    styles.createBtnText,
-                    { color: familyName ? "#FFFFFF" : tc.placeholder },
-                  ]}
+                  className="text-[16px] tracking-[0.5px]"
+                  style={{ color: familyName ? "#FFFFFF" : tc.placeholder }}
                 >
                   CREATE CIRCLE
                 </AppText>
@@ -268,120 +255,7 @@ const CreateFamilyPage = () => {
 
 const useStyles = makeThemedStyles((c) => {
   return {
-  container: {
-    flex: 1,
-    backgroundColor: c.background,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    height: 60,
-    backgroundColor: c.background,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: {
-    fontSize: 13,
-    letterSpacing: 1.5,
-    color: c.text,
-  },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 40,
-  },
-  heroSection: {
-    marginBottom: 30,
-  },
-  heroTitle: {
-    fontSize: 34,
-    color: c.text,
-    lineHeight: 40,
-    marginBottom: 12,
-  },
-  heroTitleAccent: {
-    fontSize: 34,
-    lineHeight: 40,
-  },
-  heroSub: {
-    fontSize: 15,
-    color: c.textMuted,
-    lineHeight: 22,
-  },
-  sectionLabel: {
-    fontSize: 11,
-    color: c.textMuted,
-    letterSpacing: 1,
-    marginBottom: 15,
-    fontWeight: "800",
-  },
-  typeGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    marginBottom: 35,
-  },
-  typePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 16,
-    borderWidth: 1.5,
-  },
-  typeText: {
-    marginLeft: 8,
-    fontWeight: "600",
-    fontSize: 13,
-  },
-  formSection: {
-    gap: 28,
-  },
-  inputContainer: {
-    borderBottomWidth: 2,
-    paddingBottom: 4,
-  },
-  inputLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    marginBottom: 4,
-    letterSpacing: 0.5,
-  },
-  textInput: {
-    color: c.text,
-    fontSize: 18,
-    fontWeight: "600",
-    paddingVertical: 10,
-  },
-  textArea: {
-    fontSize: 15,
-    minHeight: 80,
-    textAlignVertical: "top",
-  },
-  createBtn: {
-    marginTop: 45,
-    height: 64,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  btnContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  createBtnText: {
-    fontSize: 16,
-    letterSpacing: 0.5,
-  },
+  textArea: { textAlignVertical: "top" },
 };
 });
 

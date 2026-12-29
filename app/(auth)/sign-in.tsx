@@ -48,7 +48,6 @@ import Animated, {
 } from "react-native-reanimated";
 import axiosInstance from "@/src/redux/services/axiosInstance";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 async function getExpoPushTokenAsync(): Promise<string | null> {
@@ -97,7 +96,6 @@ async function getExpoPushTokenAsync(): Promise<string | null> {
 }
 
 const AuthPage = () => {
-  const styles = useStyles();
   const { colors: tc, isDark } = useTheme();
 
   const [view, setView] = useState<
@@ -497,9 +495,9 @@ const AuthPage = () => {
     shown: boolean;
     toggle: () => void;
   }) => (
-    <View style={styles.inputBox}>
+    <View className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5">
       <TextInput
-        style={styles.input}
+        className="flex-1 text-[15px] text-text py-3.5"
         placeholder={placeholder}
         placeholderTextColor={tc.placeholder}
         secureTextEntry={!shown}
@@ -515,7 +513,7 @@ const AuthPage = () => {
 
   const primaryButton = ({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) => (
     <TouchableOpacity
-      style={[styles.primaryBtn, (disabled || isLoading) && styles.btnDisabled]}
+      className={`bg-primary rounded-[999px] py-[17px] items-center justify-center mt-2 ${(disabled || isLoading) ? "opacity-50" : ""}`}
       onPress={onPress}
       disabled={disabled || isLoading}
       activeOpacity={0.85}
@@ -523,7 +521,7 @@ const AuthPage = () => {
       {isLoading ? (
         <ActivityIndicator color={tc.primaryText} />
       ) : (
-        <AppText style={styles.primaryBtnText} type="bold">
+        <AppText className="text-primary-text text-[16px]" type="bold">
           {label}
         </AppText>
       )}
@@ -531,12 +529,12 @@ const AuthPage = () => {
   );
 
   const otpBoxes = () => (
-    <View style={styles.otpContainer}>
+    <View className="flex-row justify-between gap-2 mb-5">
       {otp.map((digit, index) => (
         <TextInput
           key={index}
           ref={(ref) => (otpRefs.current[index] = ref)}
-          style={[styles.otpBox, digit ? styles.otpBoxFilled : null, { color: tc.text }]}
+          className={`flex-1 max-w-13.5 h-14.5 rounded-[16px] border-[1.5px] text-[22px] font-semibold text-text ${digit ? "border-primary bg-primary-soft" : "border-transparent bg-surface-alt"}`}
           value={digit}
           onChangeText={(val) => handleOtpChange(val, index)}
           onKeyPress={(e) => handleOtpKeyPress(e, index)}
@@ -550,43 +548,43 @@ const AuthPage = () => {
   );
 
   const backButton = ({ onPress }: { onPress: () => void }) => (
-    <TouchableOpacity style={styles.backBtn} onPress={onPress} hitSlop={10} accessibilityLabel="Back">
+    <TouchableOpacity className="w-10 h-10 rounded-[20px] bg-card items-center justify-center mb-4" onPress={onPress} hitSlop={10} accessibilityLabel="Back">
       <ChevronLeft size={22} color={tc.text} />
     </TouchableOpacity>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.keyboardView}
+        className="flex-1"
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerClassName="px-5.5 pt-4 pb-12 grow"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* SIGN IN */}
           {view === "signin" && (
             <Animated.View key="signin" entering={FadeInDown.duration(320)}>
-              <View style={styles.logoContainer}>
-                <Image source={isDark ? logoDark : logoLight} style={styles.logo} contentFit="contain" />
+              <View className="items-center mt-6 mb-7">
+                <Image source={isDark ? logoDark : logoLight} className="w-45 h-14.5" contentFit="contain" />
               </View>
-              <AppText style={styles.mainTitle} type="bold">
+              <AppText className="text-[30px] text-text text-center mb-1.5 tracking-[-0.6px]" type="bold">
                 Welcome back
               </AppText>
-              <AppText style={styles.subtitle} type="regular">
+              <AppText className="text-[15px] text-text-muted text-center mb-6" type="regular">
                 Sign in to catch up with your family.
               </AppText>
 
-              <View style={styles.card}>
-                <View style={styles.field}>
-                  <AppText style={styles.label} type="medium">
+              <View className="bg-card rounded-[28px] p-4.5 pt-5">
+                <View className="mb-4">
+                  <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                     Email
                   </AppText>
-                  <View style={styles.inputBox}>
+                  <View className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5">
                     <TextInput
-                      style={styles.input}
+                      className="flex-1 text-[15px] text-text py-3.5"
                       placeholder="you@example.com"
                       placeholderTextColor={tc.placeholder}
                       keyboardType="email-address"
@@ -598,13 +596,13 @@ const AuthPage = () => {
                   </View>
                 </View>
 
-                <View style={styles.field}>
-                  <View style={styles.labelRow}>
-                    <AppText style={styles.label} type="medium">
+                <View className="mb-4">
+                  <View className="flex-row justify-between items-center">
+                    <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                       Password
                     </AppText>
                     <TouchableOpacity onPress={() => setView("reset")} hitSlop={8}>
-                      <AppText style={styles.forgotText} type="medium">
+                      <AppText className="text-text-muted text-[13px] mb-2" type="medium">
                         Forgot password?
                       </AppText>
                     </TouchableOpacity>
@@ -617,21 +615,21 @@ const AuthPage = () => {
 
               {/* A child invited by a parent has a code, not a password yet. */}
               <TouchableOpacity
-                style={styles.secondaryBtn}
+                className="mt-3.5 rounded-[999px] border border-border bg-card py-[15px] items-center"
                 onPress={() => router.push("/(auth)/child-verify" as any)}
                 activeOpacity={0.8}
               >
-                <AppText style={styles.secondaryBtnText} type="medium">
+                <AppText className="text-text text-[14px]" type="medium">
                   Invited by a parent? Use your invite code
                 </AppText>
               </TouchableOpacity>
 
-              <View style={styles.footerRow}>
-                <AppText style={styles.footerText} type="regular">
+              <View className="flex-row justify-center mt-6.5">
+                <AppText className="text-[14px] text-text-muted" type="regular">
                   New to Kokohor?{" "}
                 </AppText>
                 <TouchableOpacity onPress={switchToSignUp}>
-                  <AppText style={styles.footerLink} type="bold">
+                  <AppText className="text-[14px] text-text underline" type="bold">
                     Create an account
                   </AppText>
                 </TouchableOpacity>
@@ -642,34 +640,34 @@ const AuthPage = () => {
           {/* SIGN UP — one question per step */}
           {view === "signup" && (
             <Animated.View key="signup" entering={FadeIn.duration(250)}>
-              <View style={styles.stepHeader}>
+              <View className="flex-row items-center justify-between mb-3.5">
                 {backButton({ onPress: prevStep })}
-                <AppText style={styles.stepCount} type="medium">
+                <AppText className="text-text-muted text-[13px]" type="medium">
                   Step {step + 1} of {SIGNUP_STEPS.length}
                 </AppText>
-                <View style={{ width: 40 }} />
+                <View className="w-10" />
               </View>
-              <View style={styles.progressTrack}>
-                <Animated.View style={[styles.progressFill, progressStyle]} />
+              <View className="h-1.5 rounded-[3px] bg-surface-alt overflow-hidden mb-7">
+                <Animated.View className="h-1.5 rounded-[3px] bg-primary" style={progressStyle} />
               </View>
 
               <Animated.View key={`step-${step}`} entering={enter} exiting={exit}>
-                <AppText style={styles.stepTitle} type="bold">
+                <AppText className="text-[28px] text-text tracking-[-0.5px] mb-2" type="bold">
                   {SIGNUP_STEPS[step].title}
                 </AppText>
-                <AppText style={styles.stepHint} type="regular">
+                <AppText className="text-[15px] text-text-muted leading-[22px] mb-6" type="regular">
                   {SIGNUP_STEPS[step].hint}
                 </AppText>
 
                 {step === 0 && (
                   <>
-                    <View style={styles.field}>
-                      <AppText style={styles.label} type="medium">
+                    <View className="mb-4">
+                      <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                         First name
                       </AppText>
-                      <View style={styles.inputBox}>
+                      <View className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5">
                         <TextInput
-                          style={styles.input}
+                          className="flex-1 text-[15px] text-text py-3.5"
                           placeholder="e.g. Ada"
                           placeholderTextColor={tc.placeholder}
                           value={firstName}
@@ -679,13 +677,13 @@ const AuthPage = () => {
                         />
                       </View>
                     </View>
-                    <View style={styles.field}>
-                      <AppText style={styles.label} type="medium">
+                    <View className="mb-4">
+                      <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                         Last name
                       </AppText>
-                      <View style={styles.inputBox}>
+                      <View className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5">
                         <TextInput
-                          style={styles.input}
+                          className="flex-1 text-[15px] text-text py-3.5"
                           placeholder="e.g. Okafor"
                           placeholderTextColor={tc.placeholder}
                           value={lastName}
@@ -699,16 +697,16 @@ const AuthPage = () => {
                 )}
 
                 {step === 1 && (
-                  <View style={styles.field}>
-                    <AppText style={styles.label} type="medium">
+                  <View className="mb-4">
+                    <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                       Date of birth
                     </AppText>
                     <TouchableOpacity
-                      style={styles.inputBox}
+                      className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5"
                       onPress={() => setShowDatePicker(true)}
                       activeOpacity={0.7}
                     >
-                      <AppText style={[styles.dateText, !dob && { color: tc.placeholder }]} type="regular">
+                      <AppText className={`flex-1 text-[15px] ${!dob ? "text-placeholder" : "text-text"}`} type="regular">
                         {dob
                           ? dob.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
                           : "Choose a date"}
@@ -729,13 +727,13 @@ const AuthPage = () => {
 
                 {step === 2 && (
                   <>
-                    <View style={styles.field}>
-                      <AppText style={styles.label} type="medium">
+                    <View className="mb-4">
+                      <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                         Email
                       </AppText>
-                      <View style={styles.inputBox}>
+                      <View className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5">
                         <TextInput
-                          style={styles.input}
+                          className="flex-1 text-[15px] text-text py-3.5"
                           placeholder="you@example.com"
                           placeholderTextColor={tc.placeholder}
                           keyboardType="email-address"
@@ -746,13 +744,13 @@ const AuthPage = () => {
                         />
                       </View>
                     </View>
-                    <View style={styles.field}>
-                      <AppText style={styles.label} type="medium">
+                    <View className="mb-4">
+                      <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                         Phone number
                       </AppText>
-                      <View style={styles.inputBox}>
+                      <View className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5">
                         <TextInput
-                          style={styles.input}
+                          className="flex-1 text-[15px] text-text py-3.5"
                           placeholder="0801 234 5678"
                           placeholderTextColor={tc.placeholder}
                           keyboardType="phone-pad"
@@ -767,42 +765,40 @@ const AuthPage = () => {
 
                 {step === 3 && (
                   <>
-                    <View style={styles.field}>
-                      <AppText style={styles.label} type="medium">
+                    <View className="mb-4">
+                      <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                         Password
                       </AppText>
                       {passwordField({ value: password, onChange: setPassword, placeholder: "At least 6 characters", shown: showPassword, toggle: () => setShowPassword((p) => !p) })}
                       {!!password && (
-                        <View style={styles.strengthRow}>
+                        <View className="flex-row items-center gap-1.5 mt-2.5">
                           {[0, 1, 2, 3].map((i) => (
                             <View
                               key={i}
-                              style={[
-                                styles.strengthBar,
-                                { backgroundColor: i < strength ? strengthColor : tc.border },
-                              ]}
+                              className="flex-1 h-1 rounded-[2px]"
+                              style={{ backgroundColor: i < strength ? strengthColor : tc.border }}
                             />
                           ))}
-                          <AppText style={[styles.strengthText, { color: strengthColor }]} type="medium">
+                          <AppText className="text-[12px] ml-1.5 min-w-16 text-right" style={{ color: strengthColor }} type="medium">
                             {strengthLabel}
                           </AppText>
                         </View>
                       )}
                     </View>
-                    <View style={styles.field}>
-                      <AppText style={styles.label} type="medium">
+                    <View className="mb-4">
+                      <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                         Confirm password
                       </AppText>
                       {passwordField({ value: confirmPassword, onChange: setConfirmPassword, placeholder: "Type it again", shown: showConfirmPassword, toggle: () => setShowConfirmPassword((p) => !p) })}
                     </View>
-                    <Pressable style={styles.termsRow} onPress={() => setAgreedToTerms((p) => !p)}>
-                      <View style={[styles.checkbox, agreedToTerms && styles.checkboxChecked]}>
-                        {agreedToTerms && <Text style={styles.checkmark}>✓</Text>}
+                    <Pressable className="flex-row items-start mb-4.5 gap-2.5" onPress={() => setAgreedToTerms((p) => !p)}>
+                      <View className={`w-5.5 h-5.5 rounded-[7px] border-[1.5px] items-center justify-center mt-px ${agreedToTerms ? "border-primary bg-primary" : "border-border bg-card"}`}>
+                        {agreedToTerms && <Text className="text-primary-text text-[13px] font-bold">✓</Text>}
                       </View>
-                      <AppText style={styles.termsText} type="regular">
+                      <AppText className="flex-1 text-[13px] text-text-muted leading-[20px]" type="regular">
                         I agree to Kokohor's{" "}
                         <AppText
-                          style={styles.termsLink}
+                          className="text-text underline"
                           type="medium"
                           onPress={() => openLink("https://www.kokohorcircle.com/terms")}
                         >
@@ -810,7 +806,7 @@ const AuthPage = () => {
                         </AppText>{" "}
                         and{" "}
                         <AppText
-                          style={styles.termsLink}
+                          className="text-text underline"
                           type="medium"
                           onPress={() => openLink("https://www.kokohorcircle.com/privacy")}
                         >
@@ -822,8 +818,8 @@ const AuthPage = () => {
                 )}
 
                 {!!stepError && (
-                  <Animated.View entering={FadeIn.duration(160)} style={styles.errorBox}>
-                    <AppText style={styles.errorText} type="medium">
+                  <Animated.View entering={FadeIn.duration(160)} className="bg-danger-soft rounded-[14px] p-3 mb-1.5">
+                    <AppText className="text-danger text-[13px]" type="medium">
                       {stepError}
                     </AppText>
                   </Animated.View>
@@ -832,12 +828,12 @@ const AuthPage = () => {
                 {primaryButton({ label: step === SIGNUP_STEPS.length - 1 ? "Create account" : "Continue", onPress: nextStep })}
               </Animated.View>
 
-              <View style={styles.footerRow}>
-                <AppText style={styles.footerText} type="regular">
+              <View className="flex-row justify-center mt-6.5">
+                <AppText className="text-[14px] text-text-muted" type="regular">
                   Already have an account?{" "}
                 </AppText>
                 <TouchableOpacity onPress={switchToSignIn}>
-                  <AppText style={styles.footerLink} type="bold">
+                  <AppText className="text-[14px] text-text underline" type="bold">
                     Sign in
                   </AppText>
                 </TouchableOpacity>
@@ -849,12 +845,12 @@ const AuthPage = () => {
           {view === "otp" && (
             <Animated.View key="otp" entering={SlideInRight.duration(280)}>
               {backButton({ onPress: switchToSignIn })}
-              <AppText style={styles.stepTitle} type="bold">
+              <AppText className="text-[28px] text-text tracking-[-0.5px] mb-2" type="bold">
                 Check your email
               </AppText>
-              <AppText style={styles.stepHint} type="regular">
+              <AppText className="text-[15px] text-text-muted leading-[22px] mb-6" type="regular">
                 We sent a 6-digit code to{" "}
-                <AppText style={styles.emailHighlight} type="bold">
+                <AppText className="text-text" type="bold">
                   {email || "your email"}
                 </AppText>
                 . Can't find it? Look in your spam or junk folder.
@@ -867,9 +863,9 @@ const AuthPage = () => {
               <TouchableOpacity
                 onPress={handleResendOtp}
                 disabled={resendTimer > 0 || isLoading}
-                style={styles.resendBtn}
+                className="items-center mt-4.5"
               >
-                <AppText style={[styles.resendText, resendTimer > 0 && styles.resendDisabled]} type="medium">
+                <AppText className={`text-[14px] ${resendTimer > 0 ? "text-placeholder" : "text-text"}`} type="medium">
                   {resendTimer > 0 ? `Send a new code in ${resendTimer}s` : "Didn't get it? Send a new code"}
                 </AppText>
               </TouchableOpacity>
@@ -880,19 +876,19 @@ const AuthPage = () => {
           {view === "reset" && (
             <Animated.View key="reset" entering={SlideInRight.duration(280)}>
               {backButton({ onPress: switchToSignIn })}
-              <AppText style={styles.stepTitle} type="bold">
+              <AppText className="text-[28px] text-text tracking-[-0.5px] mb-2" type="bold">
                 Forgot your password?
               </AppText>
-              <AppText style={styles.stepHint} type="regular">
+              <AppText className="text-[15px] text-text-muted leading-[22px] mb-6" type="regular">
                 Enter the email on your account and we'll send you a code to set a new one.
               </AppText>
-              <View style={styles.field}>
-                <AppText style={styles.label} type="medium">
+              <View className="mb-4">
+                <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                   Email
                 </AppText>
-                <View style={styles.inputBox}>
+                <View className="flex-row items-center bg-surface-alt border border-transparent rounded-[16px] px-4 min-h-13.5">
                   <TextInput
-                    style={styles.input}
+                    className="flex-1 text-[15px] text-text py-3.5"
                     placeholder="you@example.com"
                     placeholderTextColor={tc.placeholder}
                     keyboardType="email-address"
@@ -910,19 +906,19 @@ const AuthPage = () => {
           {view === "new_password" && (
             <Animated.View key="new_password" entering={SlideInRight.duration(280)}>
               {backButton({ onPress: switchToSignIn })}
-              <AppText style={styles.stepTitle} type="bold">
+              <AppText className="text-[28px] text-text tracking-[-0.5px] mb-2" type="bold">
                 Set a new password
               </AppText>
-              <AppText style={styles.stepHint} type="regular">
+              <AppText className="text-[15px] text-text-muted leading-[22px] mb-6" type="regular">
                 Enter the code we emailed to {email || "you"}, then choose a new password. Check spam
                 if it hasn't arrived.
               </AppText>
-              <AppText style={styles.label} type="medium">
+              <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                 Code
               </AppText>
               {otpBoxes()}
-              <View style={[styles.field, { marginTop: 8 }]}>
-                <AppText style={styles.label} type="medium">
+              <View className="mb-4 mt-2">
+                <AppText className="text-[13px] text-text-secondary mb-2" type="medium">
                   New password
                 </AppText>
                 {passwordField({ value: password, onChange: setPassword, placeholder: "At least 6 characters", shown: showPassword, toggle: () => setShowPassword((p) => !p) })}
@@ -935,142 +931,5 @@ const AuthPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  keyboardView: { flex: 1 },
-  scrollContent: { paddingHorizontal: 22, paddingTop: 16, paddingBottom: 48, flexGrow: 1 },
-
-  // ---- Sign in ----
-  logoContainer: { alignItems: "center", marginTop: 24, marginBottom: 28 },
-  logo: { width: 180, height: 58 },
-  mainTitle: {
-    fontSize: 30,
-    color: c.text,
-    textAlign: "center",
-    marginBottom: 6,
-    letterSpacing: -0.6,
-  },
-  subtitle: { fontSize: 15, color: c.textMuted, textAlign: "center", marginBottom: 24 },
-  card: { backgroundColor: c.card, borderRadius: 28, padding: 18, paddingTop: 20 },
-  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  secondaryBtn: {
-    marginTop: 14,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.card,
-    paddingVertical: 15,
-    alignItems: "center",
-  },
-  secondaryBtnText: { color: c.text, fontSize: 14 },
-
-  // ---- Fields ----
-  field: { marginBottom: 16 },
-  label: { fontSize: 13, color: c.textSecondary, marginBottom: 8 },
-  inputBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.surfaceAlt,
-    borderWidth: 1,
-    borderColor: "transparent",
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    minHeight: 54,
-  },
-  input: { flex: 1, fontSize: 15, color: c.text, paddingVertical: 14 },
-  dateText: { flex: 1, fontSize: 15, color: c.text },
-  forgotText: { color: c.textMuted, fontSize: 13, marginBottom: 8 },
-
-  primaryBtn: {
-    backgroundColor: c.primary,
-    borderRadius: 999,
-    paddingVertical: 17,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  primaryBtnText: { color: c.primaryText, fontSize: 16 },
-  btnDisabled: { opacity: 0.5 },
-
-  footerRow: { flexDirection: "row", justifyContent: "center", marginTop: 26 },
-  footerText: { fontSize: 14, color: c.textMuted },
-  footerLink: { fontSize: 14, color: c.text, textDecorationLine: "underline" },
-
-  // ---- Sign-up steps ----
-  stepHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 14,
-  },
-  stepCount: { color: c.textMuted, fontSize: 13 },
-  progressTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: c.surfaceAlt,
-    overflow: "hidden",
-    marginBottom: 28,
-  },
-  progressFill: { height: 6, borderRadius: 3, backgroundColor: c.primary },
-  stepTitle: { fontSize: 28, color: c.text, letterSpacing: -0.5, marginBottom: 8 },
-  stepHint: { fontSize: 15, color: c.textMuted, lineHeight: 22, marginBottom: 24 },
-  strengthRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 },
-  strengthBar: { flex: 1, height: 4, borderRadius: 2 },
-  strengthText: { fontSize: 12, marginLeft: 6, minWidth: 64, textAlign: "right" },
-  errorBox: {
-    backgroundColor: c.dangerSoft,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 6,
-  },
-  errorText: { color: c.danger, fontSize: 13 },
-
-  termsRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: 18, gap: 10 },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    borderColor: c.border,
-    backgroundColor: c.card,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 1,
-  },
-  checkboxChecked: { backgroundColor: c.primary, borderColor: c.primary },
-  checkmark: { color: c.primaryText, fontSize: 13, fontWeight: "700" },
-  termsText: { flex: 1, fontSize: 13, color: c.textMuted, lineHeight: 20 },
-  termsLink: { color: c.text, textDecorationLine: "underline" },
-
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: c.card,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-
-  // ---- Codes ----
-  emailHighlight: { color: c.text },
-  otpContainer: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginBottom: 20 },
-  otpBox: {
-    flex: 1,
-    maxWidth: 54,
-    height: 58,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: "transparent",
-    backgroundColor: c.surfaceAlt,
-    fontSize: 22,
-    fontWeight: "600",
-  },
-  otpBoxFilled: { backgroundColor: c.primarySoft, borderColor: c.primary },
-  resendBtn: { alignItems: "center", marginTop: 18 },
-  resendText: { color: c.text, fontSize: 14 },
-  resendDisabled: { color: c.placeholder },
-}));
 
 export default AuthPage;

@@ -65,6 +65,17 @@
       })();
     </script>
     <style>
+      /* Browser defaults, evened out. */
+      *, ::before, ::after { box-sizing: border-box; border: 0 solid #e5e7eb; }
+      html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; line-height: 1.5; }
+      a { color: inherit; text-decoration: inherit; }
+      button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; margin: 0; padding: 0; }
+      button { background: transparent; }
+      input::placeholder, textarea::placeholder { opacity: 1; color: #9ca3af; }
+      button, [role="button"] { cursor: pointer; }
+      :disabled { cursor: default; }
+      img, svg, video, canvas, iframe { display: block; vertical-align: middle; }
+      img, video { max-width: 100%; height: auto; }
       html, body { height: 100%; }
       html { background: #f6f8fa; }
       /* Flat look: no shadows anywhere in the browser version. */

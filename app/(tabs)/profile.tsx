@@ -136,7 +136,6 @@ const usePalette = makeThemedPalette(buildPalette);
 
 const ProfilePage = () => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
 
   const dispatch = useDispatch<AppDispatch>();
   const { user, loading } = useSelector((state: RootState) => state.user);
@@ -511,16 +510,16 @@ const ProfilePage = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* Top Bar: Centered Title + Top-Right Dark/Light Icon */}
-      <View style={styles.topHeader}>
-        <View style={styles.headerSpacer} />
-        <AppText type="bold" style={styles.pageTitle}>
+      <View className="flex-row justify-between items-center px-5 pt-2 pb-2.5 bg-background">
+        <View className="w-9.5 h-9.5" />
+        <AppText type="bold" className="text-[17px] text-text">
           Settings
         </AppText>
         <TouchableOpacity
           onPress={handleQuickThemeToggle}
-          style={styles.themeIconBtn}
+          className="w-9.5 h-9.5 rounded-[19px] bg-card border border-border justify-center items-center"
           activeOpacity={0.75}
           accessibilityLabel={
             isDark ? "Switch to light mode" : "Switch to dark mode"
@@ -536,22 +535,22 @@ const ProfilePage = () => {
 
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="px-4.5 pt-2.5 pb-27.5"
         style={{ opacity: fadeAnim }}
       >
         {/* Centered Profile Identity Hero (Inspired by reference) */}
-        <View style={styles.centeredHero}>
+        <View className="items-center pt-1.5 pb-5.5">
           <TouchableOpacity
             onPress={handlePickImage}
             disabled={uploadingPhoto}
-            style={styles.avatarWrapper}
+            className="relative mb-3.5"
             activeOpacity={0.85}
           >
-            <View style={styles.avatarMain}>
+            <View className="w-22 h-22 rounded-[44px] bg-card justify-center items-center overflow-hidden border border-border">
               {user?.profilePicture ? (
                 <Image
                   source={{ uri: user.profilePicture }}
-                  style={styles.profileImg}
+                  className="w-full h-full"
                 />
               ) : (
                 <CharacterAvatar
@@ -560,7 +559,7 @@ const ProfilePage = () => {
                 />
               )}
             </View>
-            <View style={styles.cameraBtn}>
+            <View className="absolute bottom-0 right-0 bg-primary p-1.5 rounded-[14px] border-2 border-background">
               {uploadingPhoto ? (
                 <ActivityIndicator size="small" color="#1A1A1A" />
               ) : (
@@ -569,8 +568,8 @@ const ProfilePage = () => {
             </View>
           </TouchableOpacity>
 
-          <View style={styles.nameRow}>
-            <AppText type="bold" style={styles.nameLabel} numberOfLines={1}>
+          <View className="flex-row items-center justify-center max-w-[85%]">
+            <AppText type="bold" className="text-[22px] text-text text-center" numberOfLines={1}>
               {user?.firstName || "User"} {user?.lastName || ""}
             </AppText>
             <VerifiedBadge
@@ -580,11 +579,11 @@ const ProfilePage = () => {
             />
           </View>
 
-          <AppText style={styles.contactLabel} numberOfLines={1}>
+          <AppText className="text-[13.5px] text-text-muted mt-1 text-center" numberOfLines={1}>
             {user?.email || "email@example.com"}
           </AppText>
           {user?.phone ? (
-            <AppText style={styles.contactSubLabel} numberOfLines={1}>
+            <AppText className="text-[12.5px] text-placeholder mt-0.5 text-center" numberOfLines={1}>
               {user.phone}
             </AppText>
           ) : null}
@@ -592,28 +591,28 @@ const ProfilePage = () => {
 
         {/* Featured Banner Card: Switch Account (Below hero like "Invite friends" banner) */}
         <TouchableOpacity
-          style={styles.featuredBannerCard}
+          className="flex-row items-center justify-between bg-card rounded-[20px] py-4 px-4.5 border border-border mb-3.5"
           activeOpacity={0.8}
           onPress={handleOpenSwitchAccounts}
         >
-          <View style={styles.featuredBannerLeft}>
+          <View className="flex-row items-center flex-1 pr-2.5">
             <Users size={19} color={COLORS.black} />
-            <View style={{ marginLeft: 12, flex: 1 }}>
-              <AppText type="bold" style={styles.featuredBannerTitle}>
+            <View className="ml-3 flex-1">
+              <AppText type="bold" className="text-[15px] text-text">
                 Switch account
               </AppText>
-              <AppText style={styles.featuredBannerSub} numberOfLines={1}>
+              <AppText className="text-[12.5px] text-text-muted mt-0.5" numberOfLines={1}>
                 Manage or jump between your accounts
               </AppText>
             </View>
           </View>
-          <View style={styles.featuredBannerBadge}>
+          <View className="w-8.5 h-8.5 rounded-[17px] bg-primary-soft justify-center items-center">
             <ArrowRight size={15} color={COLORS.black} />
           </View>
         </TouchableOpacity>
 
         {(webPush !== "unavailable" || canOfferInstall()) && (
-          <View style={styles.groupedCard}>
+          <View className="bg-card rounded-[20px] px-4.5 border border-border mb-3.5">
             {webPush !== "unavailable" && (
               <ToggleItem
                 icon={<Bell size={18} color={COLORS.black} />}
@@ -644,7 +643,7 @@ const ProfilePage = () => {
         <InstallGuide visible={guideOpen} onClose={() => setGuideOpen(false)} />
 
         {/* Group 1: Profile & Customization */}
-        <View style={styles.groupedCard}>
+        <View className="bg-card rounded-[20px] px-4.5 border border-border mb-3.5">
           <NavRow
             icon={<Edit3 size={18} color={COLORS.black} />}
             title="Manage profile"
@@ -661,7 +660,7 @@ const ProfilePage = () => {
         </View>
 
         {/* Group 2: Identity & Verification */}
-        <View style={styles.groupedCard}>
+        <View className="bg-card rounded-[20px] px-4.5 border border-border mb-3.5">
           <ToggleItem
             icon={<UserIcon size={18} color={COLORS.black} />}
             title="Use avatar"
@@ -696,7 +695,7 @@ const ProfilePage = () => {
         </View>
 
         {/* Group 3: Privacy & Chat */}
-        <View style={styles.groupedCard}>
+        <View className="bg-card rounded-[20px] px-4.5 border border-border mb-3.5">
           <ToggleItem
             icon={<Eye size={18} color={COLORS.black} />}
             title="Public name"
@@ -761,7 +760,7 @@ const ProfilePage = () => {
 
         {/* Admin / Authorized Sender Tools (if eligible) */}
         {isAnnouncementSender(user?.email) && (
-          <View style={styles.groupedCard}>
+          <View className="bg-card rounded-[20px] px-4.5 border border-border mb-3.5">
             <NavRow
               icon={<Megaphone size={18} color={COLORS.black} />}
               title="Announcements"
@@ -805,7 +804,7 @@ const ProfilePage = () => {
         )}
 
         {/* Group 4: Notifications, Storage & Support (Storage sits just like every other item) */}
-        <View style={styles.groupedCard}>
+        <View className="bg-card rounded-[20px] px-4.5 border border-border mb-3.5">
           <ToggleItem
             icon={<Bell size={18} color={COLORS.black} />}
             title="Donation notifications"
@@ -841,12 +840,12 @@ const ProfilePage = () => {
 
         {/* Logout */}
         <TouchableOpacity
-          style={styles.logoutBtn}
+          className="flex-row bg-danger-soft py-4 rounded-[20px] justify-center items-center gap-2 mt-1 border border-danger-soft"
           activeOpacity={0.8}
           onPress={handleSignOut}
         >
           <LogOut size={17} color={COLORS.danger} />
-          <AppText type="bold" style={styles.logoutText}>
+          <AppText type="bold" className="text-danger text-[15px]">
             Log out
           </AppText>
         </TouchableOpacity>
@@ -859,15 +858,15 @@ const ProfilePage = () => {
         presentationStyle="pageSheet"
         onRequestClose={() => setIsStorageModalVisible(false)}
       >
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
+        <View className="flex-1 bg-card">
+          <View className="flex-row justify-between items-center px-4.5 py-4 border-b border-b-border">
             <TouchableOpacity
               onPress={() => setIsStorageModalVisible(false)}
-              style={styles.modalCloseBtn}
+              className="p-1.5"
             >
               <X size={20} color={COLORS.black} />
             </TouchableOpacity>
-            <AppText type="bold" style={styles.modalTitle}>
+            <AppText type="bold" className="text-[17px] text-text">
               Storage Manager
             </AppText>
             <TouchableOpacity
@@ -878,9 +877,9 @@ const ProfilePage = () => {
                     : cacheItems.map((i) => i.key),
                 )
               }
-              style={styles.modalSaveBtn}
+              className="py-1.5 px-2.5"
             >
-              <AppText type="bold" style={styles.modalActionText}>
+              <AppText type="bold" className="text-text text-[15px]">
                 {selectedKeys.length === cacheItems.length
                   ? "Deselect All"
                   : "Select All"}
@@ -888,12 +887,12 @@ const ProfilePage = () => {
             </TouchableOpacity>
           </View>
 
-          <ScrollView contentContainerStyle={styles.storageList}>
-            <View style={styles.storageHeader}>
-              <AppText style={styles.totalSizeLabel}>
+          <ScrollView contentContainerClassName="p-4.5">
+            <View className="bg-background p-5 rounded-[18px] mb-4.5 items-center border border-border">
+              <AppText className="text-[11px] text-text-muted tracking-[0.5px]">
                 TOTAL LOCAL FOOTPRINT
               </AppText>
-              <AppText type="bold" style={styles.totalSizeValue}>
+              <AppText type="bold" className="text-[28px] text-text mt-1">
                 {formatSize(totalStorageBytes)}
               </AppText>
             </View>
@@ -901,7 +900,7 @@ const ProfilePage = () => {
             {cacheItems.map((item) => (
               <Pressable
                 key={item.key}
-                style={styles.cacheRow}
+                className="flex-row items-center py-[15px] border-b border-b-border"
                 onPress={() =>
                   setSelectedKeys((prev) =>
                     prev.includes(item.key)
@@ -910,17 +909,17 @@ const ProfilePage = () => {
                   )
                 }
               >
-                <View style={styles.rowCenter}>
+                <View className="flex-row items-center">
                   {selectedKeys.includes(item.key) ? (
                     <CheckSquare size={20} color={COLORS.primary} />
                   ) : (
                     <Square size={20} color={COLORS.muted} />
                   )}
-                  <View style={{ marginLeft: 14 }}>
-                    <AppText type="bold" style={styles.itemLabel}>
+                  <View className="ml-3.5">
+                    <AppText type="bold" className="text-[15px] text-text">
                       {item.label}
                     </AppText>
-                    <AppText style={styles.itemSize}>
+                    <AppText className="text-[12px] text-text-muted mt-0.5">
                       {formatSize(item.size)}
                     </AppText>
                   </View>
@@ -930,9 +929,9 @@ const ProfilePage = () => {
           </ScrollView>
 
           {selectedKeys.length > 0 && (
-            <View style={styles.deleteBottomBar}>
+            <View className="p-4.5 bg-card border-t border-t-border">
               <TouchableOpacity
-                style={styles.deleteActionBtn}
+                className="bg-danger flex-row p-4 rounded-[16px] justify-center items-center gap-2"
                 onPress={deleteSelected}
                 disabled={isDeleting}
                 activeOpacity={0.85}
@@ -942,7 +941,7 @@ const ProfilePage = () => {
                 ) : (
                   <>
                     <Trash2 size={18} color={COLORS.surface} />
-                    <AppText type="bold" style={styles.deleteActionText}>
+                    <AppText type="bold" className="text-card text-[15px]">
                       Clear {selectedKeys.length} Items
                     </AppText>
                   </>
@@ -1002,7 +1001,6 @@ const ConfirmBottomSheet = ({
   onConfirm: () => void;
 }) => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
   return (
     <Modal
       visible={visible}
@@ -1010,55 +1008,42 @@ const ConfirmBottomSheet = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.bottomSheetOverlay}>
+      <View className="flex-1 bg-[rgba(0,0,0,0.5)] justify-end">
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.bottomSheetContent}>
-          <View style={styles.sheetHandle} />
-          <View style={styles.sheetHeader}>
+        <View className="bg-card rounded-tl-[26px] rounded-tr-[26px] p-6 pb-9">
+          <View className="w-9 h-1 rounded-[2px] bg-border self-center mb-5" />
+          <View className="items-center mb-6">
             <View
-              style={[
-                styles.sheetIconBox,
-                isDestructive && { backgroundColor: COLORS.dangerBg },
-              ]}
+              className={`w-12 h-12 rounded-[24px] justify-center items-center mb-3 ${isDestructive ? "bg-danger-soft" : "bg-background"}`}
             >
               <AlertTriangle
                 size={22}
                 color={isDestructive ? COLORS.danger : COLORS.black}
               />
             </View>
-            <AppText type="bold" style={styles.sheetTitle}>
+            <AppText type="bold" className="text-[18px] text-text mb-1.5">
               {title}
             </AppText>
-            <AppText style={styles.sheetMessage}>{message}</AppText>
+            <AppText className="text-[14px] text-text-muted text-center px-3">{message}</AppText>
           </View>
-          <View style={styles.sheetActions}>
+          <View className="flex-row gap-3 mb-8">
             <TouchableOpacity
-              style={styles.sheetCancelBtn}
+              className="flex-1 py-3.5 rounded-[14px] bg-background items-center"
               onPress={onClose}
               activeOpacity={0.7}
             >
-              <AppText type="bold" style={styles.sheetCancelText}>
+              <AppText type="bold" className="text-text text-[15px]">
                 Cancel
               </AppText>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[
-                styles.sheetConfirmBtn,
-                isDestructive
-                  ? { backgroundColor: COLORS.danger }
-                  : { backgroundColor: COLORS.primary },
-              ]}
+              className={`flex-1 py-3.5 rounded-[14px] items-center ${isDestructive ? "bg-danger" : "bg-primary"}`}
               onPress={onConfirm}
               activeOpacity={0.85}
             >
               <AppText
                 type="bold"
-                style={[
-                  styles.sheetConfirmText,
-                  isDestructive
-                    ? { color: COLORS.surface }
-                    : { color: COLORS.black },
-                ]}
+                className={`text-[15px] ${isDestructive ? "text-card" : "text-text"}`}
               >
                 {confirmText}
               </AppText>
@@ -1107,63 +1092,59 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
     >
       <KeyboardAvoider>
         <View
-          style={[
-            styles.modalContainer,
-            sheetBottomPadding(styles.modalContainer, sheetInset),
-          ]}
+          className="flex-1 bg-card"
+          style={sheetBottomPadding(styles.modalContainer, sheetInset)}
         >
-          <View style={styles.modalHeader}>
-            <TouchableOpacity onPress={onClose} style={styles.modalCloseBtn}>
+          <View className="flex-row justify-between items-center px-4.5 py-4 border-b border-b-border">
+            <TouchableOpacity onPress={onClose} className="p-1.5">
               <X size={20} color={COLORS.black} />
             </TouchableOpacity>
-            <AppText type="bold" style={styles.modalTitle}>
+            <AppText type="bold" className="text-[17px] text-text">
               Edit Profile
             </AppText>
             <TouchableOpacity
               onPress={() => {
                 dispatch(updateUserProfile(form)).unwrap().then(onClose);
               }}
-              style={styles.modalSaveBtn}
+              className="py-1.5 px-2.5"
             >
               {loading ? (
                 <ActivityIndicator size="small" color={COLORS.black} />
               ) : (
-                <AppText type="bold" style={styles.modalActionText}>
+                <AppText type="bold" className="text-text text-[15px]">
                   Save
                 </AppText>
               )}
             </TouchableOpacity>
           </View>
-          <ScrollView contentContainerStyle={styles.modalScroll}>
-            <View style={styles.inputGroup}>
-              <AppText style={styles.inputLabel}>First Name</AppText>
+          <ScrollView contentContainerClassName="p-4.5">
+            <View className="mb-4.5">
+              <AppText className="text-[13px] text-text-muted mb-1.5">First Name</AppText>
               <TextInput
-                style={styles.modalInput}
+                className="bg-background rounded-[14px] p-3.5 text-[15px] text-text border border-border"
                 value={form.firstName}
                 placeholderTextColor={COLORS.muted}
                 onChangeText={(t) => setForm({ ...form, firstName: t })}
               />
             </View>
-            <View style={styles.inputGroup}>
-              <AppText style={styles.inputLabel}>Last Name</AppText>
+            <View className="mb-4.5">
+              <AppText className="text-[13px] text-text-muted mb-1.5">Last Name</AppText>
               <TextInput
-                style={styles.modalInput}
+                className="bg-background rounded-[14px] p-3.5 text-[15px] text-text border border-border"
                 value={form.lastName}
                 placeholderTextColor={COLORS.muted}
                 onChangeText={(t) => setForm({ ...form, lastName: t })}
               />
             </View>
-            <View style={styles.inputGroup}>
-              <AppText style={styles.inputLabel}>Date of Birth</AppText>
+            <View className="mb-4.5">
+              <AppText className="text-[13px] text-text-muted mb-1.5">Date of Birth</AppText>
               <TouchableOpacity
                 onPress={() => setShowDatePicker(true)}
-                style={styles.datePickerTrigger}
+                className="flex-row justify-between items-center bg-background rounded-[14px] p-3.5 border border-border"
                 activeOpacity={0.7}
               >
                 <AppText
-                  style={{
-                    color: form.dateOfBirth ? COLORS.black : COLORS.muted,
-                  }}
+                  className={`${form.dateOfBirth ? "text-text" : "text-placeholder"}`}
                 >
                   {form.dateOfBirth || "Select birthday"}
                 </AppText>
@@ -1187,10 +1168,11 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
                 }}
               />
             )}
-            <View style={styles.inputGroup}>
-              <AppText style={styles.inputLabel}>Bio</AppText>
+            <View className="mb-4.5">
+              <AppText className="text-[13px] text-text-muted mb-1.5">Bio</AppText>
               <TextInput
-                style={[styles.modalInput, styles.textArea]}
+                className="bg-background rounded-[14px] p-3.5 text-[15px] text-text border border-border h-25"
+                style={styles.textArea}
                 value={form.bio}
                 multiline
                 placeholderTextColor={COLORS.muted}
@@ -1221,16 +1203,15 @@ const ToggleItem = ({
   isLast?: boolean;
 }) => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
   return (
-    <View style={[styles.rowItem, isLast && { borderBottomWidth: 0 }]}>
-      <View style={styles.rowLeft}>
-        <View style={styles.rowIconWrap}>{icon}</View>
-        <View style={{ flex: 1 }}>
-          <AppText type="bold" style={styles.rowTitle}>
+    <View className={`flex-row items-center justify-between py-4 border-b-border gap-3 ${isLast ? "border-b-0" : "border-b"}`}>
+      <View className="flex-row flex-1 items-center gap-3.5">
+        <View className="w-6 items-center justify-center">{icon}</View>
+        <View className="flex-1">
+          <AppText type="bold" className="text-[15px] text-text">
             {title}
           </AppText>
-          {desc ? <AppText style={styles.rowDesc}>{desc}</AppText> : null}
+          {desc ? <AppText className="text-[12.5px] text-text-muted mt-0.5">{desc}</AppText> : null}
         </View>
       </View>
       <Switch
@@ -1257,21 +1238,20 @@ const NavRow = ({
   isLast?: boolean;
 }) => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
   const handlePress = useTapGuard(onPress || (() => {}));
   return (
     <TouchableOpacity
-      style={[styles.rowItem, isLast && { borderBottomWidth: 0 }]}
+      className={`flex-row items-center justify-between py-4 border-b-border gap-3 ${isLast ? "border-b-0" : "border-b"}`}
       activeOpacity={0.7}
       onPress={handlePress}
     >
-      <View style={styles.rowLeft}>
-        <View style={styles.rowIconWrap}>{icon}</View>
-        <View style={{ flex: 1 }}>
-          <AppText type="bold" style={styles.rowTitle}>
+      <View className="flex-row flex-1 items-center gap-3.5">
+        <View className="w-6 items-center justify-center">{icon}</View>
+        <View className="flex-1">
+          <AppText type="bold" className="text-[15px] text-text">
             {title}
           </AppText>
-          {desc ? <AppText style={styles.rowDesc}>{desc}</AppText> : null}
+          {desc ? <AppText className="text-[12.5px] text-text-muted mt-0.5">{desc}</AppText> : null}
         </View>
       </View>
       <ArrowRight size={17} color={COLORS.textGrey} />
@@ -1282,388 +1262,13 @@ const NavRow = ({
 const useStyles = makeThemedStyles((c) => {
   const { COLORS } = buildPalette(c);
   return {
-    container: {
-      flex: 1,
-      backgroundColor: COLORS.background,
-    },
-    topHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 20,
-      paddingTop: 8,
-      paddingBottom: 10,
-      backgroundColor: COLORS.background,
-    },
-    headerSpacer: {
-      width: 38,
-      height: 38,
-    },
-    pageTitle: {
-      fontSize: 17,
-      color: COLORS.black,
-    },
-    themeIconBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    scrollContent: {
-      paddingHorizontal: 18,
-      paddingTop: 10,
-      paddingBottom: 110,
-    },
-
-    // Centered Hero (Reference layout)
-    centeredHero: {
-      alignItems: "center",
-      paddingTop: 6,
-      paddingBottom: 22,
-    },
-    avatarWrapper: {
-      position: "relative",
-      marginBottom: 14,
-    },
-    avatarMain: {
-      width: 88,
-      height: 88,
-      borderRadius: 44,
-      backgroundColor: COLORS.surface,
-      justifyContent: "center",
-      alignItems: "center",
-      overflow: "hidden",
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    profileImg: {
-      width: "100%",
-      height: "100%",
-    },
-    cameraBtn: {
-      position: "absolute",
-      bottom: 0,
-      right: 0,
-      backgroundColor: COLORS.primary,
-      padding: 6,
-      borderRadius: 14,
-      borderWidth: 2,
-      borderColor: COLORS.background,
-    },
-    nameRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      maxWidth: "85%",
-    },
-    nameLabel: {
-      fontSize: 22,
-      color: COLORS.black,
-      textAlign: "center",
-    },
-    contactLabel: {
-      fontSize: 13.5,
-      color: COLORS.textGrey,
-      marginTop: 4,
-      textAlign: "center",
-    },
-    contactSubLabel: {
-      fontSize: 12.5,
-      color: COLORS.muted,
-      marginTop: 2,
-      textAlign: "center",
-    },
-
-    // Switch Account Featured Card (Positioned right below hero)
-    featuredBannerCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      backgroundColor: COLORS.surface,
-      borderRadius: 20,
-      paddingVertical: 16,
-      paddingHorizontal: 18,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      marginBottom: 14,
-    },
-    featuredBannerLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      flex: 1,
-      paddingRight: 10,
-    },
-    featuredBannerTitle: {
-      fontSize: 15,
-      color: COLORS.black,
-    },
-    featuredBannerSub: {
-      fontSize: 12.5,
-      color: COLORS.textGrey,
-      marginTop: 2,
-    },
-    featuredBannerBadge: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      backgroundColor: COLORS.primaryMuted,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-
-    // Grouped Clean Cards (Reference style)
-    groupedCard: {
-      backgroundColor: COLORS.surface,
-      borderRadius: 20,
-      paddingHorizontal: 18,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      marginBottom: 14,
-    },
-    rowItem: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingVertical: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: COLORS.border,
-      gap: 12,
-    },
-    rowLeft: {
-      flexDirection: "row",
-      flex: 1,
-      alignItems: "center",
-      gap: 14,
-    },
-    rowIconWrap: {
-      width: 24,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    rowTitle: {
-      fontSize: 15,
-      color: COLORS.black,
-    },
-    rowDesc: {
-      fontSize: 12.5,
-      color: COLORS.textGrey,
-      marginTop: 2,
-    },
-
-    logoutBtn: {
-      flexDirection: "row",
-      backgroundColor: COLORS.dangerBg,
-      paddingVertical: 16,
-      borderRadius: 20,
-      justifyContent: "center",
-      alignItems: "center",
-      gap: 8,
-      marginTop: 4,
-      borderWidth: 1,
-      borderColor: COLORS.dangerBg,
-    },
-    logoutText: {
-      color: COLORS.danger,
-      fontSize: 15,
-    },
-    rowCenter: {
-      flexDirection: "row",
-      alignItems: "center",
-    },
 
     // Modals
     modalContainer: {
       flex: 1,
       backgroundColor: COLORS.surface,
     },
-    modalHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 18,
-      paddingVertical: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: COLORS.border,
-    },
-    modalCloseBtn: {
-      padding: 6,
-    },
-    modalTitle: {
-      fontSize: 17,
-      color: COLORS.black,
-    },
-    modalSaveBtn: {
-      paddingVertical: 6,
-      paddingHorizontal: 10,
-    },
-    modalActionText: {
-      color: COLORS.black,
-      fontSize: 15,
-    },
-    storageList: {
-      padding: 18,
-    },
-    storageHeader: {
-      backgroundColor: COLORS.background,
-      padding: 20,
-      borderRadius: 18,
-      marginBottom: 18,
-      alignItems: "center",
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    totalSizeLabel: {
-      fontSize: 11,
-      color: COLORS.textGrey,
-      letterSpacing: 0.5,
-    },
-    totalSizeValue: {
-      fontSize: 28,
-      color: COLORS.black,
-      marginTop: 4,
-    },
-    cacheRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: COLORS.border,
-    },
-    itemLabel: {
-      fontSize: 15,
-      color: COLORS.black,
-    },
-    itemSize: {
-      fontSize: 12,
-      color: COLORS.textGrey,
-      marginTop: 2,
-    },
-    deleteBottomBar: {
-      padding: 18,
-      backgroundColor: COLORS.surface,
-      borderTopWidth: 1,
-      borderTopColor: COLORS.border,
-    },
-    deleteActionBtn: {
-      backgroundColor: COLORS.danger,
-      flexDirection: "row",
-      padding: 16,
-      borderRadius: 16,
-      justifyContent: "center",
-      alignItems: "center",
-      gap: 8,
-    },
-    deleteActionText: {
-      color: COLORS.surface,
-      fontSize: 15,
-    },
-    modalScroll: {
-      padding: 18,
-    },
-    inputGroup: {
-      marginBottom: 18,
-    },
-    inputLabel: {
-      fontSize: 13,
-      color: COLORS.textGrey,
-      marginBottom: 6,
-    },
-    modalInput: {
-      backgroundColor: COLORS.background,
-      borderRadius: 14,
-      padding: 14,
-      fontSize: 15,
-      color: COLORS.black,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    datePickerTrigger: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      backgroundColor: COLORS.background,
-      borderRadius: 14,
-      padding: 14,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    textArea: {
-      height: 100,
-      textAlignVertical: "top",
-    },
-    bottomSheetOverlay: {
-      flex: 1,
-      backgroundColor: COLORS.overlay,
-      justifyContent: "flex-end",
-    },
-    bottomSheetContent: {
-      backgroundColor: COLORS.surface,
-      borderTopLeftRadius: 26,
-      borderTopRightRadius: 26,
-      padding: 24,
-      paddingBottom: 36,
-    },
-    sheetHandle: {
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: COLORS.border,
-      alignSelf: "center",
-      marginBottom: 20,
-    },
-    sheetHeader: {
-      alignItems: "center",
-      marginBottom: 24,
-    },
-    sheetIconBox: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: COLORS.background,
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 12,
-    },
-    sheetTitle: {
-      fontSize: 18,
-      color: COLORS.black,
-      marginBottom: 6,
-    },
-    sheetMessage: {
-      fontSize: 14,
-      color: COLORS.textGrey,
-      textAlign: "center",
-      paddingHorizontal: 12,
-    },
-    sheetActions: {
-      flexDirection: "row",
-      gap: 12,
-      marginBottom: 32,
-    },
-    sheetCancelBtn: {
-      flex: 1,
-      paddingVertical: 14,
-      borderRadius: 14,
-      backgroundColor: COLORS.background,
-      alignItems: "center",
-    },
-    sheetCancelText: {
-      color: COLORS.black,
-      fontSize: 15,
-    },
-    sheetConfirmBtn: {
-      flex: 1,
-      paddingVertical: 14,
-      borderRadius: 14,
-      alignItems: "center",
-    },
-    sheetConfirmText: {
-      fontSize: 15,
-    },
+    textArea: { textAlignVertical: "top" },
   };
 });
 

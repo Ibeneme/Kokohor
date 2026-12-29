@@ -69,12 +69,7 @@ export function ThemedDateTimePicker({
 
   return (
     <View
-      style={{
-        backgroundColor: colors.modalBackground,
-        borderRadius: 16,
-        overflow: "hidden",
-        paddingVertical: Platform.OS === "ios" ? 4 : 0,
-      }}
+      className="bg-modal-background rounded-[16px] overflow-hidden py-0 ios:py-1"
     >
       {picker}
     </View>

@@ -112,8 +112,8 @@ export default function ReferralsScreen() {
   const card = { backgroundColor: colors.card, borderColor: colors.border };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={[s.header, { borderBottomColor: colors.border }]}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 py-3 border-b-border" style={s.header}>
         <TouchableOpacity
           hitSlop={12}
           onPress={() =>
@@ -122,14 +122,14 @@ export default function ReferralsScreen() {
         >
           <ArrowLeft size={22} color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={{ color: colors.text, fontSize: 17 }}>
+        <AppText type="bold" className="text-text text-[17px]">
           Invite & Referrals
         </AppText>
-        <View style={{ width: 22 }} />
+        <View className="w-5.5" />
       </View>
 
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}
+        contentContainerClassName="p-4 gap-3.5 pb-10"
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -143,12 +143,9 @@ export default function ReferralsScreen() {
       >
         {notice && (
           <View
-            style={[
-              s.notice,
-              { borderColor: notice.ok ? colors.primary : colors.danger },
-            ]}
+            className={`border rounded-[12px] p-3 ${notice.ok ? "border-primary" : "border-danger"}`}
           >
-            <AppText style={{ color: colors.text, fontSize: 13 }}>
+            <AppText className="text-text text-[13px]">
               {notice.text}
             </AppText>
           </View>
@@ -157,24 +154,24 @@ export default function ReferralsScreen() {
         {loading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
         ) : error && !summary ? (
-          <View style={[s.card, card]}>
-            <AppText style={{ color: colors.danger }}>{error}</AppText>
-            <TouchableOpacity onPress={load} style={{ marginTop: 10 }}>
-              <AppText type="bold" style={{ color: colors.primary }}>
+          <View className="border rounded-[16px] p-4" style={card}>
+            <AppText className="text-danger">{error}</AppText>
+            <TouchableOpacity onPress={load} className="mt-2.5">
+              <AppText type="bold" className="text-primary">
                 Try again
               </AppText>
             </TouchableOpacity>
           </View>
         ) : summary ? (
           <>
-            <View style={[s.card, card]}>
-              <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+            <View className="border rounded-[16px] p-4" style={card}>
+              <AppText className="text-text-muted text-[12px]">
                 YOUR INVITE CODE
               </AppText>
-              <TouchableOpacity onPress={() => copy("code")} style={s.codeRow}>
+              <TouchableOpacity onPress={() => copy("code")} className="flex-row items-center gap-2.5 my-1.5">
                 <AppText
                   type="bold"
-                  style={{ color: colors.text, fontSize: 28, letterSpacing: 4 }}
+                  className="text-text text-[28px] tracking-[4px]"
                 >
                   {summary.code}
                 </AppText>
@@ -182,7 +179,7 @@ export default function ReferralsScreen() {
               </TouchableOpacity>
               <TouchableOpacity onPress={() => copy("link")}>
                 <AppText
-                  style={{ color: colors.textMuted, fontSize: 12 }}
+                  className="text-text-muted text-[12px]"
                   numberOfLines={1}
                 >
                   {copied
@@ -194,16 +191,16 @@ export default function ReferralsScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={share}
-                style={[s.primaryBtn, { backgroundColor: colors.primary }]}
+                className="flex-row items-center justify-center gap-2 rounded-[12px] py-[13px] mt-3.5 bg-primary"
               >
                 <Share2 size={18} color="#0f172a" />
-                <AppText type="bold" style={{ color: "#0f172a" }}>
+                <AppText type="bold" className="text-[#0f172a]">
                   Share invite link
                 </AppText>
               </TouchableOpacity>
             </View>
 
-            <View style={s.statsRow}>
+            <View className="flex-row gap-2.5">
               {(
                 [
                   ["Link clicks", summary.stats.clicks],
@@ -211,44 +208,44 @@ export default function ReferralsScreen() {
                   ["Active", summary.stats.qualified],
                 ] as const
               ).map(([label, value]) => (
-                <View key={label} style={[s.stat, card]}>
-                  <AppText type="bold" style={{ color: colors.text, fontSize: 22 }}>
+                <View key={label} className="flex-1 border rounded-[14px] py-3.5 items-center" style={card}>
+                  <AppText type="bold" className="text-text text-[22px]">
                     {value}
                   </AppText>
-                  <AppText style={{ color: colors.textMuted, fontSize: 11 }}>
+                  <AppText className="text-text-muted text-[11px]">
                     {label}
                   </AppText>
                 </View>
               ))}
             </View>
-            <AppText style={{ color: colors.textMuted, fontSize: 11 }}>
+            <AppText className="text-text-muted text-[11px]">
               "Joined" = created an account with your invite. "Active" = also
               joined or created a family. App opens: {summary.stats.opens} ·
               installs matched: {summary.stats.installs}.
             </AppText>
 
             {summary.referredBy ? (
-              <View style={[s.card, card]}>
-                <AppText style={{ color: colors.text }}>
+              <View className="border rounded-[16px] p-4" style={card}>
+                <AppText className="text-text">
                   You were invited by{" "}
-                  <AppText type="bold" style={{ color: colors.text }}>
+                  <AppText type="bold" className="text-text">
                     {summary.referredBy.name || "a friend"}
                   </AppText>
                   .
                 </AppText>
               </View>
             ) : summary.canEnterCode ? (
-              <View style={[s.card, card]}>
-                <AppText type="bold" style={{ color: colors.text }}>
+              <View className="border rounded-[16px] p-4" style={card}>
+                <AppText type="bold" className="text-text">
                   Were you invited?
                 </AppText>
                 <AppText
-                  style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}
+                  className="text-text-muted text-[12px] mt-0.5"
                 >
                   Enter your friend's code within {summary.claimWindowDays} days
                   of joining.
                 </AppText>
-                <View style={s.inputRow}>
+                <View className="flex-row gap-2.5 mt-3">
                   <TextInput
                     value={input}
                     onChangeText={(t) => setInput(normalizeReferralCode(t))}
@@ -257,26 +254,17 @@ export default function ReferralsScreen() {
                     autoCapitalize="characters"
                     autoCorrect={false}
                     maxLength={16}
-                    style={[
-                      s.input,
-                      { color: colors.text, borderColor: colors.border },
-                    ]}
+                    className="flex-1 border rounded-[12px] px-3.5 py-[11px] text-[16px] tracking-[2px] text-text border-border"
                   />
                   <TouchableOpacity
                     disabled={!input || claiming}
                     onPress={submitCode}
-                    style={[
-                      s.applyBtn,
-                      {
-                        backgroundColor: colors.primary,
-                        opacity: !input || claiming ? 0.5 : 1,
-                      },
-                    ]}
+                    className={`rounded-[12px] px-5 items-center justify-center min-w-21 bg-primary ${(!input || claiming) ? "opacity-50" : "opacity-100"}`}
                   >
                     {claiming ? (
                       <ActivityIndicator color="#0f172a" />
                     ) : (
-                      <AppText type="bold" style={{ color: "#0f172a" }}>
+                      <AppText type="bold" className="text-[#0f172a]">
                         Apply
                       </AppText>
                     )}
@@ -285,35 +273,35 @@ export default function ReferralsScreen() {
               </View>
             ) : null}
 
-            <AppText type="bold" style={{ color: colors.text, marginTop: 6 }}>
+            <AppText type="bold" className="text-text mt-1.5">
               History
             </AppText>
             {summary.history.length === 0 ? (
-              <AppText style={{ color: colors.textMuted, fontSize: 13 }}>
+              <AppText className="text-text-muted text-[13px]">
                 Nobody has joined with your invite yet. Share your link to get
                 started.
               </AppText>
             ) : (
               summary.history.map((h) => (
-                <View key={h._id} style={[s.historyRow, card]}>
-                  <View style={{ flex: 1 }}>
-                    <AppText type="bold" style={{ color: colors.text }}>
+                <View key={h._id} className="flex-row items-center border rounded-[14px] p-3.5" style={card}>
+                  <View className="flex-1">
+                    <AppText type="bold" className="text-text">
                       {h.user.name || "New member"}
                     </AppText>
-                    <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+                    <AppText className="text-text-muted text-[12px]">
                       Joined {new Date(h.joinedAt).toLocaleDateString()}
                       {h.source === "link" || h.source === "deferred"
                         ? " · via link"
                         : " · via code"}
                     </AppText>
                   </View>
-                  <View style={s.status}>
+                  <View className="flex-row items-center gap-[5px]">
                     {h.status === "qualified" ? (
                       <CheckCircle2 size={15} color={colors.primary} />
                     ) : (
                       <Clock size={15} color={colors.textMuted} />
                     )}
-                    <AppText style={{ color: colors.text, fontSize: 12 }}>
+                    <AppText className="text-text text-[12px]">
                       {h.status === "qualified" ? "Active" : "Joined"}
                     </AppText>
                   </View>
@@ -328,62 +316,5 @@ export default function ReferralsScreen() {
 }
 
 const s = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  card: { borderWidth: 1, borderRadius: 16, padding: 16 },
-  notice: { borderWidth: 1, borderRadius: 12, padding: 12 },
-  codeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginVertical: 6,
-  },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderRadius: 12,
-    paddingVertical: 13,
-    marginTop: 14,
-  },
-  statsRow: { flexDirection: "row", gap: 10 },
-  stat: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-  inputRow: { flexDirection: "row", gap: 10, marginTop: 12 },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    fontSize: 16,
-    letterSpacing: 2,
-  },
-  applyBtn: {
-    borderRadius: 12,
-    paddingHorizontal: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    minWidth: 84,
-  },
-  historyRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-  },
-  status: { flexDirection: "row", alignItems: "center", gap: 5 },
+  header: { borderBottomWidth: StyleSheet.hairlineWidth },
 });

@@ -1,5 +1,4 @@
 import "../src/services/Callbackground";
-import "../global.css";
 
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -491,7 +490,7 @@ function RootLayoutNav() {
 
   return (
     <View
-      style={[styles.rootContainer, { backgroundColor: colors.background }]}
+      className="flex-1 relative bg-background"
     >
       {/* App-wide announcement banner. Sits above the navigator (rather than
           overlaying it) so it pushes screens down instead of covering their
@@ -567,19 +566,13 @@ function RootLayoutNav() {
         }}
       >
         <View
-          style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
+          className="flex-1 justify-end bg-overlay"
         >
           <View
-            style={[
-              styles.bottomModalContainer,
-              { backgroundColor: colors.modalBackground },
-            ]}
+            className="rounded-tl-[24px] rounded-tr-[24px] px-6 pt-3 pb-10 items-center bg-modal-background"
           >
             <View
-              style={[
-                styles.modalIndicator,
-                { backgroundColor: colors.border },
-              ]}
+              className="w-10 h-1 rounded-[2px] mb-5 bg-border"
             />
 
             <Ionicons
@@ -588,21 +581,22 @@ function RootLayoutNav() {
               color={colors.text}
               style={{ marginBottom: 16, marginTop: 12 }}
             />
-            <View style={styles.modalTitleRow}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>
+            <View className="flex-row items-center justify-center mb-2.5">
+              <Text className="text-[20px] text-center text-text" style={styles.modalTitle}>
                 {appUpdateInfo?.title || "New Version Available!"}
               </Text>
             </View>
 
             <Text
-              style={[styles.modalDescription, { color: colors.textMuted }]}
+              className="text-[15px] text-center leading-[22px] mb-6 text-text-muted"
+              style={styles.modalDescription}
             >
               {appUpdateInfo?.description ||
                 "A newer, improved version of Kokohor is available. Please update your app to continue."}
             </Text>
 
             <TouchableOpacity
-              style={[styles.updateButton, { backgroundColor: colors.primary }]}
+              className="w-full py-4 rounded-[12px] flex-row justify-center items-center mb-12 mt-3 bg-primary"
               onPress={() => {
                 if (appUpdateInfo?.updateUrl) {
                   Linking.openURL(appUpdateInfo.updateUrl);
@@ -616,7 +610,8 @@ function RootLayoutNav() {
                 style={{ marginRight: 8 }}
               />
               <Text
-                style={[styles.updateButtonText, { color: colors.primaryText }]}
+                className="text-[16px] text-primary-text"
+                style={styles.updateButtonText}
               >
                 Update Now
               </Text>
@@ -624,11 +619,12 @@ function RootLayoutNav() {
 
             {!appUpdateInfo?.forceUpdate && (
               <TouchableOpacity
-                style={styles.laterButton}
+                className="w-full py-3 items-center"
                 onPress={() => setShowUpdateModal(false)}
               >
                 <Text
-                  style={[styles.laterButtonText, { color: colors.textMuted }]}
+                  className="text-[15px] text-text-muted"
+                  style={styles.laterButtonText}
                 >
                   Later
                 </Text>
@@ -680,68 +676,9 @@ export default function RootLayout() {
 
 const useStyles = makeThemedStyles((c) => {
   return {
-    rootContainer: {
-      flex: 1,
-      position: "relative",
-    },
-    modalOverlay: {
-      flex: 1,
-      justifyContent: "flex-end",
-    },
-    bottomModalContainer: {
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      paddingHorizontal: 24,
-      paddingTop: 12,
-      paddingBottom: 40,
-      alignItems: "center",
-    },
-    modalIndicator: {
-      width: 40,
-      height: 4,
-      borderRadius: 2,
-      marginBottom: 20,
-    },
-    modalTitleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 10,
-    },
-    modalTitle: {
-      fontFamily: "DMSansBold",
-      fontSize: 20,
-      textAlign: "center",
-    },
-    modalDescription: {
-      fontFamily: "DMSansRegular",
-      fontSize: 15,
-      textAlign: "center",
-      lineHeight: 22,
-      marginBottom: 24,
-    },
-    updateButton: {
-      width: "100%",
-      paddingVertical: 16,
-      borderRadius: 12,
-      flexDirection: "row",
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 48,
-      marginTop: 12,
-    },
-    updateButtonText: {
-      fontFamily: "DMSansBold",
-      fontSize: 16,
-    },
-    laterButton: {
-      width: "100%",
-      paddingVertical: 12,
-      alignItems: "center",
-    },
-    laterButtonText: {
-      fontFamily: "DMSansMedium",
-      fontSize: 15,
-    },
+    modalTitle: { fontFamily: "DMSansBold" },
+    modalDescription: { fontFamily: "DMSansRegular" },
+    updateButtonText: { fontFamily: "DMSansBold" },
+    laterButtonText: { fontFamily: "DMSansMedium" },
   };
 });

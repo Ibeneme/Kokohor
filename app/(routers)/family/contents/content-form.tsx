@@ -429,7 +429,7 @@ const ContentFormPage = () => {
     const error = errors[field.key];
 
     return (
-      <View key={field.key} style={{ marginTop: 16 }}>
+      <View key={field.key} className="mt-4">
         <AppText type="bold" style={styles.label}>
           {field.label.toUpperCase()}
         </AppText>
@@ -478,17 +478,17 @@ const ContentFormPage = () => {
             {loading ? <ActivityIndicator color={colors.primary} /> : <Check color={colors.primary} size={28} />}
           </TouchableOpacity>
         ) : (
-          <View style={{ width: 28 }} />
+          <View className="w-7" />
         )}
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
       >
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 120 }}
+          contentContainerClassName="p-5 pb-30"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
@@ -514,7 +514,7 @@ const ContentFormPage = () => {
 
           {/* Photos */}
           {(!isView || selectedImages.length > 0) && (
-            <View style={{ marginTop: 30 }}>
+            <View className="mt-7.5">
               <AppText type="bold" style={styles.label}>
                 GALLERY
               </AppText>

@@ -11,14 +11,12 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppText } from "@/src/ui/AppText";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { fetchModeration, updateModeration } from "@/src/redux/slices/moderationSlice";
 import { fetchUnreadCounts } from "@/src/redux/slices/feedSlice";
 
 /** Profile → "Blocked & snoozed": review and undo blocks and snoozes. */
 export function ModerationManagerModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const { blockedUsers, blockedFamilies, snoozes, saving, loaded } = useSelector((s: RootState) => s.moderation);
@@ -39,16 +37,16 @@ export function ModerationManagerModal({ visible, onClose }: { visible: boolean;
   const empty = loaded && !blockedUsers.length && !blockedFamilies.length && !snoozes.length;
 
   const Row = ({ title, sub, photo, seed, onPress, label }: any) => (
-    <View style={styles.row}>
+    <View className="flex-row items-center gap-3 py-2.5 border-b border-b-divider">
       <FamilyAvatar name={title} photo={photo} seed={seed} size={40} />
-      <View style={{ flex: 1 }}>
-        <AppText type="bold" style={styles.rowTitle} numberOfLines={1}>
+      <View className="flex-1">
+        <AppText type="bold" className="text-[15px] text-text" numberOfLines={1}>
           {title}
         </AppText>
-        {!!sub && <AppText style={styles.rowSub}>{sub}</AppText>}
+        {!!sub && <AppText className="text-[12px] text-text-muted mt-0.5">{sub}</AppText>}
       </View>
-      <TouchableOpacity style={styles.undoBtn} onPress={onPress} disabled={saving}>
-        <AppText type="bold" style={styles.undoText}>
+      <TouchableOpacity className="px-3.5 py-2 rounded-[12px] bg-surface-alt" onPress={onPress} disabled={saving}>
+        <AppText type="bold" className="text-[13px] text-text">
           {label}
         </AppText>
       </TouchableOpacity>
@@ -57,25 +55,25 @@ export function ModerationManagerModal({ visible, onClose }: { visible: boolean;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <AppText type="bold" style={[styles.title, { flex: 1 }]}>
+      <View className="flex-1 bg-overlay justify-end">
+        <Pressable className="flex-1" onPress={onClose} />
+        <View className="bg-modal-background rounded-tl-[28px] rounded-tr-[28px] px-5 pt-2.5 pb-8.5">
+          <View className="w-10 h-1 rounded-[2px] bg-border self-center mb-4" />
+          <View className="flex-row items-center">
+            <AppText type="bold" className="text-[19px] text-text flex-1">
               Blocked & snoozed
             </AppText>
             {saving && <ActivityIndicator color={colors.primary} />}
           </View>
-          <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingBottom: 8 }}>
+          <ScrollView className="max-h-115" contentContainerClassName="pb-2">
             {!loaded && <ActivityIndicator style={{ marginTop: 24 }} color={colors.primary} />}
             {empty && (
-              <AppText style={styles.empty}>
+              <AppText className="text-text-muted text-[14px] text-center mt-7 leading-[20px]">
                 Nothing here. Use the ⋮ menu in a chat or on a member to snooze or block.
               </AppText>
             )}
 
-            {snoozes.length > 0 && <AppText type="bold" style={styles.section}>SNOOZED</AppText>}
+            {snoozes.length > 0 && <AppText type="bold" className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">SNOOZED</AppText>}
             {snoozes.map((sn) => (
               <Row
                 key={`${sn.targetType}-${sn.target}`}
@@ -92,7 +90,7 @@ export function ModerationManagerModal({ visible, onClose }: { visible: boolean;
               />
             ))}
 
-            {blockedFamilies.length > 0 && <AppText type="bold" style={styles.section}>BLOCKED FAMILIES</AppText>}
+            {blockedFamilies.length > 0 && <AppText type="bold" className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">BLOCKED FAMILIES</AppText>}
             {blockedFamilies.map((f) => (
               <Row
                 key={f._id}
@@ -104,7 +102,7 @@ export function ModerationManagerModal({ visible, onClose }: { visible: boolean;
               />
             ))}
 
-            {blockedUsers.length > 0 && <AppText type="bold" style={styles.section}>BLOCKED PEOPLE</AppText>}
+            {blockedUsers.length > 0 && <AppText type="bold" className="text-[11px] tracking-[1px] text-text-muted mt-4.5 mb-2">BLOCKED PEOPLE</AppText>}
             {blockedUsers.map((u) => (
               <Row
                 key={u._id}
@@ -116,8 +114,8 @@ export function ModerationManagerModal({ visible, onClose }: { visible: boolean;
               />
             ))}
           </ScrollView>
-          <TouchableOpacity style={styles.close} onPress={onClose}>
-            <AppText type="bold" style={styles.closeText}>
+          <TouchableOpacity className="mt-3.5 items-center py-3.5 rounded-[14px] bg-surface-alt" onPress={onClose}>
+            <AppText type="bold" className="text-[15px] text-text">
               Done
             </AppText>
           </TouchableOpacity>
@@ -126,33 +124,3 @@ export function ModerationManagerModal({ visible, onClose }: { visible: boolean;
     </Modal>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 34,
-  },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: c.border, alignSelf: "center", marginBottom: 16 },
-  title: { fontSize: 19, color: c.text },
-  section: { fontSize: 11, letterSpacing: 1, color: c.textMuted, marginTop: 18, marginBottom: 8 },
-  empty: { color: c.textMuted, fontSize: 14, textAlign: "center", marginTop: 28, lineHeight: 20 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: c.divider,
-  },
-  rowTitle: { fontSize: 15, color: c.text },
-  rowSub: { fontSize: 12, color: c.textMuted, marginTop: 2 },
-  undoBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: c.surfaceAlt },
-  undoText: { fontSize: 13, color: c.text },
-  close: { marginTop: 14, alignItems: "center", paddingVertical: 14, borderRadius: 14, backgroundColor: c.surfaceAlt },
-  closeText: { fontSize: 15, color: c.text },
-}));

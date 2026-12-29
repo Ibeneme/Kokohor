@@ -336,24 +336,24 @@ export default function Home() {
             style={[styles.tab, active && styles.tabActive]}
             activeOpacity={0.7}
           >
-            <View style={styles.tabLabelRow}>
+            <View className="flex-row items-center gap-[5px] px-1">
               <AppText
                 type={active ? "bold" : "regular"}
-                style={[styles.tabText, active && styles.tabTextActive]}
+                className={`text-[14.5px] ${active ? "text-text" : "text-text-muted"}`}
                 numberOfLines={1}
               >
                 {tab.label}
               </AppText>
               {typeof tab.badge === "number" && tab.badge > 0 && (
-                <View style={styles.tabBadge}>
-                  <AppText type="bold" style={styles.tabBadgeText}>
+                <View className="bg-danger min-w-[17px] h-[17px] rounded-[8.5px] px-1 items-center justify-center">
+                  <AppText type="bold" className="text-[10px] text-white">
                     {tab.badge > 99 ? "99+" : tab.badge}
                   </AppText>
                 </View>
               )}
             </View>
             {active && styles.tabUnderline.width ? (
-              <View style={styles.tabUnderline} />
+              <View className="absolute bottom-0 h-[3.5px] rounded-[2px] bg-primary" style={styles.tabUnderline} />
             ) : null}
           </TouchableOpacity>
         );
@@ -370,10 +370,10 @@ export default function Home() {
       onPickTerm={(term) => router.setParams({ q: term })}
     />
   ) : (
-    <View style={styles.desktopHeader}>
+    <View className="gap-4.5 mb-1.5 mx-2">
       <StoryStatusBar currentUserId={userId} tiles />
       <TouchableOpacity
-        style={styles.composer}
+        className="flex-row items-center gap-3.5 p-3 rounded-[14px] border border-border bg-card"
         activeOpacity={0.8}
         onPress={() => router.push("/family/create-post")}
         accessibilityLabel="Create post"
@@ -383,12 +383,12 @@ export default function Home() {
           avatarConfig={(user as any)?.avatarConfig}
           size={40}
         />
-        <AppText style={styles.composerText} numberOfLines={1}>
+        <AppText className="flex-1 text-[15px] text-placeholder" numberOfLines={1}>
           {`What's new${user?.firstName ? `, ${user.firstName}` : ""}?`}
         </AppText>
-        <View style={styles.composerBtn}>
+        <View className="flex-row items-center gap-[7px] h-10 px-4 rounded-[10px] bg-primary">
           <Plus size={16} color={colors.primaryText} />
-          <AppText type="bold" style={{ color: colors.primaryText }}>
+          <AppText type="bold" className="text-primary-text">
             Post It!
           </AppText>
         </View>
@@ -399,7 +399,7 @@ export default function Home() {
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      className="flex-1 bg-background"
       edges={["top"]}
     >
       {isDesktop ? null : searchOpen ? (
@@ -410,9 +410,9 @@ export default function Home() {
           placeholder="Search posts, people, families"
         />
       ) : (
-        <View style={styles.headerBlock}>
+        <View className="border-b-border" style={styles.headerBlock}>
           {/* Top bar: your avatar · brand · search — the X home header */}
-          <View style={styles.headerRow}>
+          <View className="flex-row items-center justify-between px-4 pt-1.5 pb-2.5">
             <TouchableOpacity
               onPress={() => router.push("/(tabs)/profile")}
               activeOpacity={0.75}
@@ -425,17 +425,14 @@ export default function Home() {
               />
             </TouchableOpacity>
 
-            <AppText type="bold" style={styles.brand}>
+            <AppText type="bold" className="text-[19px] text-primary tracking-[-0.3px]">
               Kokohor
             </AppText>
 
-            <View style={styles.headerActions}>
+            <View className="flex-row items-center gap-0.5">
               <TouchableOpacity
                 onPress={() => setShowCirclesStrip((v) => !v)}
-                style={[
-                  styles.headerIconBtn,
-                  showCirclesStrip && styles.headerIconBtnActive,
-                ]}
+                className={`w-8.5 h-8.5 rounded-[17px] items-center justify-center ${showCirclesStrip ? "bg-primary-soft" : ""}`}
                 accessibilityLabel="Toggle circles strip"
                 activeOpacity={0.7}
               >
@@ -443,7 +440,7 @@ export default function Home() {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => setSearchOpen(true)}
-                style={styles.headerIconBtn}
+                className="w-8.5 h-8.5 rounded-[17px] items-center justify-center"
                 accessibilityLabel="Search Home"
                 activeOpacity={0.7}
               >
@@ -457,12 +454,12 @@ export default function Home() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.circlesStrip}
+              contentContainerClassName="gap-2 px-4 pb-2.5"
             >
               {families.slice(0, 10).map((f) => (
                 <TouchableOpacity
                   key={f._id}
-                  style={styles.circleChip}
+                  className="flex-row items-center gap-1.5 pl-[5px] pr-[11px] py-[5px] rounded-[18px] bg-surface border border-border max-w-[155px]"
                   activeOpacity={0.75}
                   onPress={() =>
                     router.push({
@@ -479,7 +476,7 @@ export default function Home() {
                   />
                   <AppText
                     type="bold"
-                    style={styles.circleChipText}
+                    className="text-[12px] text-text"
                     numberOfLines={1}
                   >
                     {f.familyName}
@@ -504,7 +501,7 @@ export default function Home() {
           onPickTerm={(term) => setQuery(term)}
         />
       ) : loading && items.length === 0 ? (
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center px-8">
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : (
@@ -517,14 +514,14 @@ export default function Home() {
             viewabilityConfig={viewabilityConfig}
             onViewableItemsChanged={onViewableItemsChanged}
             ListEmptyComponent={
-              <View style={styles.emptyCard}>
-                <View style={styles.emptyIconWrap}>
+              <View className="mx-4 mt-10 p-7 items-center">
+                <View className="w-12 h-12 rounded-[24px] bg-surface border border-border items-center justify-center mb-3">
                   <Users size={24} color={colors.textMuted} />
                 </View>
-                <AppText type="bold" style={styles.emptyTitle}>
+                <AppText type="bold" className="text-[16px] text-text mb-1">
                   {searching ? "No matching posts" : "Nothing here yet"}
                 </AppText>
-                <AppText style={styles.emptyText}>
+                <AppText className="text-[13.5px] text-text-muted text-center leading-[19px]">
                   {searching
                     ? `Nothing matches "${query.trim()}".`
                     : "Posts, photos, polls, and updates from your circles will appear here."}
@@ -538,7 +535,7 @@ export default function Home() {
                  divider — so it's rendered bare here. No extra rail, card or
                  border, which is what makes the timeline read like X. */
               item.type === "activity" ? (
-                <View style={styles.activityRow}>
+                <View className="px-3.5 py-3 border-b-border bg-background" style={styles.activityRow}>
                   <ActivityCard
                     content={item}
                     currentUserId={userId}
@@ -548,7 +545,7 @@ export default function Home() {
               ) : (
                 // Light: the card brings its own margins (white rounded card
                 // on the grey canvas). Browsers: the card's own padding is enough.
-                <View style={isDark && Platform.OS !== "web" ? { padding: 14 } : null}>
+                <View className={`${(isDark && Platform.OS !== "web") ? "p-3.5" : ""}`}>
                   <FeedCard
                     content={item}
                     currentUserId={userId}
@@ -560,7 +557,7 @@ export default function Home() {
                 </View>
               )
             }
-            contentContainerStyle={[styles.listContent, isDesktop && styles.listDesktop]}
+            contentContainerClassName={`${isDesktop ? "pb-10" : "pb-30"} ${isDesktop ? "pt-6" : ""}`}
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
@@ -576,6 +573,7 @@ export default function Home() {
       {/* Floating compose button (X's post FAB) */}
       {!isDesktop && (
         <TouchableOpacity
+          className="absolute right-4.5 bottom-24 w-13.5 h-13.5 rounded-[27px] bg-primary items-center justify-center"
           style={styles.fab}
           activeOpacity={0.85}
           onPress={() => router.push("/family/create-post")}
@@ -596,43 +594,9 @@ export default function Home() {
 }
 
 const useStyles = makeThemedStyles((c, isDark) => ({
-  container: {
-    flex: 1,
-  },
 
   // ---- Header ----
-  headerBlock: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 10,
-  },
-  brand: {
-    fontSize: 19,
-    color: c.primary,
-    letterSpacing: -0.3,
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  headerIconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerIconBtnActive: {
-    backgroundColor: c.primarySoft,
-  },
+  headerBlock: { borderBottomWidth: StyleSheet.hairlineWidth },
 
   // ---- Underlined tabs ----
   // Light: white pill chips, the active one outlined in charcoal.
@@ -666,32 +630,6 @@ const useStyles = makeThemedStyles((c, isDark) => ({
         backgroundColor: c.card,
       },
   tabActive: isDark ? {} : { borderColor: c.text },
-  tabLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 4,
-  },
-  tabText: {
-    fontSize: 14.5,
-    color: c.textMuted,
-  },
-  tabTextActive: {
-    color: c.text,
-  },
-  tabBadge: {
-    backgroundColor: c.danger,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 8.5,
-    paddingHorizontal: 4,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tabBadgeText: {
-    fontSize: 10,
-    color: "#FFFFFF",
-  },
   tabUnderline: {
     position: "absolute",
     bottom: 0,
@@ -701,114 +639,9 @@ const useStyles = makeThemedStyles((c, isDark) => ({
     backgroundColor: c.primary,
   },
 
-  // ---- Circles strip ----
-  circlesStrip: {
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-  },
-  circleChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingLeft: 5,
-    paddingRight: 11,
-    paddingVertical: 5,
-    borderRadius: 18,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    maxWidth: 155,
-  },
-  circleChipText: {
-    fontSize: 12,
-    color: c.text,
-  },
-
-  // ---- Timeline ----
-  listContent: {
-    paddingBottom: 120,
-  },
-  listDesktop: { paddingTop: 24, paddingBottom: 40 },
-  desktopHeader: { gap: 18, marginBottom: 6, marginHorizontal: 8 },
-  composer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.card,
-  },
-  composerText: { flex: 1, fontSize: 15, color: c.placeholder },
-  composerBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    height: 40,
-    paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: c.primary,
-  },
-  activityRow: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.border,
-    backgroundColor: c.background,
-  },
+  activityRow: { borderBottomWidth: StyleSheet.hairlineWidth },
 
   // ---- Compose FAB ----
-  fab: {
-    position: "absolute",
-    right: 18,
-    bottom: 96,
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
-    elevation: 6,
-  },
+  fab: { shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.28, shadowRadius: 8, elevation: 6 },
 
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-  },
-  emptyCard: {
-    marginHorizontal: 16,
-    marginTop: 40,
-    padding: 28,
-    alignItems: "center",
-  },
-  emptyIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    color: c.text,
-    marginBottom: 4,
-  },
-  emptyText: {
-    fontSize: 13.5,
-    color: c.textMuted,
-    textAlign: "center",
-    lineHeight: 19,
-  },
 }));

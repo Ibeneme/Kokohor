@@ -40,7 +40,6 @@ import {
 } from "@/src/redux/slices/statusSlice";
 
 const STORY_MS = 5000; // auto-advance per status (images/text)
-const AVATAR_SIZE = 58;
 
 function authorId(a: StatusItem["author"]): string {
   return typeof a === "string" ? a : a._id;
@@ -77,7 +76,8 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
     return (
       <TouchableOpacity
         key={authorId(g.author)}
-        style={[styles.tile, { backgroundColor: last?.backgroundColor || colors.textSecondary }]}
+        className="w-37 h-49 rounded-[14px] overflow-hidden"
+        style={{ backgroundColor: last?.backgroundColor || colors.textSecondary }}
         onPress={() => setViewerGroup(g)}
         accessibilityLabel={`${label}, story`}
       >
@@ -85,15 +85,15 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
           <Image source={{ uri: last.mediaUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         )}
         {last?.mediaType === "text" && (
-          <AppText numberOfLines={4} style={[styles.tileCaption, { color: last.textColor || "#0F0F0F" }]}>
+          <AppText numberOfLines={4} className="text-[14px] text-center px-2.5 pt-15.5" style={{ color: last.textColor || "#0F0F0F" }}>
             {last.caption}
           </AppText>
         )}
         <LinearGradient colors={["transparent", "rgba(0,0,0,0.65)"]} style={styles.tileShade} />
-        <View style={[styles.tileAvatar, { borderColor: hasUnseen(g) ? colors.primary : "#FFF" }]}>
+        <View className={`absolute top-3 left-3 border-2 rounded-[11px] bg-white ${hasUnseen(g) ? "border-primary" : "border-white"}`}>
           <Avatar profilePicture={authorPhoto(g.author)} size={30} />
         </View>
-        <AppText type="bold" numberOfLines={1} style={styles.tileName}>
+        <AppText type="bold" numberOfLines={1} className="absolute left-2.5 right-2.5 bottom-3.5 text-[13px] text-center text-white">
           {label}
         </AppText>
       </TouchableOpacity>
@@ -101,19 +101,19 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
   };
 
   const list = tiles ? (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3">
       <TouchableOpacity
-        style={[styles.tile, { backgroundColor: colors.primarySoft }]}
+        className="w-37 h-49 rounded-[14px] overflow-hidden bg-primary-soft"
         onPress={() => setComposerVisible(true)}
         accessibilityLabel="Add story"
       >
         {!!me?.profilePicture && (
           <Image source={{ uri: me.profilePicture }} style={[StyleSheet.absoluteFill, { opacity: 0.35 }]} resizeMode="cover" />
         )}
-        <View style={[styles.tilePlus, { backgroundColor: colors.primary, borderColor: colors.surface }]}>
+        <View className="absolute bottom-11.5 self-center w-9.5 h-9.5 rounded-[12px] border-3 items-center justify-center bg-primary border-surface">
           <Plus size={18} color={colors.primaryText} />
         </View>
-        <AppText type="bold" style={[styles.tileName, { color: colors.text }]}>
+        <AppText type="bold" className="absolute left-2.5 right-2.5 bottom-3.5 text-[13px] text-center text-text">
           Add Story
         </AppText>
       </TouchableOpacity>
@@ -123,37 +123,32 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
   ) : null;
 
   return (
-    <View style={tiles ? undefined : [styles.wrap, { borderBottomColor: colors.border }]}>
+    <View className={`${tiles ? "" : "py-2.5 border-b-border"}`} style={[!(tiles) && styles.wrap]}>
       {list ?? (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-3 gap-3.5">
         {/* My Status */}
         <TouchableOpacity
-          style={styles.item}
+          className="items-center w-17"
           onPress={() => (myGroup ? setViewerGroup(myGroup) : setComposerVisible(true))}
           onLongPress={() => setComposerVisible(true)}
         >
           <View
-            style={[
-              styles.ring,
-              {
-                borderColor: myGroup && hasUnseen(myGroup) ? colors.primary : colors.border,
-              },
-            ]}
+            className={`w-14.5 h-14.5 rounded-[29px] border-[2.5px] items-center justify-center ${(myGroup && hasUnseen(myGroup)) ? "border-primary" : "border-border"}`}
           >
             <Image
               source={
                 authorPhoto(myGroup?.author || "") ? { uri: authorPhoto(myGroup?.author || "") } : undefined
               }
-              style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]}
+              className="w-13 h-13 rounded-[26px] bg-surface-alt"
             />
             <TouchableOpacity
-              style={[styles.addBadge, { backgroundColor: colors.primary, borderColor: colors.background }]}
+              className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-[10px] items-center justify-center border-2 bg-primary border-background"
               onPress={() => setComposerVisible(true)}
             >
               <Plus size={12} color={colors.primaryText} />
             </TouchableOpacity>
           </View>
-          <AppText numberOfLines={1} style={[styles.label, { color: colors.text }]}>
+          <AppText numberOfLines={1} className="text-[11px] mt-1 text-center text-text">
             My Status
           </AppText>
         </TouchableOpacity>
@@ -161,19 +156,19 @@ export function StoryStatusBar({ currentUserId, tiles }: { currentUserId?: strin
         {otherGroups.map((g) => {
           const unseen = hasUnseen(g);
           return (
-            <TouchableOpacity key={authorId(g.author)} style={styles.item} onPress={() => setViewerGroup(g)}>
-              <View style={[styles.ring, { borderColor: unseen ? colors.primary : colors.border }]}>
+            <TouchableOpacity key={authorId(g.author)} className="items-center w-17" onPress={() => setViewerGroup(g)}>
+              <View className={`w-14.5 h-14.5 rounded-[29px] border-[2.5px] items-center justify-center ${unseen ? "border-primary" : "border-border"}`}>
                 <Image
                   source={authorPhoto(g.author) ? { uri: authorPhoto(g.author) } : undefined}
-                  style={[styles.avatar, { backgroundColor: colors.surfaceAlt }]}
+                  className="w-13 h-13 rounded-[26px] bg-surface-alt"
                 />
                 {unseen && (
-                  <View style={[styles.newBadge, { backgroundColor: colors.danger, borderColor: colors.background }]}>
-                    <AppText style={styles.newBadgeText}>New</AppText>
+                  <View className="absolute -bottom-1 px-1.5 py-px rounded-[8px] border-[1.5px] bg-danger border-background">
+                    <AppText className="text-white text-[9px] font-bold">New</AppText>
                   </View>
                 )}
               </View>
-              <AppText numberOfLines={1} style={[styles.label, { color: colors.text }]}>
+              <AppText numberOfLines={1} className="text-[11px] mt-1 text-center text-text">
                 {authorName(g.author).split(" ")[0]}
               </AppText>
             </TouchableOpacity>
@@ -209,7 +204,6 @@ function StatusViewer({
 }) {
   const dispatch = useDispatch<AppDispatch>();
   const router = useRouter();
-  const { colors } = useTheme();
   const [index, setIndex] = useState(0);
   const [hideMyView, setHideMyView] = useState(false);
   const [viewersVisible, setViewersVisible] = useState(false);
@@ -295,51 +289,49 @@ function StatusViewer({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.viewerRoot}>
-        <View style={styles.progressRow}>
+      <View className="flex-1 bg-black">
+        <View className="flex-row gap-1 px-2.5 pt-12.5">
           {group.statuses.map((s, i) => (
-            <View key={s._id} style={styles.progressTrack}>
+            <View key={s._id} className="flex-1 h-[2.5px] bg-[rgba(255,255,255,0.3)] rounded-[2px] overflow-hidden">
               <View
-                style={[
-                  styles.progressFill,
-                  { width: i < index ? "100%" : i === index ? "100%" : "0%" },
-                ]}
+                className="h-full bg-white"
+                style={{ width: i < index ? "100%" : i === index ? "100%" : "0%" }}
               />
             </View>
           ))}
         </View>
 
-        <View style={styles.viewerHeader}>
+        <View className="flex-row items-center px-3.5 pt-2.5">
           <TouchableOpacity
-            style={{ flexDirection: "row", alignItems: "center", flex: 1 }}
+            className="flex-row items-center flex-1"
             onPress={isMine ? undefined : openMessage}
             disabled={isMine}
             activeOpacity={0.7}
           >
             <Image
               source={authorPhoto(group.author) ? { uri: authorPhoto(group.author) } : undefined}
-              style={[styles.viewerAvatar, { backgroundColor: colors.surfaceAlt }]}
+              className="w-8 h-8 rounded-[16px] mr-2 bg-surface-alt"
             />
-            <AppText type="bold" style={styles.viewerName}>
+            <AppText type="bold" className="text-white text-[14px]">
               {authorName(group.author)}
             </AppText>
             <VerifiedBadge user={typeof group.author === "string" ? null : (group.author as any)} size={14} color="#1D9BF0" />
           </TouchableOpacity>
           {!isMine && (
-            <TouchableOpacity onPress={openMessage} hitSlop={10} style={{ marginRight: 16 }}>
+            <TouchableOpacity onPress={openMessage} hitSlop={10} className="mr-4">
               <MessageCircle size={20} color="#FFF" />
             </TouchableOpacity>
           )}
-          <TouchableOpacity onPress={() => setForwardVisible(true)} hitSlop={10} style={{ marginRight: 16 }}>
+          <TouchableOpacity onPress={() => setForwardVisible(true)} hitSlop={10} className="mr-4">
             <Forward size={20} color="#FFF" />
           </TouchableOpacity>
           {!isMine && (
-            <TouchableOpacity onPress={toggleHideMyView} hitSlop={10} style={{ marginRight: 16 }}>
+            <TouchableOpacity onPress={toggleHideMyView} hitSlop={10} className="mr-4">
               {hideMyView ? <EyeOff size={20} color="#FFF" /> : <Eye size={20} color="#FFF" />}
             </TouchableOpacity>
           )}
           {isMine && (
-            <TouchableOpacity onPress={handleDelete} hitSlop={10} style={{ marginRight: 16 }}>
+            <TouchableOpacity onPress={handleDelete} hitSlop={10} className="mr-4">
               <Trash2 size={20} color="#FFF" />
             </TouchableOpacity>
           )}
@@ -349,18 +341,18 @@ function StatusViewer({
         </View>
 
         {isMine && (
-          <TouchableOpacity style={styles.viewedByRow} onPress={() => setViewersVisible(true)}>
+          <TouchableOpacity className="flex-row items-center gap-1.5 px-3.5 pt-2.5" onPress={() => setViewersVisible(true)}>
             <Eye size={14} color="#FFF" />
-            <AppText style={styles.viewedByText}>
+            <AppText className="text-white text-[12px]">
               Viewed by {current.viewers?.length || 0}
             </AppText>
           </TouchableOpacity>
         )}
 
-        <View style={styles.viewerBody}>
+        <View className="flex-1 items-center justify-center">
           {current.mediaType === "text" ? (
-            <View style={[styles.textStatus, { backgroundColor: current.backgroundColor || "#FFC107" }]}>
-              <AppText style={[styles.textStatusBody, { color: current.textColor || "#0F0F0F" }]}>
+            <View className="w-[92%] min-h-65 rounded-[16px] items-center justify-center p-6" style={{ backgroundColor: current.backgroundColor || "#FFC107" }}>
+              <AppText className="text-[22px] text-center font-semibold" style={{ color: current.textColor || "#0F0F0F" }}>
                 {current.caption}
               </AppText>
             </View>
@@ -376,17 +368,17 @@ function StatusViewer({
               }}
             />
           ) : (
-            <Image source={{ uri: current.mediaUrl }} style={styles.media} resizeMode="contain" />
+            <Image source={{ uri: current.mediaUrl }} className="w-full h-full" resizeMode="contain" />
           )}
         </View>
 
         {!!current.caption && current.mediaType !== "text" && (
-          <AppText style={styles.caption}>{current.caption}</AppText>
+          <AppText className="text-white text-center px-5 pb-7.5">{current.caption}</AppText>
         )}
 
         <View style={styles.tapZones}>
-          <Pressable style={{ flex: 1 }} onPress={() => advance(-1)} />
-          <Pressable style={{ flex: 1 }} onPress={() => advance(1)} />
+          <Pressable className="flex-1" onPress={() => advance(-1)} />
+          <Pressable className="flex-1" onPress={() => advance(1)} />
         </View>
       </View>
 
@@ -412,31 +404,31 @@ function StatusViewersList({ statusId, onClose }: { statusId: string; onClose: (
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.composerBackdrop}>
-        <View style={[styles.composerSheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.composerHeaderRow}>
-            <AppText type="bold" style={{ fontSize: 17, color: colors.text }}>
+      <View className="flex-1 bg-[rgba(0,0,0,0.5)] justify-end">
+        <View className="max-h-[88%] rounded-tl-[24px] rounded-tr-[24px] border p-4.5 bg-surface border-border">
+          <View className="flex-row justify-between items-center mb-3.5">
+            <AppText type="bold" className="text-[17px] text-text">
               Viewed by {entry?.totalViews ?? entry?.viewers.length ?? 0}
             </AppText>
             <TouchableOpacity onPress={onClose} hitSlop={8}>
               <X size={20} color={colors.text} />
             </TouchableOpacity>
           </View>
-          <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
+          <ScrollView contentContainerClassName="pb-5">
             {(entry?.viewers || []).length === 0 ? (
-              <AppText style={{ color: colors.textMuted, paddingVertical: 20, textAlign: "center" }}>
+              <AppText className="text-text-muted py-5 text-center">
                 No views yet.
               </AppText>
             ) : (
               (entry?.viewers || []).map((v: StatusViewerEntry, i: number) => {
                 const user = typeof v.userId === "string" ? null : v.userId;
                 return (
-                  <View key={i} style={styles.viewerRow}>
+                  <View key={i} className="flex-row items-center py-2.5 gap-2.5">
                     <Image
                       source={user?.profilePicture ? { uri: user.profilePicture } : undefined}
-                      style={[styles.viewerRowAvatar, { backgroundColor: colors.surfaceAlt }]}
+                      className="w-9.5 h-9.5 rounded-[19px] bg-surface-alt"
                     />
-                    <AppText style={{ color: colors.text, flex: 1 }}>
+                    <AppText className="text-text flex-1">
                       {user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : "Someone"}
                     </AppText>
                   </View>
@@ -491,48 +483,42 @@ function StatusForwardSheet({ statusId, onClose }: { statusId: string; onClose: 
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.composerBackdrop}>
-        <View style={[styles.composerSheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.composerHeaderRow}>
-            <AppText type="bold" style={{ fontSize: 17, color: colors.text }}>
+      <View className="flex-1 bg-[rgba(0,0,0,0.5)] justify-end">
+        <View className="max-h-[88%] rounded-tl-[24px] rounded-tr-[24px] border p-4.5 bg-surface border-border">
+          <View className="flex-row justify-between items-center mb-3.5">
+            <AppText type="bold" className="text-[17px] text-text">
               Forward to...
             </AppText>
             <TouchableOpacity onPress={onClose} hitSlop={8}>
               <X size={20} color={colors.text} />
             </TouchableOpacity>
           </View>
-          <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
+          <ScrollView contentContainerClassName="pb-5">
             {allMembers.map((m) => {
               const active = picked.includes(m._id);
               return (
-                <TouchableOpacity key={m._id} style={styles.viewerRow} onPress={() => toggle(m._id)}>
+                <TouchableOpacity key={m._id} className="flex-row items-center py-2.5 gap-2.5" onPress={() => toggle(m._id)}>
                   <Image
                     source={m.profilePicture ? { uri: m.profilePicture } : undefined}
-                    style={[styles.viewerRowAvatar, { backgroundColor: colors.surfaceAlt }]}
+                    className="w-9.5 h-9.5 rounded-[19px] bg-surface-alt"
                   />
-                  <AppText style={{ color: colors.text, flex: 1 }}>{m.name}</AppText>
+                  <AppText className="text-text flex-1">{m.name}</AppText>
                   <View
-                    style={[
-                      styles.checkDot,
-                      { borderColor: colors.border, backgroundColor: active ? colors.primary : "transparent" },
-                    ]}
+                    className={`w-5 h-5 rounded-[10px] border-[1.5px] border-border ${active ? "bg-primary" : "bg-transparent"}`}
                   />
                 </TouchableOpacity>
               );
             })}
           </ScrollView>
           <TouchableOpacity
-            style={[
-              styles.postBtn,
-              { backgroundColor: colors.primary, opacity: sending || !picked.length ? 0.6 : 1 },
-            ]}
+            className={`flex-row items-center justify-center rounded-[14px] py-3.5 mt-2.5 bg-primary ${(sending || !picked.length) ? "opacity-60" : "opacity-100"}`}
             onPress={send}
             disabled={sending || !picked.length}
           >
             {sending ? (
               <ActivityIndicator color={colors.primaryText} />
             ) : (
-              <AppText type="bold" style={{ color: colors.primaryText }}>
+              <AppText type="bold" className="text-primary-text">
                 Send{picked.length ? ` (${picked.length})` : ""}
               </AppText>
             )}
@@ -648,29 +634,23 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
   }) => (
     <TouchableOpacity
       onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: active ? colors.primary : colors.inputBackground,
-          borderColor: active ? colors.primary : colors.border,
-        },
-      ]}
+      className={`px-3 py-2 rounded-[18px] border ${active ? "bg-primary border-primary" : "bg-input-background border-border"}`}
     >
-      <AppText style={{ color: active ? colors.primaryText : colors.text, fontSize: 13 }}>{label}</AppText>
+      <AppText className={`text-[13px] ${active ? "text-primary-text" : "text-text"}`}>{label}</AppText>
     </TouchableOpacity>
   );
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
       >
-      <View style={[styles.composerBackdrop]}>
-        <View style={[styles.composerSheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={styles.composerHeaderRow}>
-            <AppText type="bold" style={{ fontSize: 17, color: colors.text }}>
+      <View className="flex-1 bg-[rgba(0,0,0,0.5)] justify-end">
+        <View className="max-h-[88%] rounded-tl-[24px] rounded-tr-[24px] border p-4.5 bg-surface border-border">
+          <View className="flex-row justify-between items-center mb-3.5">
+            <AppText type="bold" className="text-[17px] text-text">
               New Status
             </AppText>
             <TouchableOpacity onPress={onClose} hitSlop={8}>
@@ -679,24 +659,24 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
           </View>
 
           <ScrollView
-            contentContainerStyle={{ paddingBottom: 20 }}
+            contentContainerClassName="pb-5"
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive">
-            <View style={styles.rowWrap}>
+            <View className="flex-row flex-wrap gap-2">
               <Chip active={mediaType === "text"} label="Text" onPress={() => { setMediaType("text"); setMedia(null); }} />
               <Chip active={mediaType === "image"} label="Photo" onPress={() => pickMedia("image")} />
               <Chip active={mediaType === "video"} label="Video" onPress={() => pickMedia("video")} />
             </View>
 
             {mediaType === "text" ? (
-              <View style={[styles.textPreview, { backgroundColor: bgColor }]}>
+              <View className="min-h-45 rounded-[14px] mt-3 p-4 justify-center" style={{ backgroundColor: bgColor }}>
                 <RNTextInput
                   value={caption}
                   onChangeText={setCaption}
                   placeholder="What's on your mind?"
                   placeholderTextColor="rgba(15,15,15,0.5)"
                   multiline
-                  style={styles.textPreviewInput}
+                  className="text-[20px] font-semibold text-[#0F0F0F] text-center"
                   maxLength={500}
                 />
               </View>
@@ -705,7 +685,7 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
                 {media && (
                   <Image
                     source={{ uri: media.uri }}
-                    style={{ width: "100%", height: 180, borderRadius: 12, marginTop: 12 }}
+                    className="w-full h-45 rounded-[12px] mt-3"
                     resizeMode="cover"
                   />
                 )}
@@ -714,14 +694,14 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
                   onChangeText={setCaption}
                   placeholder="Add a caption (optional)"
                   placeholderTextColor={colors.placeholder}
-                  style={[styles.captionInput, { color: colors.text, borderColor: colors.border }]}
+                  className="border rounded-[10px] p-2.5 mt-2.5 text-[14px] text-text border-border"
                   maxLength={500}
                 />
               </>
             )}
 
-            <AppText style={[styles.sectionLabel, { color: colors.textMuted }]}>WHO CAN SEE THIS</AppText>
-            <View style={styles.rowWrap}>
+            <AppText className="text-[12px] mt-4.5 mb-2 tracking-[0.5px] text-text-muted">WHO CAN SEE THIS</AppText>
+            <View className="flex-row flex-wrap gap-2">
               <Chip active={mode === "everyone"} label="Everyone" onPress={() => setMode("everyone")} />
               <Chip active={mode === "families"} label="Families" onPress={() => setMode("families")} />
               <Chip active={mode === "people"} label="Only specific people" onPress={() => setMode("people")} />
@@ -730,12 +710,12 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
 
             {mode === "families" && (
               <>
-                <View style={[styles.rowWrap, { marginTop: 10 }]}>
+                <View className="flex-row flex-wrap gap-2 mt-2.5">
                   <Chip active={allFamilies} label="All my families" onPress={() => setAllFamilies(true)} />
                   <Chip active={!allFamilies} label="Selected families" onPress={() => setAllFamilies(false)} />
                 </View>
                 {!allFamilies && (
-                  <View style={[styles.rowWrap, { marginTop: 8 }]}>
+                  <View className="flex-row flex-wrap gap-2 mt-2">
                     {families.map((f) => (
                       <Chip
                         key={f._id}
@@ -750,7 +730,7 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
             )}
 
             {mode === "people" && (
-              <View style={[styles.rowWrap, { marginTop: 10 }]}>
+              <View className="flex-row flex-wrap gap-2 mt-2.5">
                 {allMembers.map((m) => (
                   <Chip
                     key={m._id}
@@ -764,10 +744,10 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
 
             {mode === "exclude" && (
               <>
-                <AppText style={{ color: colors.textMuted, fontSize: 12, marginTop: 10 }}>
+                <AppText className="text-text-muted text-[12px] mt-2.5">
                   Exclude families:
                 </AppText>
-                <View style={[styles.rowWrap, { marginTop: 6 }]}>
+                <View className="flex-row flex-wrap gap-2 mt-1.5">
                   {families.map((f) => (
                     <Chip
                       key={f._id}
@@ -777,10 +757,10 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
                     />
                   ))}
                 </View>
-                <AppText style={{ color: colors.textMuted, fontSize: 12, marginTop: 10 }}>
+                <AppText className="text-text-muted text-[12px] mt-2.5">
                   Exclude people:
                 </AppText>
-                <View style={[styles.rowWrap, { marginTop: 6 }]}>
+                <View className="flex-row flex-wrap gap-2 mt-1.5">
                   {allMembers.map((m) => (
                     <Chip
                       key={m._id}
@@ -795,7 +775,7 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
           </ScrollView>
 
           <TouchableOpacity
-            style={[styles.postBtn, { backgroundColor: colors.primary, opacity: posting ? 0.6 : 1 }]}
+            className={`flex-row items-center justify-center rounded-[14px] py-3.5 mt-2.5 bg-primary ${posting ? "opacity-60" : "opacity-100"}`}
             onPress={submit}
             disabled={posting}
           >
@@ -804,7 +784,7 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
             ) : (
               <>
                 <Send size={16} color={colors.primaryText} />
-                <AppText type="bold" style={{ color: colors.primaryText, marginLeft: 8 }}>
+                <AppText type="bold" className="text-primary-text ml-2">
                   Post Status
                 </AppText>
               </>
@@ -818,90 +798,10 @@ function StatusComposer({ visible, onClose }: { visible: boolean; onClose: () =>
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
-  row: { paddingHorizontal: 12, gap: 14 },
-  tile: { width: 148, height: 196, borderRadius: 14, overflow: "hidden" },
-  tileCaption: { fontSize: 14, textAlign: "center", paddingHorizontal: 10, paddingTop: 62 },
+  wrap: { borderBottomWidth: StyleSheet.hairlineWidth },
   tileShade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 80 },
-  tileAvatar: { position: "absolute", top: 12, left: 12, borderWidth: 2, borderRadius: 11, backgroundColor: "#FFF" },
-  tilePlus: {
-    position: "absolute",
-    bottom: 46,
-    alignSelf: "center",
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 3,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tileName: { position: "absolute", left: 10, right: 10, bottom: 14, fontSize: 13, textAlign: "center", color: "#FFF" },
-  item: { alignItems: "center", width: 68 },
-  ring: {
-    width: AVATAR_SIZE,
-    height: AVATAR_SIZE,
-    borderRadius: AVATAR_SIZE / 2,
-    borderWidth: 2.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatar: { width: AVATAR_SIZE - 6, height: AVATAR_SIZE - 6, borderRadius: (AVATAR_SIZE - 6) / 2 },
-  addBadge: {
-    position: "absolute",
-    bottom: -2,
-    right: -2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-  },
-  newBadge: {
-    position: "absolute",
-    bottom: -4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 8,
-    borderWidth: 1.5,
-  },
-  newBadgeText: { color: "#FFF", fontSize: 9, fontWeight: "700" },
-  label: { fontSize: 11, marginTop: 4, textAlign: "center" },
 
-  viewerRoot: { flex: 1, backgroundColor: "#000" },
-  progressRow: { flexDirection: "row", gap: 4, paddingHorizontal: 10, paddingTop: 50 },
-  progressTrack: { flex: 1, height: 2.5, backgroundColor: "rgba(255,255,255,0.3)", borderRadius: 2, overflow: "hidden" },
-  progressFill: { height: "100%", backgroundColor: "#FFF" },
-  viewerHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingTop: 10 },
-  viewerAvatar: { width: 32, height: 32, borderRadius: 16, marginRight: 8 },
-  viewerName: { color: "#FFF", fontSize: 14 },
-  viewerBody: { flex: 1, alignItems: "center", justifyContent: "center" },
   media: { width: "100%", height: "100%" },
-  textStatus: { width: "92%", minHeight: 260, borderRadius: 16, alignItems: "center", justifyContent: "center", padding: 24 },
-  textStatusBody: { fontSize: 22, textAlign: "center", fontWeight: "600" },
-  caption: { color: "#FFF", textAlign: "center", paddingHorizontal: 20, paddingBottom: 30 },
   tapZones: { ...StyleSheet.absoluteFillObject, flexDirection: "row", top: 100 },
-  viewedByRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingTop: 10 },
-  viewedByText: { color: "#FFF", fontSize: 12 },
-  viewerRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 10 },
-  viewerRowAvatar: { width: 38, height: 38, borderRadius: 19 },
-  checkDot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5 },
 
-  composerBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
-  composerSheet: { maxHeight: "88%", borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, padding: 18 },
-  composerHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14 },
-  rowWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, borderWidth: 1 },
-  textPreview: { minHeight: 180, borderRadius: 14, marginTop: 12, padding: 16, justifyContent: "center" },
-  textPreviewInput: { fontSize: 20, fontWeight: "600", color: "#0F0F0F", textAlign: "center" },
-  captionInput: { borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 10, fontSize: 14 },
-  sectionLabel: { fontSize: 12, marginTop: 18, marginBottom: 8, letterSpacing: 0.5 },
-  postBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 14,
-    paddingVertical: 14,
-    marginTop: 10,
-  },
 });

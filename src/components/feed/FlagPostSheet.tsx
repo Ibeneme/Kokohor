@@ -74,52 +74,47 @@ export function FlagPostSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <View style={styles.overlay}>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={close} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
-          <View style={styles.handle} />
+      <View className="flex-1 bg-overlay justify-end">
+        <TouchableOpacity className="flex-1" activeOpacity={1} onPress={close} />
+        <View className="bg-modal-background rounded-tl-[24px] rounded-tr-[24px] px-5 pt-2.5" style={{ paddingBottom: insets.bottom + 20 }}>
+          <View className="w-10.5 h-1 rounded-[2px] bg-border self-center mb-4" />
 
           {done ? (
-            <View style={styles.doneWrap}>
-              <View style={styles.doneIcon}>
+            <View className="items-center py-6.5 gap-3">
+              <View className="w-11.5 h-11.5 rounded-[23px] bg-surface items-center justify-center">
                 <Check size={22} color={tc.primary} />
               </View>
-              <AppText style={styles.doneText}>{done}</AppText>
+              <AppText className="text-[14.5px] text-text text-center px-5 leading-[20px]">{done}</AppText>
             </View>
           ) : (
             <>
-              <View style={styles.headRow}>
+              <View className="flex-row items-center gap-2">
                 <Flag size={18} color={tc.danger} />
-                <AppText type="bold" style={styles.title}>
+                <AppText type="bold" className="text-[18px] text-text">
                   Report this post
                 </AppText>
               </View>
-              <AppText style={styles.sub}>
+              <AppText className="text-[13px] text-text-muted mt-1.5 leading-[19px]">
                 Tell us what's wrong. Reports are private — the author isn't
                 told who reported them.
               </AppText>
 
-              <View style={styles.reasons}>
+              <View className="flex-row flex-wrap gap-2 mt-4">
                 {FLAG_REASONS.map((r) => {
                   const active = reason === r;
                   return (
                     <TouchableOpacity
                       key={r}
                       onPress={() => setReason(r)}
-                      style={[
-                        styles.reason,
-                        active && {
+                      className="px-3 py-[9px] rounded-[11px] border border-border"
+                      style={[active && {
                           backgroundColor: tc.primary,
                           borderColor: tc.primary,
-                        },
-                      ]}
+                        }]}
                     >
                       <AppText
                         type={active ? "bold" : "regular"}
-                        style={[
-                          styles.reasonText,
-                          active && { color: "#1A1A1A" },
-                        ]}
+                        className={`text-[13px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                       >
                         {FLAG_REASON_LABELS[r]}
                       </AppText>
@@ -135,18 +130,19 @@ export function FlagPostSheet({
                 multiline
                 maxLength={500}
                 placeholderTextColor={tc.placeholder}
+                className="mt-3.5 min-h-18.5 bg-input-background text-text rounded-[12px] border border-border px-3 pt-2.5 pb-2.5 text-[14px]"
                 style={styles.notes}
               />
 
               <TouchableOpacity
-                style={[styles.submit, submitting && { opacity: 0.6 }]}
+                className={`bg-primary h-12.5 rounded-[14px] items-center justify-center mt-4.5 ${submitting ? "opacity-60" : ""}`}
                 onPress={submit}
                 disabled={submitting}
               >
                 {submitting ? (
                   <ActivityIndicator size="small" color="#1A1A1A" />
                 ) : (
-                  <AppText type="bold" style={styles.submitText}>
+                  <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
                     Submit report
                   </AppText>
                 )}
@@ -160,71 +156,5 @@ export function FlagPostSheet({
 }
 
 const useStyles = makeThemedStyles((c) => ({
-  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  handle: {
-    width: 42,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.border,
-    alignSelf: "center",
-    marginBottom: 16,
-  },
-  headRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 18, color: c.text },
-  sub: { fontSize: 13, color: c.textMuted, marginTop: 6, lineHeight: 19 },
-  reasons: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 16 },
-  reason: {
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  reasonText: { fontSize: 13, color: c.text },
-  notes: {
-    marginTop: 14,
-    minHeight: 74,
-    textAlignVertical: "top",
-    backgroundColor: c.inputBackground,
-    color: c.text,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 10,
-    fontSize: 14,
-  },
-  submit: {
-    backgroundColor: c.primary,
-    height: 50,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 18,
-  },
-  submitText: { color: "#1A1A1A", fontSize: 15 },
-  doneWrap: { alignItems: "center", paddingVertical: 26, gap: 12 },
-  doneIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: c.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  doneText: {
-    fontSize: 14.5,
-    color: c.text,
-    textAlign: "center",
-    paddingHorizontal: 20,
-    lineHeight: 20,
-  },
+  notes: { textAlignVertical: "top" },
 }));

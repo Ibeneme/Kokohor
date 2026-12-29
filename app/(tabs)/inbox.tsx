@@ -41,7 +41,7 @@ import { cleanSystemText } from "@/src/utils/chatText";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
 import { StoryStatusBar } from "@/src/components/status/StatusBar";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 
@@ -133,7 +133,6 @@ const resolveCallStatus = (
 };
 
 const ShimmerLoader = () => {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const animatedValue = useRef(new Animated.Value(0.35)).current;
 
@@ -157,42 +156,25 @@ const ShimmerLoader = () => {
   }, [animatedValue]);
 
   return (
-    <View style={styles.listContainer}>
+    <View className="px-4 pb-30">
       {[1, 2, 3, 4, 5, 6].map((key, idx, arr) => (
         <Animated.View
           key={key}
-          style={[
-            styles.row,
-            idx === 0 && styles.rowFirst,
-            idx === arr.length - 1 && styles.rowLast,
-            { opacity: animatedValue },
-          ]}
+          className={`relative flex-row items-center py-[13px] px-3.5 bg-card border-l border-r border-b border-border ${idx === 0 ? "border-t rounded-tl-[16px] rounded-tr-[16px]" : ""} ${idx === arr.length - 1 ? "rounded-bl-[16px] rounded-br-[16px]" : ""}`}
+          style={{ opacity: animatedValue }}
         >
           <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              backgroundColor: tc.surfaceAlt,
-            }}
+            className="w-12 h-12 rounded-[24px]"
+            style={{ backgroundColor: tc.surfaceAlt }}
           />
-          <View style={styles.rowBody}>
+          <View className="flex-1 ml-3">
             <View
-              style={{
-                height: 14,
-                width: "52%",
-                backgroundColor: tc.surfaceAlt,
-                borderRadius: 6,
-                marginBottom: 8,
-              }}
+              className="h-3.5 w-[52%] rounded-[6px] mb-2"
+              style={{ backgroundColor: tc.surfaceAlt }}
             />
             <View
-              style={{
-                height: 12,
-                width: "82%",
-                backgroundColor: tc.surfaceAlt,
-                borderRadius: 6,
-              }}
+              className="h-3 w-[82%] rounded-[6px]"
+              style={{ backgroundColor: tc.surfaceAlt }}
             />
           </View>
         </Animated.View>
@@ -203,7 +185,6 @@ const ShimmerLoader = () => {
 
 const InboxScreen = () => {
   const { COLORS } = usePalette();
-  const styles = useStyles();
   const { callsEnabled, disabledMessage } = useCallAvailability();
 
   const router = useRouter();
@@ -589,49 +570,44 @@ const InboxScreen = () => {
     return (
       <TouchableOpacity
         activeOpacity={0.72}
-        style={[
-          styles.row,
-          isUnread && styles.rowUnread,
-          isFirst && styles.rowFirst,
-          isLast && styles.rowLast,
-        ]}
+        className={`relative flex-row items-center py-[13px] px-3.5 border-l border-r border-b border-border ${isUnread ? "bg-primary-soft" : "bg-card"} ${isFirst ? "border-t rounded-tl-[16px] rounded-tr-[16px]" : ""} ${isLast ? "rounded-bl-[16px] rounded-br-[16px]" : ""}`}
         onPress={() => handleConversationPress(item)}
       >
-        {isUnread && <View style={styles.unreadRail} />}
+        {isUnread && <View className="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-tr-[3px] rounded-br-[3px] bg-primary" />}
 
-        <View style={styles.avatarContainer}>
+        <View className="relative">
           {item.profilePicture ? (
             <Image
               source={{ uri: item.profilePicture }}
-              style={styles.avatarImg}
+              className="w-12 h-12 rounded-[24px] bg-surface-alt"
             />
           ) : (
-            <View style={styles.avatarPlaceholder}>
+            <View className="w-12 h-12 rounded-[24px] bg-surface-alt items-center justify-center">
               <UserIcon size={20} color={COLORS.muted} />
             </View>
           )}
-          {isOnline && <View style={styles.onlineDot} />}
+          {isOnline && <View className="absolute bottom-0 right-0 w-[13px] h-[13px] bg-success rounded-[6.5px] border-2 border-card" />}
         </View>
 
-        <View style={styles.rowBody}>
-          <View style={styles.rowTopLine}>
-            <AppText type="bold" style={styles.senderName} numberOfLines={1}>
+        <View className="flex-1 ml-3">
+          <View className="flex-row justify-between items-center mb-[3px] gap-2">
+            <AppText type="bold" className="flex-1 text-[15px] text-text" numberOfLines={1}>
               {item.senderName}
             </AppText>
-            <AppText style={[styles.timeText, isUnread && styles.unreadTime]}>
+            <AppText className={`text-[11.5px] ${isUnread ? "text-text" : "text-placeholder"}`}>
               {time}
             </AppText>
           </View>
-          <View style={styles.msgPreviewRow}>
+          <View className="flex-row justify-between items-center">
             <AppText
               numberOfLines={1}
-              style={[styles.msgSnippet, isUnread && styles.msgSnippetUnread]}
+              className={`flex-1 text-[13px] mr-2 ${isUnread ? "text-text" : "text-text-muted"}`}
             >
               {cleanSystemText(item.lastMessage)}
             </AppText>
             {isUnread && (
-              <View style={styles.unreadBadge}>
-                <AppText type="bold" style={styles.unreadBadgeText}>
+              <View className="bg-primary min-w-5 px-1.5 py-0.5 rounded-[10px] items-center">
+                <AppText type="bold" className="text-[#1A1A1A] text-[11px]">
                   {item.unreadCount}
                 </AppText>
               </View>
@@ -690,54 +666,47 @@ const InboxScreen = () => {
     return (
       <TouchableOpacity
         activeOpacity={0.72}
-        style={[
-          styles.row,
-          isFirst && styles.rowFirst,
-          isLast && styles.rowLast,
-        ]}
+        className={`relative flex-row items-center py-[13px] px-3.5 bg-card border-l border-r border-b border-border ${isFirst ? "border-t rounded-tl-[16px] rounded-tr-[16px]" : ""} ${isLast ? "rounded-bl-[16px] rounded-br-[16px]" : ""}`}
         onPress={() => handleMessagePress(item)}
       >
-        <View style={styles.avatarContainer}>
+        <View className="relative">
           {item.isGroup ? (
-            <View style={styles.avatarPlaceholder}>
+            <View className="w-12 h-12 rounded-[24px] bg-surface-alt items-center justify-center">
               <Users size={20} color={COLORS.muted} />
             </View>
           ) : item.otherPersonProfilePicture ? (
             <Image
               source={{ uri: item.otherPersonProfilePicture }}
-              style={styles.avatarImg}
+              className="w-12 h-12 rounded-[24px] bg-surface-alt"
             />
           ) : (
-            <View style={styles.avatarPlaceholder}>
+            <View className="w-12 h-12 rounded-[24px] bg-surface-alt items-center justify-center">
               <UserIcon size={20} color={COLORS.muted} />
             </View>
           )}
-          {isMissed && <View style={styles.missedDot} />}
+          {isMissed && <View className="absolute bottom-0 right-0 w-[13px] h-[13px] bg-danger rounded-[6.5px] border-2 border-card" />}
         </View>
 
-        <View style={styles.rowBody}>
+        <View className="flex-1 ml-3">
           <AppText
             type="bold"
-            style={[
-              styles.senderName,
-              (isMissed || isRejected) && { color: COLORS.danger },
-            ]}
+            className={`flex-1 text-[15px] ${(isMissed || isRejected) ? "text-danger" : "text-text"}`}
             numberOfLines={1}
           >
             {item.otherPersonName}
           </AppText>
-          <View style={styles.callStatusRow}>
+          <View className="flex-row items-center mt-0.5">
             <DirectionIcon size={13} color={callColor} />
-            <AppText style={[styles.callStatusText, { color: callColor }]}>
+            <AppText className="ml-[5px] text-[12.5px]" style={{ color: callColor }}>
               {callTimeDetail}
             </AppText>
           </View>
         </View>
 
-        <View style={styles.rowActions}>
+        <View className="flex-row ml-2 items-center gap-1.5">
           {!item.isGroup && (
             <TouchableOpacity
-              style={styles.actionIconBtn}
+              className="w-9 h-9 rounded-[10px] bg-background border border-border items-center justify-center"
               onPress={() => handleDialPress(item, "video")}
               activeOpacity={0.8}
               hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
@@ -747,7 +716,7 @@ const InboxScreen = () => {
             </TouchableOpacity>
           )}
           <TouchableOpacity
-            style={styles.actionIconBtn}
+            className="w-9 h-9 rounded-[10px] bg-background border border-border items-center justify-center"
             onPress={() => handleDialPress(item, "audio")}
             activeOpacity={0.8}
             hitSlop={{ top: 8, bottom: 8, left: 4, right: 8 }}
@@ -775,34 +744,34 @@ const InboxScreen = () => {
   }, [isLoading, refreshing, loadFailed]);
 
   return (
-    <SafeAreaView style={styles.mainContainer}>
+    <SafeAreaView className="flex-1 bg-background">
       {/* Compact Header */}
-      <View style={styles.topHeader}>
-        <View style={styles.headerLeft}>
-          <AppText type="bold" style={styles.pageTitle}>
+      <View className="flex-row justify-between items-center px-4.5 pt-2.5 pb-2.5">
+        <View className="flex-row items-center gap-2">
+          <AppText type="bold" className="text-[24px] text-text tracking-[-0.4px]">
             {isMessagesTab ? "Messages" : "Calls"}
           </AppText>
-          <View style={styles.countPill}>
-            <AppText type="bold" style={styles.countPillText}>
+          <View className="bg-card border border-border px-2 py-0.5 rounded-[10px]">
+            <AppText type="bold" className="text-[12px] text-text-muted">
               {isMessagesTab ? conversations.length : callLogs.length}
             </AppText>
           </View>
           {!isMessagesTab && (
-            <View style={styles.betaPill}>
-              <AppText type="bold" style={styles.betaPillText}>
+            <View className="bg-primary-soft border border-primary px-[7px] py-0.5 rounded-[8px]">
+              <AppText type="bold" className="text-[10px] text-text tracking-[0.4px]">
                 BETA
               </AppText>
             </View>
           )}
         </View>
 
-        <View style={styles.headerActions}>
+        <View className="flex-row items-center gap-2">
           <TouchableOpacity
             onPress={() => {
               if (searchOpen) setSearchQuery("");
               setSearchOpen((v) => !v);
             }}
-            style={[styles.iconBtn, searchOpen && styles.iconBtnActive]}
+            className={`w-9 h-9 rounded-[12px] border items-center justify-center ${searchOpen ? "bg-primary-soft border-primary" : "bg-card border-border"}`}
           >
             {searchOpen ? (
               <X size={18} color={COLORS.black} />
@@ -813,7 +782,7 @@ const InboxScreen = () => {
 
           <TouchableOpacity
             onPress={() => setIsFilterActive((v) => !v)}
-            style={[styles.iconBtn, isFilterActive && styles.iconBtnActive]}
+            className={`w-9 h-9 rounded-[12px] border items-center justify-center ${isFilterActive ? "bg-primary-soft border-primary" : "bg-card border-border"}`}
           >
             <ListFilter
               size={18}
@@ -830,7 +799,7 @@ const InboxScreen = () => {
                   params: { knownIds: JSON.stringify(knownIds) },
                 });
               }}
-              style={[styles.iconBtn, styles.iconBtnPrimary]}
+              className="w-9 h-9 rounded-[12px] bg-primary border border-primary items-center justify-center"
               accessibilityLabel="New message or call"
             >
               <Plus size={19} color="#1A1A1A" />
@@ -844,7 +813,7 @@ const InboxScreen = () => {
                 }
                 router.push("/(routers)/family/group-call-new");
               }}
-              style={[styles.iconBtn, styles.iconBtnPrimary]}
+              className="w-9 h-9 rounded-[12px] bg-primary border border-primary items-center justify-center"
               accessibilityLabel="New group call"
             >
               <PhoneCall size={17} color="#1A1A1A" />
@@ -855,8 +824,8 @@ const InboxScreen = () => {
 
       {/* Expandable Search */}
       {searchOpen && (
-        <View style={styles.searchWrapper}>
-          <View style={styles.searchBar}>
+        <View className="px-4 pb-2.5">
+          <View className="flex-row items-center bg-card px-3.5 rounded-[12px] h-10.5 border border-border">
             <Search size={16} color={COLORS.muted} />
             <TextInput
               placeholder={
@@ -865,7 +834,7 @@ const InboxScreen = () => {
                   : "Search calls..."
               }
               placeholderTextColor={COLORS.muted}
-              style={styles.searchField}
+              className="flex-1 ml-2 text-[14px] text-text"
               value={searchQuery}
               onChangeText={setSearchQuery}
               autoFocus
@@ -882,40 +851,34 @@ const InboxScreen = () => {
       <StoryStatusBar currentUserId={user?._id} />
 
       {/* Unified Controls Row: Messages/Calls + Direct/Families */}
-      <View style={styles.controlsRow}>
-        <View style={styles.primaryPills}>
+      <View className="flex-row items-center justify-between px-4 pt-2 pb-2.5">
+        <View className="flex-row gap-2">
           <TouchableOpacity
-            style={[styles.modePill, isMessagesTab && styles.modePillActive]}
+            className={`flex-row items-center gap-1.5 px-3.5 py-[7px] rounded-[20px] border ${isMessagesTab ? "bg-primary border-primary" : "bg-card border-border"}`}
             onPress={() => handleTabChange("messages")}
             activeOpacity={0.8}
           >
             <AppText
               type="bold"
-              style={[
-                styles.modePillText,
-                isMessagesTab && styles.modePillTextActive,
-              ]}
+              className={`text-[13px] ${isMessagesTab ? "text-[#1A1A1A]" : "text-text-muted"}`}
             >
               Messages
             </AppText>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.modePill, !isMessagesTab && styles.modePillActive]}
+            className={`flex-row items-center gap-1.5 px-3.5 py-[7px] rounded-[20px] border ${!isMessagesTab ? "bg-primary border-primary" : "bg-card border-border"}`}
             onPress={() => handleTabChange("calls")}
             activeOpacity={0.8}
           >
             <AppText
               type="bold"
-              style={[
-                styles.modePillText,
-                !isMessagesTab && styles.modePillTextActive,
-              ]}
+              className={`text-[13px] ${!isMessagesTab ? "text-[#1A1A1A]" : "text-text-muted"}`}
             >
               Calls
             </AppText>
-            <View style={styles.tabBetaBadge}>
-              <AppText type="bold" style={styles.tabBetaText}>
+            <View className="px-[5px] py-px rounded-[6px] bg-[rgba(0,0,0,0.1)]">
+              <AppText type="bold" className="text-[9px] text-[#1A1A1A] tracking-[0.3px]">
                 BETA
               </AppText>
             </View>
@@ -923,17 +886,14 @@ const InboxScreen = () => {
         </View>
 
         <TouchableOpacity
-          style={[styles.scopeToggle, familiesOnly && styles.scopeToggleActive]}
+          className={`flex-row items-center gap-[5px] px-3 py-[7px] rounded-[20px] border ${familiesOnly ? "bg-primary-soft border-primary" : "bg-card border-border"}`}
           onPress={() => setFamiliesOnly((v) => !v)}
           activeOpacity={0.8}
         >
           <Users size={13} color={familiesOnly ? "#1A1A1A" : COLORS.textGrey} />
           <AppText
             type="bold"
-            style={[
-              styles.scopeToggleText,
-              familiesOnly && styles.scopeToggleTextActive,
-            ]}
+            className={`text-[12px] ${familiesOnly ? "text-[#1A1A1A]" : "text-text-muted"}`}
           >
             {familiesOnly ? "Families" : "Direct"}
           </AppText>
@@ -941,11 +901,11 @@ const InboxScreen = () => {
       </View>
 
       {!isMessagesTab && (
-        <View style={styles.betaNoticeCard}>
-          <AppText type="bold" style={styles.betaNoticeTitle}>
+        <View className="mx-4 mb-3 px-3.5 py-2.5 rounded-[14px] bg-primary-soft border border-primary gap-0.5">
+          <AppText type="bold" className="text-[12.5px] text-text">
             Calls are currently in Beta
           </AppText>
-          <AppText style={styles.betaNoticeBody}>
+          <AppText className="text-[12px] text-text leading-[16.5px]">
             You may experience call bugs such as dropped audio, delayed
             connections, or missed rings while we improve reliability.
           </AppText>
@@ -954,23 +914,23 @@ const InboxScreen = () => {
 
       {/* Content Lists */}
       {isLoading && !refreshing && loadFailed ? (
-        <View style={styles.emptyState}>
-          <AppText type="bold" style={styles.emptyTitle}>
+        <View className="items-center pt-18 px-8">
+          <AppText type="bold" className="text-[16px] text-text mb-[5px] text-center">
             {isMessagesTab ? "Couldn't load messages" : "Couldn't load calls"}
           </AppText>
-          <AppText style={styles.emptyText}>
+          <AppText className="text-[13px] text-text-muted text-center leading-[18px]">
             Check your connection and try again.
           </AppText>
           <TouchableOpacity
             accessibilityRole="button"
-            style={{ padding: 14 }}
+            className="p-3.5"
             onPress={() => {
               setLoadFailed(false);
               fetchConversations();
               fetchCallHistory();
             }}
           >
-            <AppText type="bold" style={styles.emptyTitle}>
+            <AppText type="bold" className="text-[16px] text-text mb-[5px] text-center">
               Try again
             </AppText>
           </TouchableOpacity>
@@ -981,18 +941,14 @@ const InboxScreen = () => {
         <FlatList
           data={families}
           keyExtractor={(item) => item._id}
-          contentContainerStyle={styles.listContainer}
+          contentContainerClassName="px-4 pb-30"
           showsVerticalScrollIndicator={false}
           renderItem={({ item, index }) => {
             const isFirst = index === 0;
             const isLast = index === families.length - 1;
             return (
               <TouchableOpacity
-                style={[
-                  styles.row,
-                  isFirst && styles.rowFirst,
-                  isLast && styles.rowLast,
-                ]}
+                className={`relative flex-row items-center py-[13px] px-3.5 bg-card border-l border-r border-b border-border ${isFirst ? "border-t rounded-tl-[16px] rounded-tr-[16px]" : ""} ${isLast ? "rounded-bl-[16px] rounded-br-[16px]" : ""}`}
                 activeOpacity={0.72}
                 onPress={() =>
                   router.push({
@@ -1007,26 +963,26 @@ const InboxScreen = () => {
                   seed={item._id}
                   size={48}
                 />
-                <View style={styles.rowBody}>
-                  <AppText type="bold" style={styles.senderName}>
+                <View className="flex-1 ml-3">
+                  <AppText type="bold" className="flex-1 text-[15px] text-text">
                     {item.familyName}
                   </AppText>
                   {pendingCounts[item._id] ? (
-                    <View style={styles.pendingRow}>
+                    <View className="flex-row items-center gap-1 mt-0.5">
                       <Clock size={11} color={COLORS.muted} />
-                      <AppText style={styles.pendingText} numberOfLines={1}>
+                      <AppText className="flex-1 text-[12.5px] text-placeholder" numberOfLines={1}>
                         {pendingLatest[item._id]?.body || "Message queued"}
                       </AppText>
                     </View>
                   ) : (
-                    <AppText style={styles.msgSnippet}>
+                    <AppText className="flex-1 text-[13px] text-text-muted mr-2">
                       {(item.members || []).length} members · family chat
                     </AppText>
                   )}
                 </View>
                 {pendingCounts[item._id] ? (
-                  <View style={styles.pendingBadge}>
-                    <AppText type="bold" style={styles.pendingBadgeText}>
+                  <View className="min-w-5 h-5 rounded-[10px] px-[5px] items-center justify-center bg-placeholder">
+                    <AppText type="bold" className="text-white text-[11px]">
                       {pendingCounts[item._id]}
                     </AppText>
                   </View>
@@ -1035,14 +991,14 @@ const InboxScreen = () => {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIconCircle}>
+            <View className="items-center pt-18 px-8">
+              <View className="w-14.5 h-14.5 rounded-[29px] bg-card border border-border items-center justify-center mb-3.5">
                 <Users size={28} color={COLORS.muted} />
               </View>
-              <AppText type="bold" style={styles.emptyTitle}>
+              <AppText type="bold" className="text-[16px] text-text mb-[5px] text-center">
                 No families yet
               </AppText>
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[13px] text-text-muted text-center leading-[18px]">
                 Join or create a family to see its group chat here.
               </AppText>
             </View>
@@ -1053,7 +1009,7 @@ const InboxScreen = () => {
           data={filteredConversations}
           keyExtractor={(item) => item._id}
           renderItem={renderConversationItem}
-          contentContainerStyle={styles.listContainer}
+          contentContainerClassName="px-4 pb-30"
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -1066,14 +1022,14 @@ const InboxScreen = () => {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIconCircle}>
+            <View className="items-center pt-18 px-8">
+              <View className="w-14.5 h-14.5 rounded-[29px] bg-card border border-border items-center justify-center mb-3.5">
                 <MessageSquarePlus size={28} color={COLORS.muted} />
               </View>
-              <AppText type="bold" style={styles.emptyTitle}>
+              <AppText type="bold" className="text-[16px] text-text mb-[5px] text-center">
                 {isFilterActive ? "No unread chats" : "No conversations yet"}
               </AppText>
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[13px] text-text-muted text-center leading-[18px]">
                 When you start a chat, it will appear here.
               </AppText>
             </View>
@@ -1084,7 +1040,7 @@ const InboxScreen = () => {
           data={filteredCallLogs}
           keyExtractor={(item) => item.messageUuid}
           renderItem={renderCallItem}
-          contentContainerStyle={styles.listContainer}
+          contentContainerClassName="px-4 pb-30"
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -1097,14 +1053,14 @@ const InboxScreen = () => {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <View style={styles.emptyIconCircle}>
+            <View className="items-center pt-18 px-8">
+              <View className="w-14.5 h-14.5 rounded-[29px] bg-card border border-border items-center justify-center mb-3.5">
                 <PhoneMissed size={28} color={COLORS.danger} />
               </View>
-              <AppText type="bold" style={styles.emptyTitle}>
+              <AppText type="bold" className="text-[16px] text-text mb-[5px] text-center">
                 {isFilterActive ? "No missed calls" : "No calls yet"}
               </AppText>
-              <AppText style={styles.emptyText}>
+              <AppText className="text-[13px] text-text-muted text-center leading-[18px]">
                 {isFilterActive
                   ? "Calls you missed will show up here."
                   : "Your call history will appear here."}
@@ -1116,418 +1072,5 @@ const InboxScreen = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { COLORS } = buildPalette(c);
-  return {
-    mainContainer: {
-      flex: 1,
-      backgroundColor: COLORS.background,
-    },
-    topHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 18,
-      paddingTop: 10,
-      paddingBottom: 10,
-    },
-    headerLeft: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    pageTitle: {
-      fontSize: 24,
-      color: COLORS.black,
-      letterSpacing: -0.4,
-    },
-    countPill: {
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 10,
-    },
-    countPillText: {
-      fontSize: 12,
-      color: COLORS.textGrey,
-    },
-    betaPill: {
-      backgroundColor: COLORS.primaryMuted,
-      borderWidth: 1,
-      borderColor: COLORS.primary,
-      paddingHorizontal: 7,
-      paddingVertical: 2,
-      borderRadius: 8,
-    },
-    betaPillText: {
-      fontSize: 10,
-      color: COLORS.black,
-      letterSpacing: 0.4,
-    },
-    headerActions: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-    },
-    iconBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    iconBtnActive: {
-      borderColor: COLORS.primary,
-      backgroundColor: COLORS.primaryMuted,
-    },
-    iconBtnPrimary: {
-      backgroundColor: COLORS.primary,
-      borderColor: COLORS.primary,
-    },
-
-    // Search
-    searchWrapper: {
-      paddingHorizontal: 16,
-      paddingBottom: 10,
-    },
-    searchBar: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: COLORS.surface,
-      paddingHorizontal: 14,
-      borderRadius: 12,
-      height: 42,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    searchField: {
-      flex: 1,
-      marginLeft: 8,
-      fontSize: 14,
-      color: COLORS.black,
-    },
-
-    // Controls Strip
-    controlsRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      paddingHorizontal: 16,
-      paddingTop: 8,
-      paddingBottom: 10,
-    },
-    primaryPills: {
-      flexDirection: "row",
-      gap: 8,
-    },
-    modePill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: 20,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    modePillActive: {
-      backgroundColor: COLORS.primary,
-      borderColor: COLORS.primary,
-    },
-    modePillText: {
-      fontSize: 13,
-      color: COLORS.textGrey,
-    },
-    modePillTextActive: {
-      color: "#1A1A1A",
-    },
-    tabBetaBadge: {
-      paddingHorizontal: 5,
-      paddingVertical: 1,
-      borderRadius: 6,
-      backgroundColor: "rgba(0,0,0,0.1)",
-    },
-    tabBetaText: {
-      fontSize: 9,
-      color: "#1A1A1A",
-      letterSpacing: 0.3,
-    },
-    scopeToggle: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
-      borderRadius: 20,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-    },
-    scopeToggleActive: {
-      backgroundColor: COLORS.primaryMuted,
-      borderColor: COLORS.primary,
-    },
-    scopeToggleText: {
-      fontSize: 12,
-      color: COLORS.textGrey,
-    },
-    scopeToggleTextActive: {
-      color: "#1A1A1A",
-    },
-
-    // Beta Notice Card
-    betaNoticeCard: {
-      marginHorizontal: 16,
-      marginBottom: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      borderRadius: 14,
-      backgroundColor: COLORS.primaryMuted,
-      borderWidth: 1,
-      borderColor: COLORS.primary,
-      gap: 2,
-    },
-    betaNoticeTitle: {
-      fontSize: 12.5,
-      color: COLORS.black,
-    },
-    betaNoticeBody: {
-      fontSize: 12,
-      color: COLORS.black,
-      lineHeight: 16.5,
-    },
-
-    // Grouped Flat List
-    listContainer: {
-      paddingHorizontal: 16,
-      paddingBottom: 120,
-    },
-    row: {
-      position: "relative",
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 13,
-      paddingHorizontal: 14,
-      backgroundColor: COLORS.surface,
-      borderLeftWidth: 1,
-      borderRightWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: COLORS.border,
-    },
-    rowFirst: {
-      borderTopWidth: 1,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: 16,
-    },
-    rowLast: {
-      borderBottomLeftRadius: 16,
-      borderBottomRightRadius: 16,
-    },
-    rowUnread: {
-      backgroundColor: COLORS.primaryMuted,
-    },
-    unreadRail: {
-      position: "absolute",
-      left: 0,
-      top: 10,
-      bottom: 10,
-      width: 3,
-      borderTopRightRadius: 3,
-      borderBottomRightRadius: 3,
-      backgroundColor: COLORS.primary,
-    },
-    avatarContainer: {
-      position: "relative",
-    },
-    avatarImg: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: COLORS.surfaceAlt,
-    },
-    avatarPlaceholder: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
-      backgroundColor: COLORS.surfaceAlt,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    onlineDot: {
-      position: "absolute",
-      bottom: 0,
-      right: 0,
-      width: 13,
-      height: 13,
-      backgroundColor: COLORS.success,
-      borderRadius: 6.5,
-      borderWidth: 2,
-      borderColor: COLORS.surface,
-    },
-    missedDot: {
-      position: "absolute",
-      bottom: 0,
-      right: 0,
-      width: 13,
-      height: 13,
-      backgroundColor: COLORS.danger,
-      borderRadius: 6.5,
-      borderWidth: 2,
-      borderColor: COLORS.surface,
-    },
-    rowBody: {
-      flex: 1,
-      marginLeft: 12,
-    },
-    rowTopLine: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      marginBottom: 3,
-      gap: 8,
-    },
-    senderName: {
-      flex: 1,
-      fontSize: 15,
-      color: COLORS.black,
-    },
-    timeText: {
-      fontSize: 11.5,
-      color: COLORS.muted,
-    },
-    unreadTime: {
-      color: COLORS.black,
-    },
-    msgPreviewRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-    },
-    msgSnippet: {
-      flex: 1,
-      fontSize: 13,
-      color: COLORS.textGrey,
-      marginRight: 8,
-    },
-    pendingRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      marginTop: 2,
-    },
-    pendingText: {
-      flex: 1,
-      fontSize: 12.5,
-      color: COLORS.muted,
-    },
-    pendingBadge: {
-      minWidth: 20,
-      height: 20,
-      borderRadius: 10,
-      paddingHorizontal: 5,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: COLORS.muted,
-    },
-    pendingBadgeText: {
-      color: "#FFFFFF",
-      fontSize: 11,
-    },
-    msgSnippetUnread: {
-      color: COLORS.black,
-    },
-    unreadBadge: {
-      backgroundColor: COLORS.primary,
-      minWidth: 20,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 10,
-      alignItems: "center",
-    },
-    unreadBadgeText: {
-      color: "#1A1A1A",
-      fontSize: 11,
-    },
-    callStatusRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 2,
-    },
-    callStatusText: {
-      marginLeft: 5,
-      fontSize: 12.5,
-    },
-    rowActions: {
-      flexDirection: "row",
-      marginLeft: 8,
-      alignItems: "center",
-      gap: 6,
-    },
-    actionIconBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 10,
-      backgroundColor: COLORS.background,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-
-    emptyState: {
-      alignItems: "center",
-      paddingTop: 72,
-      paddingHorizontal: 32,
-    },
-    emptyIconCircle: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.border,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 14,
-    },
-    emptyTitle: {
-      fontSize: 16,
-      color: COLORS.black,
-      marginBottom: 5,
-      textAlign: "center",
-    },
-    emptyText: {
-      fontSize: 13,
-      color: COLORS.textGrey,
-      textAlign: "center",
-      lineHeight: 18,
-    },
-
-    modalIndicator: {
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: c.surfaceAlt,
-      marginBottom: 20,
-    },
-    cancelButton: {
-      width: "100%",
-      paddingVertical: 12,
-      alignItems: "center",
-    },
-    cancelButtonText: {
-      fontSize: 14.5,
-      color: COLORS.textGrey,
-      marginBottom: 24,
-    },
-  };
-});
 
 export default InboxScreen;

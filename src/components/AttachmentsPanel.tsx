@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { View, TouchableOpacity, Image, Linking, StyleSheet, ScrollView } from "react-native";
+import { View, TouchableOpacity, Image, Linking, ScrollView } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import {
   Image as ImageIcon,
@@ -203,16 +203,16 @@ export function AttachmentsPanel({ value, onChange, scope, readOnly, onBusyChang
   const row = (key: string, Icon: any, color: string, name: string, meta: string, url: string, onRemove?: () => void) => (
     <TouchableOpacity
       key={key}
-      style={[s.fileRow, { borderColor: colors.border, backgroundColor: colors.card }]}
+      className="flex-row items-center gap-2.5 border rounded-[10px] p-2.5 border-border bg-card"
       onPress={() => open(url)}
       activeOpacity={0.75}
     >
       <Icon size={18} color={color} />
-      <View style={{ flex: 1 }}>
-        <AppText numberOfLines={1} style={{ color: colors.text, fontSize: 13 }}>
+      <View className="flex-1">
+        <AppText numberOfLines={1} className="text-text text-[13px]">
           {name}
         </AppText>
-        {!!meta && <AppText style={{ color: colors.textMuted, fontSize: 11 }}>{meta}</AppText>}
+        {!!meta && <AppText className="text-text-muted text-[11px]">{meta}</AppText>}
       </View>
       {!readOnly && onRemove && (
         <TouchableOpacity onPress={onRemove} hitSlop={10} disabled={busy}>
@@ -223,36 +223,36 @@ export function AttachmentsPanel({ value, onChange, scope, readOnly, onBusyChang
   );
 
   return (
-    <View style={s.wrap}>
-      <AppText type="bold" style={{ color: colors.textMuted, fontSize: 12, letterSpacing: 0.6 }}>
+    <View className="gap-2.5 mt-4.5">
+      <AppText type="bold" className="text-text-muted text-[12px] tracking-[0.6px]">
         {title.toUpperCase()}
         {total > 0 ? ` · ${total}` : ""}
       </AppText>
 
       {!readOnly && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.actions}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 py-0.5">
           {actions.map(({ label, Icon, color, onPress }) => (
             <TouchableOpacity
               key={label}
-              style={[s.actionBtn, { borderColor: colors.border, backgroundColor: colors.card, opacity: busy ? 0.5 : 1 }]}
+              className={`flex-row items-center gap-1.5 px-3 py-[9px] rounded-[10px] border border-border bg-card ${busy ? "opacity-50" : "opacity-100"}`}
               onPress={onPress}
               disabled={busy}
             >
               <Icon size={16} color={color} />
-              <AppText style={{ color: colors.text, fontSize: 12 }}>{label}</AppText>
+              <AppText className="text-text text-[12px]">{label}</AppText>
             </TouchableOpacity>
           ))}
         </ScrollView>
       )}
 
       {progress && (
-        <View style={[s.progressBox, { borderColor: colors.border, backgroundColor: colors.card }]}>
-          <View style={s.progressTop}>
-            <AppText style={{ color: colors.text, fontSize: 12, flex: 1 }} numberOfLines={1}>
+        <View className="border rounded-[10px] p-2.5 gap-2 border-border bg-card">
+          <View className="flex-row items-center gap-2.5">
+            <AppText className="text-text text-[12px] flex-1" numberOfLines={1}>
               Uploading {Math.min(progress.done + 1, progress.total)} of {progress.total}
               {progress.currentName ? ` · ${progress.currentName}` : ""}
             </AppText>
-            <AppText type="bold" style={{ color: colors.text, fontSize: 12 }}>
+            <AppText type="bold" className="text-text text-[12px]">
               {Math.round(progress.fraction * 100)}%
             </AppText>
             <TouchableOpacity
@@ -262,32 +262,33 @@ export function AttachmentsPanel({ value, onChange, scope, readOnly, onBusyChang
                 signal.current.cancel?.();
               }}
             >
-              <AppText style={{ color: colors.danger, fontSize: 12 }}>Cancel</AppText>
+              <AppText className="text-danger text-[12px]">Cancel</AppText>
             </TouchableOpacity>
           </View>
-          <View style={[s.track, { backgroundColor: colors.border }]}>
+          <View className="h-[5px] rounded-[3px] overflow-hidden bg-border">
             <View
-              style={[s.fill, { backgroundColor: colors.primary, width: `${Math.max(2, Math.round(progress.fraction * 100))}%` }]}
+              className="h-[5px] rounded-[3px] bg-primary"
+              style={{ width: `${Math.max(2, Math.round(progress.fraction * 100))}%` }}
             />
           </View>
         </View>
       )}
 
       {!!error && (
-        <TouchableOpacity style={[s.errorBox, { borderColor: colors.danger }]} onPress={() => setError("")}>
+        <TouchableOpacity className="flex-row items-center gap-2 border rounded-[10px] p-2.5 border-danger" onPress={() => setError("")}>
           <AlertCircle size={16} color={colors.danger} />
-          <AppText style={{ color: colors.danger, fontSize: 12, flex: 1 }}>{error}</AppText>
+          <AppText className="text-danger text-[12px] flex-1">{error}</AppText>
           <X size={14} color={colors.danger} />
         </TouchableOpacity>
       )}
 
       {value.imageUrls.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
           {value.imageUrls.map((url, i) => (
             <TouchableOpacity key={`${url}-${i}`} onPress={() => open(url)} activeOpacity={0.8}>
-              <Image source={{ uri: url }} style={[s.thumb, { backgroundColor: colors.border }]} />
+              <Image source={{ uri: url }} className="w-21 h-21 rounded-[10px] bg-border" />
               {!readOnly && (
-                <TouchableOpacity style={s.thumbRemove} onPress={() => remove("imageUrls", i)} hitSlop={8} disabled={busy}>
+                <TouchableOpacity className="absolute top-1 right-1 bg-[rgba(0,0,0,0.6)] rounded-[9px] p-[3px]" onPress={() => remove("imageUrls", i)} hitSlop={8} disabled={busy}>
                   <X size={12} color="#FFF" />
                 </TouchableOpacity>
               )}
@@ -303,11 +304,11 @@ export function AttachmentsPanel({ value, onChange, scope, readOnly, onBusyChang
         row(`a-${i}`, FileAudio, "#8B5CF6", nameFromUrl(url), "Audio", url, () => remove("audioUrls", i))
       )}
       {folders.map(([folder, items]) => (
-        <View key={folder || "_files"} style={{ gap: 6 }}>
+        <View key={folder || "_files"} className="gap-1.5">
           {!!folder && (
-            <View style={s.folderHead}>
+            <View className="flex-row items-center gap-1.5 mt-1">
               <Folder size={14} color="#D97706" />
-              <AppText type="bold" style={{ color: colors.text, fontSize: 12 }} numberOfLines={1}>
+              <AppText type="bold" className="text-text text-[12px]" numberOfLines={1}>
                 {folder} · {items.length}
               </AppText>
             </View>
@@ -322,33 +323,3 @@ export function AttachmentsPanel({ value, onChange, scope, readOnly, onBusyChang
     </View>
   );
 }
-
-const s = StyleSheet.create({
-  wrap: { gap: 10, marginTop: 18 },
-  actions: { gap: 8, paddingVertical: 2 },
-  actionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  progressBox: { borderWidth: 1, borderRadius: 10, padding: 10, gap: 8 },
-  progressTop: { flexDirection: "row", alignItems: "center", gap: 10 },
-  track: { height: 5, borderRadius: 3, overflow: "hidden" },
-  fill: { height: 5, borderRadius: 3 },
-  errorBox: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 10, padding: 10 },
-  thumb: { width: 84, height: 84, borderRadius: 10 },
-  thumbRemove: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    borderRadius: 9,
-    padding: 3,
-  },
-  fileRow: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderRadius: 10, padding: 10 },
-  folderHead: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-});

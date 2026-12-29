@@ -139,13 +139,11 @@ const SuggestionBox = () => {
       item.reactions?.filter((r) => r.type === "like").length || 0;
 
     return (
-      <View style={[styles.card, { backgroundColor: colors.card }]}>
+      <View className="rounded-[16px] m-4 overflow-hidden bg-card">
         {/* Visibility Badge */}
         <View
-          style={[
-            styles.badge,
-            { backgroundColor: audience === "admins" ? colors.accent + "26" : colors.success + "26" },
-          ]}
+          className="absolute top-2.5 right-2.5 z-10 flex-row items-center gap-1 px-2 py-1 rounded-[12px]"
+          style={{ backgroundColor: audience === "admins" ? colors.accent + "26" : colors.success + "26" }}
         >
           {audience === "admins" ? (
             <ShieldCheck size={12} color={colors.accent} />
@@ -153,23 +151,19 @@ const SuggestionBox = () => {
             <Users size={12} color={colors.success} />
           )}
           <AppText
-            style={{
-              color: audience === "admins" ? colors.accent : colors.success,
-              fontSize: 10,
-              fontWeight: "bold",
-            }}
+            className={`text-[10px] font-bold ${audience === "admins" ? "text-accent" : "text-success"}`}
           >
             {audience === "admins" ? "Admins Only" : "Everyone"}
           </AppText>
         </View>
 
         {!!item.images?.[0]?.url && (
-          <Image source={{ uri: item.images[0].url }} style={styles.cardImage} />
+          <Image source={{ uri: item.images[0].url }} className="w-full h-37.5" />
         )}
 
-        <View style={styles.cardContent}>
-          <View style={styles.cardHeader}>
-            <AppText type="bold" style={[styles.cardTitle, { color: colors.text }]}>
+        <View className="p-4">
+          <View className="flex-row justify-between">
+            <AppText type="bold" className="text-[18px] flex-1 text-text">
               {item.title}
             </AppText>
             {isOwner && (
@@ -181,11 +175,11 @@ const SuggestionBox = () => {
             )}
           </View>
 
-          <AppText style={[styles.cardDescription, { color: colors.textMuted }]}>{item.body}</AppText>
+          <AppText className="my-2 text-text-muted">{item.body}</AppText>
 
-          <View style={styles.metaRow}>
+          <View className="flex-row items-center gap-[5px] mb-2.5">
             <Clock size={14} color={colors.textMuted} />
-            <AppText style={[styles.dateText, { color: colors.textMuted }]}>
+            <AppText className="text-[12px] text-text-muted">
               {item.createdAt
                 ? formatDistanceToNow(new Date(item.createdAt), {
                     addSuffix: true,
@@ -194,24 +188,21 @@ const SuggestionBox = () => {
             </AppText>
           </View>
 
-          <View style={[styles.cardFooter, { borderTopColor: colors.divider }]}>
-            <View style={styles.authorInfo}>
-              <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-                <AppText style={{ color: colors.primaryText, fontSize: 12, fontWeight: "bold" }}>
+          <View className="flex-row justify-between items-center border-t pt-3 border-t-divider">
+            <View className="flex-row items-center gap-2">
+              <View className="w-7.5 h-7.5 rounded-[15px] justify-center items-center bg-primary">
+                <AppText className="text-primary-text text-[12px] font-bold">
                   {author?.firstName?.[0] || "U"}
                 </AppText>
               </View>
-              <AppText style={[styles.authorName, { color: colors.text }]}>
+              <AppText className="text-[13px] text-text">
                 {author?.firstName} {author?.lastName}
               </AppText>
             </View>
 
-            <View style={styles.actionButtons}>
+            <View className="flex-row gap-[15px]">
               <TouchableOpacity
-                style={[
-                  styles.iconButton,
-                  { backgroundColor: hasUpvoted ? colors.primary : colors.inputBackground },
-                ]}
+                className={`flex-row items-center gap-[5px] p-2 rounded-[12px] ${hasUpvoted ? "bg-primary" : "bg-input-background"}`}
                 onPress={() =>
                   currentUser?._id &&
                   dispatch(
@@ -225,17 +216,14 @@ const SuggestionBox = () => {
               >
                 <ThumbsUp size={18} color={hasUpvoted ? colors.primaryText : colors.textMuted} />
                 <AppText
-                  style={[
-                    styles.actionCount,
-                    { color: hasUpvoted ? colors.primaryText : colors.textMuted },
-                  ]}
+                  className={`text-[12px] font-bold ${hasUpvoted ? "text-primary-text" : "text-text-muted"}`}
                 >
                   {upvoteCount}
                 </AppText>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.iconButton, { backgroundColor: colors.inputBackground }]}
+                className="flex-row items-center gap-[5px] p-2 rounded-[12px] bg-input-background"
                 onPress={() =>
                   setActiveCommentBox(
                     activeCommentBox === item._id ? null : item._id
@@ -243,7 +231,7 @@ const SuggestionBox = () => {
                 }
               >
                 <MessageCircle size={18} color={colors.textMuted} />
-                <AppText style={[styles.actionCount, { color: colors.textMuted }]}>
+                <AppText className="text-[12px] font-bold text-text-muted">
                   {visibleComments.length}
                 </AppText>
               </TouchableOpacity>
@@ -252,22 +240,22 @@ const SuggestionBox = () => {
 
           {/* Comment Section */}
           {activeCommentBox === item._id && (
-            <View style={[styles.commentSection, { backgroundColor: colors.inputBackground }]}>
+            <View className="mt-[15px] p-2.5 rounded-[12px] bg-input-background">
               {visibleComments.map((c) => {
                 const commentAuthor =
                   typeof c.author === "object" ? c.author : null;
                 return (
-                  <View key={c._id} style={styles.commentItem}>
-                    <AppText type="bold" style={[styles.commentUser, { color: colors.text }]}>
+                  <View key={c._id} className="flex-row mb-[5px]">
+                    <AppText type="bold" className="text-[12px] text-text">
                       {commentAuthor?.firstName}:{" "}
                     </AppText>
-                    <AppText style={[styles.commentText, { color: colors.textMuted }]}>{c.text}</AppText>
+                    <AppText className="text-[12px] text-text-muted">{c.text}</AppText>
                   </View>
                 );
               })}
-              <View style={styles.commentInputRow}>
+              <View className="flex-row items-center gap-2.5 mt-2.5">
                 <TextInput
-                  style={[styles.commentInput, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+                  className="flex-1 p-2 rounded-[8px] border bg-surface border-border text-text"
                   placeholder="Write a comment..."
                   placeholderTextColor={colors.placeholder}
                   value={commentText}
@@ -285,7 +273,7 @@ const SuggestionBox = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       {/* ... Header remains the same ... */}
 
       <FlatList
@@ -302,47 +290,35 @@ const SuggestionBox = () => {
       />
 
       <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.primary }]}
+        className="absolute bottom-24 right-5 w-14 h-14 rounded-[28px] justify-center items-center bg-primary"
         onPress={() => setModalVisible(true)}
       >
         <Plus size={28} color={colors.primaryText} />
       </TouchableOpacity>
 
       <Modal visible={modalVisible} transparent animationType="slide">
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-          <KeyboardAvoidingView behavior="padding" style={[styles.modalContent, { backgroundColor: colors.modalBackground }, sheetBottomPadding(styles.modalContent, sheetInset)]}>
-            <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
+        <View className="flex-1 justify-center p-5 bg-overlay">
+          <KeyboardAvoidingView behavior="padding" className="rounded-[20px] p-5 bg-modal-background" style={sheetBottomPadding(styles.modalContent, sheetInset)}>
+            <AppText type="bold" className="text-[20px] mb-5 text-text">
               New Suggestion
             </AppText>
 
-            <AppText style={[styles.label, { color: colors.textMuted }]}>Who can see this?</AppText>
-            <View style={styles.visibilityToggle}>
+            <AppText className="text-[14px] mb-2 text-text-muted">Who can see this?</AppText>
+            <View className="flex-row gap-2.5 mb-5">
               <TouchableOpacity
-                style={[
-                  styles.toggleBtn,
-                  {
-                    borderColor: form.visibility === "all" ? colors.primary : colors.border,
-                    backgroundColor: form.visibility === "all" ? colors.primary : "transparent",
-                  },
-                ]}
+                className={`flex-1 p-2.5 rounded-[10px] border items-center ${form.visibility === "all" ? "border-primary bg-primary" : "border-border bg-transparent"}`}
                 onPress={() => setForm({ ...form, visibility: "all" })}
               >
-                <AppText style={{ color: form.visibility === "all" ? colors.primaryText : colors.text }}>
+                <AppText className={`${form.visibility === "all" ? "text-primary-text" : "text-text"}`}>
                   Everyone
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[
-                  styles.toggleBtn,
-                  {
-                    borderColor: form.visibility === "admins" ? colors.primary : colors.border,
-                    backgroundColor: form.visibility === "admins" ? colors.primary : "transparent",
-                  },
-                ]}
+                className={`flex-1 p-2.5 rounded-[10px] border items-center ${form.visibility === "admins" ? "border-primary bg-primary" : "border-border bg-transparent"}`}
                 onPress={() => setForm({ ...form, visibility: "admins" })}
               >
                 <AppText
-                  style={{ color: form.visibility === "admins" ? colors.primaryText : colors.text }}
+                  className={`${form.visibility === "admins" ? "text-primary-text" : "text-text"}`}
                 >
                   Admins Only
                 </AppText>
@@ -350,13 +326,13 @@ const SuggestionBox = () => {
             </View>
 
             <TextInput
-              style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+              className="border rounded-[10px] p-3 mb-[15px] bg-input-background border-border text-text"
               placeholder="Title"
               placeholderTextColor={colors.placeholder}
               onChangeText={(t) => setForm({ ...form, title: t })}
             />
             <TextInput
-              style={[styles.input, { height: 100, backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.text }]}
+              className="border rounded-[10px] p-3 mb-[15px] h-25 bg-input-background border-border text-text"
               multiline
               placeholder="Description"
               placeholderTextColor={colors.placeholder}
@@ -364,19 +340,19 @@ const SuggestionBox = () => {
             />
 
             <TouchableOpacity
-              style={[styles.submitButton, { backgroundColor: colors.primary, opacity: isSubmitting ? 0.6 : 1 }]}
+              className={`p-[15px] rounded-[10px] items-center bg-primary ${isSubmitting ? "opacity-60" : "opacity-100"}`}
               onPress={handleSubmit}
               disabled={isSubmitting}
             >
-              <AppText type="bold" style={{ color: colors.primaryText }}>
+              <AppText type="bold" className="text-primary-text">
                 Post Idea
               </AppText>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setModalVisible(false)}
-              style={{ marginTop: 15, alignItems: "center" }}
+              className="mt-[15px] items-center"
             >
-              <AppText style={{ color: colors.textMuted }}>Cancel</AppText>
+              <AppText className="text-text-muted">Cancel</AppText>
             </TouchableOpacity>
           </KeyboardAvoidingView>
         </View>
@@ -386,118 +362,7 @@ const SuggestionBox = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  card: {
-    borderRadius: 16,
-    margin: 16,
-    overflow: "hidden",
-  },
-  cardImage: { width: "100%", height: 150 },
-  cardContent: { padding: 16 },
-  cardHeader: { flexDirection: "row", justifyContent: "space-between" },
-  cardTitle: { fontSize: 18, flex: 1 },
-  cardDescription: { marginVertical: 8 },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginBottom: 10,
-  },
-  dateText: { fontSize: 12 },
-  cardFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderTopWidth: 1,
-    paddingTop: 12,
-  },
-  authorInfo: { flexDirection: "row", alignItems: "center", gap: 8 },
-  avatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  authorName: { fontSize: 13 },
-  actionButtons: { flexDirection: "row", gap: 15 },
-  iconButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    padding: 8,
-    borderRadius: 12,
-  },
-  actionCount: { fontSize: 12, fontWeight: "bold" },
-  commentSection: {
-    marginTop: 15,
-    padding: 10,
-    borderRadius: 12,
-  },
-  commentItem: { flexDirection: "row", marginBottom: 5 },
-  commentUser: { fontSize: 12 },
-  commentText: { fontSize: 12 },
-  commentInputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginTop: 10,
-  },
-  commentInput: {
-    flex: 1,
-    padding: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  badge: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    zIndex: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  fab: {
-    position: "absolute",
-    bottom: 96,
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
   modalContent: { borderRadius: 20, padding: 20 },
-  modalTitle: { fontSize: 20, marginBottom: 20 },
-  label: { fontSize: 14, marginBottom: 8 },
-  visibilityToggle: { flexDirection: "row", gap: 10, marginBottom: 20 },
-  toggleBtn: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: "center",
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 15,
-  },
-  submitButton: {
-    padding: 15,
-    borderRadius: 10,
-    alignItems: "center",
-  },
 });
 
 export default SuggestionBox;

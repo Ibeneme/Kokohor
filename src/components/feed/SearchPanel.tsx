@@ -3,7 +3,6 @@ import { View, TouchableOpacity, ScrollView } from "react-native";
 import { Clock, X } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 import { TrendsList } from "@/src/components/feed/TrendsList";
@@ -35,7 +34,6 @@ export function SearchPanel({
   reloadToken?: number;
   onPickTerm: (term: string) => void;
 }) {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const [history, setHistory] = useState<SearchHistoryEntry[]>([]);
 
@@ -72,28 +70,28 @@ export function SearchPanel({
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingBottom: 40 }}
+      contentContainerClassName="pb-10"
     >
       {history.length > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHead}>
-            <AppText type="bold" style={styles.sectionTitle}>
+        <View className="pt-2">
+          <View className="flex-row items-center justify-between px-4 py-2.5">
+            <AppText type="bold" className="text-[17px] text-text">
               Recent
             </AppText>
             <TouchableOpacity onPress={clearAll} hitSlop={8}>
-              <AppText style={styles.clearAll}>Clear all</AppText>
+              <AppText className="text-[13.5px] text-primary">Clear all</AppText>
             </TouchableOpacity>
           </View>
 
           {history.map((h) => (
-            <View key={h.query} style={styles.row}>
+            <View key={h.query} className="flex-row items-center justify-between px-4 py-[11px] gap-3">
               <TouchableOpacity
-                style={styles.rowMain}
+                className="flex-row items-center gap-[11px] flex-1 min-w-0"
                 onPress={() => onPickTerm(h.query)}
                 activeOpacity={0.7}
               >
                 <Clock size={15} color={tc.textMuted} />
-                <AppText style={styles.term} numberOfLines={1}>
+                <AppText className="text-[14.5px] text-text flex-1" numberOfLines={1}>
                   {h.query}
                 </AppText>
               </TouchableOpacity>
@@ -114,26 +112,3 @@ export function SearchPanel({
     </ScrollView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  section: { paddingTop: 8 },
-  sectionHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  sectionTitle: { fontSize: 17, color: c.text },
-  clearAll: { fontSize: 13.5, color: c.primary },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    gap: 12,
-  },
-  rowMain: { flexDirection: "row", alignItems: "center", gap: 11, flex: 1, minWidth: 0 },
-  term: { fontSize: 14.5, color: c.text, flex: 1 },
-}));

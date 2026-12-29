@@ -2,12 +2,10 @@ import React, { useState } from "react";
 import {
   View,
   TouchableOpacity,
-  StyleSheet,
   Platform,
   ScrollView,
-  ViewStyle,
-  TextStyle,
   ActivityIndicator,
+  ViewStyle,
 } from "react-native";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -95,12 +93,12 @@ const EditTaskPage = () => {
   });
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderColor: colors.divider }]}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row justify-between items-center p-4 border-b border-divider">
         <TouchableOpacity onPress={() => router.back()}>
           <ArrowLeft color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={{ fontSize: 18, color: colors.text }}>
+        <AppText type="bold" className="text-[18px] text-text">
           Edit Task
         </AppText>
         <TouchableOpacity onPress={handleUpdate} disabled={loading}>
@@ -112,36 +110,37 @@ const EditTaskPage = () => {
         </TouchableOpacity>
       </View>
       <KeyboardAvoider>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20 }}>
-        <AppText style={[styles.label, { color: colors.textMuted }]}>Title</AppText>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="p-5">
+        <AppText className="text-[12px] mb-2 mt-5 font-bold text-text-muted">Title</AppText>
         <TextInput
-          style={[styles.input, { borderColor: colors.divider, color: colors.text }]}
+          className="border-b py-2.5 text-[16px] border-divider text-text"
           value={title}
           onChangeText={setTitle}
         />
 
-        <AppText style={[styles.label, { color: colors.textMuted }]}>Details</AppText>
+        <AppText className="text-[12px] mb-2 mt-5 font-bold text-text-muted">Details</AppText>
         <TextInput
-          style={[styles.input, { height: 80, textAlignVertical: "top", borderColor: colors.divider, color: colors.text }]}
+          className="border-b py-2.5 text-[16px] h-20 border-divider text-text"
+          style={{ textAlignVertical: "top" }}
           value={details}
           onChangeText={setDetails}
           multiline
         />
 
-        <AppText style={[styles.label, { color: colors.textMuted }]}>Deadline</AppText>
+        <AppText className="text-[12px] mb-2 mt-5 font-bold text-text-muted">Deadline</AppText>
         <TouchableOpacity
-          style={[styles.dateBtn, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+          className="flex-row items-center p-3 rounded-[8px] mt-[5px] border bg-input-background border-border"
           onPress={() => {
             setPickerMode("date");
             setShowPicker(true);
           }}
         >
           <Calendar size={18} color={colors.text} />
-          <AppText style={{ marginLeft: 10, color: colors.text }}>{date.toLocaleString()}</AppText>
+          <AppText className="ml-2.5 text-text">{date.toLocaleString()}</AppText>
         </TouchableOpacity>
 
-        <AppText style={[styles.label, { color: colors.textMuted }]}>Status</AppText>
-        <View style={styles.statusRow}>
+        <AppText className="text-[12px] mb-2 mt-5 font-bold text-text-muted">Status</AppText>
+        <View className="flex-row gap-2 mt-2.5">
           {["pending", "in-progress", "completed"].map((s) => (
             <TouchableOpacity
               key={s}
@@ -149,11 +148,7 @@ const EditTaskPage = () => {
               style={getChipStyle(s)}
             >
               <AppText
-                style={{
-                  color: status === s ? colors.background : colors.text,
-                  fontSize: 11,
-                  fontWeight: "bold",
-                }}
+                className={`text-[11px] font-bold ${status === s ? "text-background" : "text-text"}`}
               >
                 {s.toUpperCase()}
               </AppText>
@@ -173,36 +168,5 @@ const EditTaskPage = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 } as ViewStyle,
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 16,
-    borderBottomWidth: 1,
-  } as ViewStyle,
-  label: {
-    fontSize: 12,
-    marginBottom: 8,
-    marginTop: 20,
-    fontWeight: "bold",
-  } as TextStyle,
-  input: {
-    borderBottomWidth: 1,
-    paddingVertical: 10,
-    fontSize: 16,
-  } as TextStyle,
-  dateBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 5,
-    borderWidth: 1,
-  } as ViewStyle,
-  statusRow: { flexDirection: "row", gap: 8, marginTop: 10 } as ViewStyle,
-});
 
 export default EditTaskPage;

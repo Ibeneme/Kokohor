@@ -5,7 +5,6 @@ import { AppText } from "@/src/ui/AppText";
 import { PopupCard } from "@/src/ui/PopupCard";
 import { TextInput } from "@/src/ui/TextInput";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 
 export interface SelectOption {
   label: string;
@@ -28,7 +27,6 @@ interface SelectModalProps {
 export function SelectModal({
   visible, onClose, title, options, value, onSelect, multiple = false,
 }: SelectModalProps) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const [query, setQuery] = useState("");
   const shown = options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase()));
@@ -40,17 +38,17 @@ export function SelectModal({
 
   return (
     <PopupCard visible={visible} onClose={close} width={400}>
-      <View style={styles.header}>
-        <AppText type="bold" style={{ fontSize: 17 }}>{title}</AppText>
+      <View className="flex-row items-center justify-between px-5 pt-4.5 pb-3">
+        <AppText type="bold" className="text-[17px]">{title}</AppText>
         <TouchableOpacity accessibilityLabel={`Close ${title}`} onPress={close} hitSlop={10}>
           <X size={20} color={colors.textMuted} />
         </TouchableOpacity>
       </View>
       {options.length > 7 && (
-        <View style={styles.search}>
+        <View className="flex-row items-center gap-2 mx-4 mb-2.5 px-3 rounded-[12px] bg-surface-alt">
           <Search size={17} color={colors.placeholder} />
           <TextInput
-            style={styles.searchInput}
+            className="flex-1 min-w-0 py-[11px] text-[15px] text-text"
             value={query}
             onChangeText={setQuery}
             placeholder="Search"
@@ -60,13 +58,13 @@ export function SelectModal({
         </View>
       )}
       <FlatList
-        style={{ maxHeight: 340, flexShrink: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 10 }}
+        className="max-h-85 shrink"
+        contentContainerClassName="px-2.5 pb-2.5"
         keyboardShouldPersistTaps="handled"
         data={shown}
         extraData={value}
         keyExtractor={(o) => o.value}
-        ListEmptyComponent={<AppText style={styles.empty}>Nothing found</AppText>}
+        ListEmptyComponent={<AppText className="text-center p-6 text-text-muted">Nothing found</AppText>}
         renderItem={({ item }) => {
           const active = multiple ? !!value?.includes(item.value) : value === item.value;
           return (
@@ -74,16 +72,16 @@ export function SelectModal({
               accessibilityRole={multiple ? "checkbox" : "radio"}
               aria-checked={active}
               accessibilityLabel={item.label}
-              style={[styles.row, active && { backgroundColor: colors.primarySoft }]}
+              className={`flex-row items-center gap-3 px-3 py-3 rounded-[12px] mb-0.5 ${active ? "bg-primary-soft" : ""}`}
               onPress={() => {
                 onSelect(item.value);
                 if (!multiple) close();
               }}
             >
-              <AppText type={active ? "bold" : "medium"} style={{ flex: 1, fontSize: 15 }}>
+              <AppText type={active ? "bold" : "medium"} className="flex-1 text-[15px]">
                 {item.label}
               </AppText>
-              <View style={[styles.mark, { borderRadius: multiple ? 6 : 11 }, active && styles.markOn]}>
+              <View className={`w-5.5 h-5.5 border-[1.5px] items-center justify-center ${active ? "border-primary" : "border-border"} ${multiple ? "rounded-[6px]" : "rounded-[11px]"} ${active ? "bg-primary" : ""}`}>
                 {active && <Check size={14} color={colors.primaryText} />}
               </View>
             </TouchableOpacity>
@@ -91,8 +89,8 @@ export function SelectModal({
         }}
       />
       {multiple && (
-        <TouchableOpacity accessibilityRole="button" style={styles.done} onPress={close}>
-          <AppText type="bold" style={{ color: colors.primaryText }}>Done</AppText>
+        <TouchableOpacity accessibilityRole="button" className="m-4 mt-1.5 py-[13px] rounded-[12px] items-center bg-primary" onPress={close}>
+          <AppText type="bold" className="text-primary-text">Done</AppText>
         </TouchableOpacity>
       )}
     </PopupCard>
@@ -110,7 +108,6 @@ export function SelectField({
   placeholder?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
@@ -119,10 +116,11 @@ export function SelectField({
       <TouchableOpacity
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${current?.label ?? placeholder}`}
-        style={[styles.field, style]}
+        className="flex-row items-center gap-2.5 min-h-12.5 px-3.5 rounded-[12px] border-[1.5px] border-border bg-input-background"
+        style={style}
         onPress={() => setOpen(true)}
       >
-        <AppText style={{ flex: 1, fontSize: 15, color: current ? colors.text : colors.placeholder }}>
+        <AppText className={`flex-1 text-[15px] ${current ? "text-text" : "text-placeholder"}`}>
           {current?.label ?? placeholder}
         </AppText>
         <ChevronDown size={18} color={colors.textMuted} />
@@ -138,33 +136,3 @@ export function SelectField({
     </>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  header: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12,
-  },
-  search: {
-    flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 16, marginBottom: 10,
-    paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.surfaceAlt,
-  },
-  searchInput: { flex: 1, minWidth: 0, paddingVertical: 11, fontSize: 15, color: c.text },
-  empty: { textAlign: "center", padding: 24, color: c.textMuted },
-  row: {
-    flexDirection: "row", alignItems: "center", gap: 12,
-    paddingHorizontal: 12, paddingVertical: 12, borderRadius: 12, marginBottom: 2,
-  },
-  mark: {
-    width: 22, height: 22, borderWidth: 1.5, borderColor: c.border,
-    alignItems: "center", justifyContent: "center",
-  },
-  markOn: { backgroundColor: c.primary, borderColor: c.primary },
-  done: {
-    margin: 16, marginTop: 6, paddingVertical: 13, borderRadius: 12,
-    alignItems: "center", backgroundColor: c.primary,
-  },
-  field: {
-    flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 14,
-    borderRadius: 12, borderWidth: 1.5, borderColor: c.border, backgroundColor: c.inputBackground,
-  },
-}));

@@ -45,7 +45,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 const NewsItem = memo(
   ({
     item,
@@ -61,7 +60,6 @@ const NewsItem = memo(
     onZoomImage,
     familyId,
   }: any) => {
-  const styles = useStyles();
 
     const router = useRouter();
     const { colors } = useTheme();
@@ -91,28 +89,28 @@ const NewsItem = memo(
     };
 
     return (
-      <View style={[styles.newsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View className="rounded-[24px] mb-5 border bg-card border-border">
         {/* AUTHOR HEADER */}
-        <View style={styles.cardHeader}>
+        <View className="flex-row items-center justify-between p-4">
           <TouchableOpacity
-            style={styles.authorSection}
+            className="flex-row items-center"
             onPress={() =>
               item?.author?._id &&
               router.push(`/profile/profile?id=${item.author._id}`)
             }
           >
-            <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-              <AppText type="bold" style={{ color: colors.primaryText, fontSize: 16 }}>
+            <View className="w-10.5 h-10.5 rounded-[14px] items-center justify-center mr-3 bg-primary">
+              <AppText type="bold" className="text-primary-text text-[16px]">
                 {item?.author?.firstName?.[0] ?? "?"}
               </AppText>
             </View>
             <View>
-              <AppText type="bold" style={[styles.authorName, { color: colors.text }]}>
+              <AppText type="bold" className="text-[15px] text-text">
                 {`${item?.author?.firstName ?? ""} ${
                   item?.author?.lastName ?? ""
                 }`}
               </AppText>
-              <AppText style={[styles.dateText, { color: colors.textMuted }]}>
+              <AppText className="text-[11px] mt-0.5 text-text-muted">
                 {item?.createdAt
                   ? new Date(item.createdAt).toLocaleDateString(undefined, {
                       month: "short",
@@ -124,7 +122,7 @@ const NewsItem = memo(
           </TouchableOpacity>
 
           {canEdit && (
-            <View style={styles.headerActions}>
+            <View className="flex-row items-center">
               <TouchableOpacity
                 onPress={() =>
                   router.push({
@@ -132,13 +130,13 @@ const NewsItem = memo(
                     params: { newsId: item._id, familyId },
                   })
                 }
-                style={styles.editBtn}
+                className="p-2"
               >
                 <Edit size={16} color={colors.textMuted} />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => onDelete(item._id)}
-                style={styles.trashBtn}
+                className="p-2"
               >
                 <Trash2 size={16} color={colors.danger} />
               </TouchableOpacity>
@@ -154,22 +152,22 @@ const NewsItem = memo(
           >
             <Image
               source={{ uri: item.images[0].url }}
-              style={[styles.cardImage, { backgroundColor: colors.inputBackground }]}
+              className="w-full h-70 bg-input-background"
               contentFit="cover"
               transition={300}
             />
           </TouchableOpacity>
         )}
 
-        <View style={styles.cardContentBody}>
-          <AppText type="bold" style={[styles.title, { color: colors.text }]}>
+        <View className="p-4">
+          <AppText type="bold" className="text-[18px] mb-2 leading-[24px] text-text">
             {item?.title ?? "Untitled Update"}
           </AppText>
-          <AppText style={[styles.content, { color: colors.text }]}>{displayContent}</AppText>
+          <AppText className="text-[15px] leading-[24px] text-text">{displayContent}</AppText>
 
           {isLongText && (
             <TouchableOpacity onPress={() => setExpanded(!expanded)}>
-              <AppText style={[styles.seeMore, { color: colors.primary }]}>
+              <AppText className="font-extrabold mt-2 text-primary">
                 {expanded ? "Read Less" : "Read More"}
               </AppText>
             </TouchableOpacity>
@@ -177,29 +175,26 @@ const NewsItem = memo(
 
           {item?.voiceNote?.url && (
             <TouchableOpacity
-              style={[
-                styles.voiceBtn,
-                { backgroundColor: colors.primary + "14", borderColor: colors.primary + "33" },
-                playingVoiceId === item._id && { backgroundColor: colors.primary, borderColor: colors.primary },
-              ]}
+              className="flex-row items-center p-3.5 rounded-[16px] mt-4 border"
+              style={[{ backgroundColor: colors.primary + "14", borderColor: colors.primary + "33" }, playingVoiceId === item._id && { backgroundColor: colors.primary, borderColor: colors.primary }]}
               onPress={() =>
                 playingVoiceId === item._id
                   ? onStopVoice()
                   : onPlayVoice(item._id, item.voiceNote.url)
               }
             >
-              <View style={[styles.voiceIcon, { backgroundColor: colors.card }]}>
+              <View className="w-9 h-9 rounded-[12px] items-center justify-center bg-card">
                 {playingVoiceId === item._id ? (
                   <Pause size={18} color={colors.text} />
                 ) : (
                   <Play size={18} color={colors.text} />
                 )}
               </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <AppText type="bold" style={{ fontSize: 13, color: colors.text }}>
+              <View className="flex-1 ml-3">
+                <AppText type="bold" className="text-[13px] text-text">
                   Voice Update
                 </AppText>
-                <AppText style={{ fontSize: 11, color: colors.textMuted }}>
+                <AppText className="text-[11px] text-text-muted">
                   {playingVoiceId === item._id ? "Playing..." : "Tap to listen"}
                 </AppText>
               </View>
@@ -207,16 +202,13 @@ const NewsItem = memo(
             </TouchableOpacity>
           )}
 
-          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+          <View className="h-px my-5 bg-divider" />
 
           {/* INTERACTIONS */}
-          <View style={styles.interactionBar}>
+          <View className="flex-row items-center gap-2.5">
             <TouchableOpacity
-              style={[
-                styles.pill,
-                { backgroundColor: colors.inputBackground },
-                isLiked && { backgroundColor: colors.danger + "26" },
-              ]}
+              className="flex-row items-center py-2.5 px-4.5 rounded-[100px] gap-1 bg-input-background"
+              style={[isLiked && { backgroundColor: colors.danger + "26" }]}
               onPress={() => onLike(item._id)}
             >
               <Heart
@@ -224,17 +216,17 @@ const NewsItem = memo(
                 color={isLiked ? colors.danger : colors.text}
                 fill={isLiked ? colors.danger : "transparent"}
               />
-              <AppText type="bold" style={[styles.interactionText, { color: colors.text }]}>
+              <AppText type="bold" className="ml-1.5 text-[14px] text-text">
                 {likeCount}
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.pill, { backgroundColor: colors.inputBackground }]}
+              className="flex-row items-center py-2.5 px-4.5 rounded-[100px] gap-1 bg-input-background"
               onPress={() => setShowInput((prev) => !prev)}
             >
               <MessageCircle size={20} color={colors.text} />
-              <AppText type="bold" style={[styles.interactionText, { color: colors.text }]}>
+              <AppText type="bold" className="ml-1.5 text-[14px] text-text">
                 {visibleComments.length}
               </AppText>
             </TouchableOpacity>
@@ -242,20 +234,20 @@ const NewsItem = memo(
 
           {/* COMMENTS PREVIEW */}
           {visibleComments.length > 0 && (
-            <View style={[styles.commentsPreview, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
+            <View className="rounded-[20px] p-4 mt-4 border bg-input-background border-border">
               {visibleComments.slice(-2).map((comment: any, idx: number) => (
-                <View key={idx} style={styles.commentItem}>
-                  <AppText type="bold" style={[styles.commentAuthor, { color: colors.text }]}>
+                <View key={idx} className="flex-row mb-1.5">
+                  <AppText type="bold" className="text-[13px] mr-1.5 text-text">
                     {fullName(comment?.author, "User")}
                   </AppText>
-                  <AppText style={[styles.commentText, { color: colors.textMuted }]} numberOfLines={1}>
+                  <AppText className="text-[13px] flex-1 text-text-muted" numberOfLines={1}>
                     {comment?.text ?? ""}
                   </AppText>
                 </View>
               ))}
               {visibleComments.length > 2 && (
                 <TouchableOpacity onPress={() => onViewComments(item)}>
-                  <AppText style={[styles.viewAllText, { color: colors.text }]}>
+                  <AppText className="text-[13px] font-extrabold mt-2.5 text-text">
                     View all {visibleComments.length} responses
                   </AppText>
                 </TouchableOpacity>
@@ -264,9 +256,9 @@ const NewsItem = memo(
           )}
 
           {showInput && (
-            <View style={[styles.commentInputContainer, { borderTopColor: colors.divider }]}>
+            <View className="flex-row items-center pt-4 mt-4 border-t border-t-divider">
               <TextInput
-                style={[styles.commentInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
+                className="flex-1 rounded-[14px] px-4 py-2.5 mr-2.5 text-[14px] bg-input-background text-text"
                 placeholder="Say something to the family..."
                 placeholderTextColor={colors.placeholder}
                 value={commentText}
@@ -278,10 +270,7 @@ const NewsItem = memo(
               <TouchableOpacity
                 onPress={handleSend}
                 disabled={!commentText.trim()}
-                style={[
-                  styles.sendBtn,
-                  { backgroundColor: colors.primary, opacity: commentText.trim() ? 1 : 0.4 },
-                ]}
+                className={`w-11 h-11 rounded-[14px] items-center justify-center bg-primary ${commentText.trim() ? "opacity-100" : "opacity-40"}`}
               >
                 <Send size={16} color={colors.primaryText} />
               </TouchableOpacity>
@@ -294,7 +283,6 @@ const NewsItem = memo(
 );
 
 export default function NewsFeedPage() {
-  const styles = useStyles();
 
   const router = useRouter();
   const { colors } = useTheme();
@@ -388,23 +376,23 @@ export default function NewsFeedPage() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.divider }]}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 py-3.5 border-b bg-surface border-b-divider">
         <TouchableOpacity
-          style={[styles.backButton, { backgroundColor: colors.inputBackground }]}
+          className="w-11 h-11 rounded-[14px] items-center justify-center bg-input-background"
           onPress={() => (selectedPost ? setSelectedPostId(null) : router.back())}
         >
           <ArrowLeft color={colors.text} size={22} />
         </TouchableOpacity>
-        <View style={styles.headerTitleContainer}>
-          <AppText type="bold" style={[styles.headerTitle, { color: colors.text }]}>
+        <View className="items-center">
+          <AppText type="bold" className="text-[17px] text-text">
             {selectedPost ? "Discussion" : familyName || "News Feed"}
           </AppText>
           {!selectedPost && (
-            <AppText style={[styles.headerSub, { color: colors.textMuted }]}>Latest Circle Updates</AppText>
+            <AppText className="text-[11px] mt-px text-text-muted">Latest Circle Updates</AppText>
           )}
         </View>
-        <View style={{ width: 44 }} />
+        <View className="w-11" />
       </View>
 
       {!selectedPost ? (
@@ -443,12 +431,12 @@ export default function NewsFeedPage() {
               onZoomImage={(url: string) => setZoomImage(url)}
             />
           )}
-          contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+          contentContainerClassName="p-4 pb-30"
           ListEmptyComponent={
             loading ? null : (
-              <View style={styles.emptyState}>
+              <View className="items-center justify-center mt-25 px-10">
                 <MessageCircle size={48} color={colors.border} />
-                <AppText style={[styles.emptyStateText, { color: colors.textMuted }]}>
+                <AppText className="text-[15px] text-center mt-4 leading-[22px] text-text-muted">
                   Silence in the circle. Start a conversation!
                 </AppText>
               </View>
@@ -457,13 +445,13 @@ export default function NewsFeedPage() {
         />
       ) : (
         <KeyboardAvoidingView
-          style={{ flex: 1 }}
+          className="flex-1"
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
         >
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 120 }}
+            contentContainerClassName="pb-30"
           >
             <NewsItem
               item={selectedPost}
@@ -486,27 +474,27 @@ export default function NewsFeedPage() {
               onViewComments={() => {}}
               onZoomImage={(url: string) => setZoomImage(url)}
             />
-            <View style={styles.commentSectionHeader}>
-              <AppText type="bold" style={{ fontSize: 16, color: colors.text }}>
+            <View className="px-5 py-5">
+              <AppText type="bold" className="text-[16px] text-text">
                 Comments ({selectedPost.comments?.filter((c: any) => !c.isDeleted).length ?? 0})
               </AppText>
             </View>
             {selectedPost.comments?.filter((c: any) => !c.isDeleted).map((c: any, i: number) => (
-              <View key={i} style={styles.fullCommentItem}>
-                <View style={[styles.detailCommentBubble, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <AppText type="bold" style={[styles.detailCommentAuthor, { color: colors.text }]}>
+              <View key={i} className="px-5 mb-3">
+                <View className="p-4 rounded-[20px] border bg-card border-border">
+                  <AppText type="bold" className="text-[13px] mb-1 text-text">
                     {fullName(c?.author, "User")}
                   </AppText>
-                  <AppText style={[styles.detailCommentText, { color: colors.text }]}>
+                  <AppText className="text-[14px] leading-[20px] text-text">
                     {c?.text ?? ""}
                   </AppText>
                 </View>
               </View>
             ))}
           </ScrollView>
-          <View style={[styles.stickyCommentInput, { backgroundColor: colors.card, borderTopColor: colors.divider }]}>
+          <View className="flex-row items-center p-4 border-t pb-4 ios:pb-8.5 bg-card border-t-divider">
             <TextInput
-              style={[styles.detailInput, { backgroundColor: colors.inputBackground, color: colors.text }]}
+              className="flex-1 rounded-[16px] px-4 py-3 text-[15px] max-h-25 mr-3 bg-input-background text-text"
               placeholder="Write a response..."
               placeholderTextColor={colors.placeholder}
               value={detailCommentText}
@@ -517,10 +505,7 @@ export default function NewsFeedPage() {
             <TouchableOpacity
               onPress={handleAddDetailComment}
               disabled={!detailCommentText.trim()}
-              style={[
-                styles.sendIconBtn,
-                { backgroundColor: colors.primary, opacity: detailCommentText.trim() ? 1 : 0.4 },
-              ]}
+              className={`w-12.5 h-12.5 rounded-[18px] items-center justify-center bg-primary ${detailCommentText.trim() ? "opacity-100" : "opacity-40"}`}
             >
               <Send size={20} color={colors.primaryText} />
             </TouchableOpacity>
@@ -530,18 +515,18 @@ export default function NewsFeedPage() {
 
       {/* ZOOM & DELETE MODALS (UNTOUCHED LOGIC, UPDATED STYLES) */}
       <Modal visible={!!zoomImage} transparent animationType="fade">
-        <View style={styles.zoomOverlay}>
+        <View className="flex-1 bg-[rgba(0,0,0,0.95)] justify-center items-center">
           <TouchableOpacity
-            style={styles.zoomCloseArea}
+            className="absolute top-0 bottom-0 left-0 right-0"
             onPress={() => setZoomImage(null)}
           />
           <Image
             source={{ uri: zoomImage || "" }}
-            style={styles.zoomedImage}
+            className="w-full h-[80%]"
             contentFit="contain"
           />
           <TouchableOpacity
-            style={styles.zoomCloseButton}
+            className="absolute top-15 right-5 w-12.5 h-12.5 bg-[rgba(255,255,255,0.1)] rounded-[25px] items-center justify-center"
             onPress={() => setZoomImage(null)}
           >
             <X color="#FFF" size={28} />
@@ -550,31 +535,31 @@ export default function NewsFeedPage() {
       </Modal>
 
       <Modal visible={deleteModalVisible} transparent animationType="fade">
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-          <View style={[styles.deleteModal, { backgroundColor: colors.modalBackground }]}>
+        <View className="flex-1 justify-center p-6 bg-overlay">
+          <View className="rounded-[32px] p-6 items-center bg-modal-background">
             <AlertTriangle
               color={colors.danger}
               size={40}
               style={{ alignSelf: "center", marginBottom: 12 }}
             />
-            <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
+            <AppText type="bold" className="text-[20px] mb-2 text-text">
               Delete Post?
             </AppText>
-            <AppText style={[styles.modalSub, { color: colors.textMuted }]}>
+            <AppText className="text-[14px] text-center leading-[22px] mb-6 text-text-muted">
               This will remove the update from the family sanctuary forever.
             </AppText>
-            <View style={styles.modalActions}>
+            <View className="flex-row gap-3">
               <TouchableOpacity
-                style={[styles.cancelBtn, { backgroundColor: colors.inputBackground }]}
+                className="flex-1 py-4 rounded-[16px] items-center bg-input-background"
                 onPress={() => setDeleteModalVisible(false)}
               >
-                <AppText type="bold" style={{ color: colors.text }}>Cancel</AppText>
+                <AppText type="bold" className="text-text">Cancel</AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.confirmBtn, { backgroundColor: colors.danger }]}
+                className="flex-1 py-4 rounded-[16px] items-center bg-danger"
                 onPress={confirmDelete}
               >
-                <AppText type="bold" style={{ color: "#FFF" }}>
+                <AppText type="bold" className="text-white">
                   Delete
                 </AppText>
               </TouchableOpacity>
@@ -585,7 +570,8 @@ export default function NewsFeedPage() {
 
       {!selectedPost && (
         <TouchableOpacity
-          style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.text }]}
+          className="absolute right-5 bottom-24 w-16 h-16 rounded-[22px] items-center justify-center bg-primary"
+          style={{ shadowColor: colors.text }}
           activeOpacity={0.9}
           onPress={() =>
             router.push({
@@ -600,218 +586,3 @@ export default function NewsFeedPage() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-  container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-  },
-  headerTitleContainer: { alignItems: "center" },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: { fontSize: 17 },
-  headerSub: { fontSize: 11, marginTop: 1 },
-  newsCard: {
-    borderRadius: 24,
-    marginBottom: 20,
-    borderWidth: 1,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 16,
-  },
-  authorSection: { flexDirection: "row", alignItems: "center" },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginRight: 12,
-  },
-  authorName: { fontSize: 15 },
-  dateText: { fontSize: 11, marginTop: 2 },
-  headerActions: { flexDirection: "row", alignItems: "center" },
-  editBtn: { padding: 8 },
-  trashBtn: { padding: 8 },
-  cardImage: { width: "100%", height: 280 },
-  cardContentBody: { padding: 16 },
-  title: { fontSize: 18, marginBottom: 8, lineHeight: 24 },
-  content: { fontSize: 15, lineHeight: 24 },
-  seeMore: { fontWeight: "800", marginTop: 8 },
-  voiceBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    borderRadius: 16,
-    marginTop: 16,
-    borderWidth: 1,
-  },
-  voiceIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  divider: { height: 1, marginVertical: 20 },
-  interactionBar: { flexDirection: "row", alignItems: "center", gap: 10 },
-  interactionText: { marginLeft: 6, fontSize: 14 },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 100,
-    gap: 4,
-  },
-  commentsPreview: {
-    borderRadius: 20,
-    padding: 16,
-    marginTop: 16,
-    borderWidth: 1,
-  },
-  viewAllText: { fontSize: 13, fontWeight: "800", marginTop: 10 },
-  commentItem: { flexDirection: "row", marginBottom: 6 },
-  commentAuthor: { fontSize: 13, marginRight: 6 },
-  commentText: { fontSize: 13, flex: 1 },
-  commentInputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingTop: 16,
-    marginTop: 16,
-    borderTopWidth: 1,
-  },
-  commentInput: {
-    flex: 1,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    marginRight: 10,
-    fontSize: 14,
-  },
-  sendBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fab: {
-    position: "absolute",
-    right: 20,
-    bottom: 96,
-    width: 64,
-    height: 64,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  commentSectionHeader: { paddingHorizontal: 20, paddingVertical: 20 },
-  fullCommentItem: { paddingHorizontal: 20, marginBottom: 12 },
-  detailCommentBubble: {
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  detailCommentAuthor: { fontSize: 13, marginBottom: 4 },
-  detailCommentText: { fontSize: 14, lineHeight: 20 },
-  stickyCommentInput: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    borderTopWidth: 1,
-    paddingBottom: Platform.OS === "ios" ? 34 : 16,
-  },
-  detailInput: {
-    flex: 1,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 15,
-    maxHeight: 100,
-    marginRight: 12,
-  },
-  sendIconBtn: {
-    width: 50,
-    height: 50,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 24,
-  },
-  deleteModal: {
-    borderRadius: 32,
-    padding: 24,
-    alignItems: "center",
-  },
-  modalTitle: { fontSize: 20, marginBottom: 8 },
-  modalSub: {
-    fontSize: 14,
-    textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  modalActions: { flexDirection: "row", gap: 12 },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-  },
-  confirmBtn: {
-    flex: 1,
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-  },
-  emptyState: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 100,
-    paddingHorizontal: 40,
-  },
-  emptyStateText: {
-    fontSize: 15,
-    textAlign: "center",
-    marginTop: 16,
-    lineHeight: 22,
-  },
-  zoomOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.95)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  zoomCloseArea: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0 },
-  zoomedImage: { width: "100%", height: "80%" },
-  zoomCloseButton: {
-    position: "absolute",
-    top: 60,
-    right: 20,
-    width: 50,
-    height: 50,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: 25,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-};
-});

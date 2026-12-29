@@ -13,7 +13,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { ArrowLeft, Lock } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
   fetchContentById,
@@ -35,7 +34,6 @@ import { fetchUserProfile } from "@/src/redux/slices/userSlice";
  * maps both to this route). Family-only posts need membership.
  */
 export default function PostDetailScreen() {
-  const styles = useStyles();
   const { colors } = useTheme();
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -98,48 +96,48 @@ export default function PostDetailScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-background p-3.5" edges={["top"]}>
+      <View className="flex-row items-center justify-between px-4 py-3 border-b border-b-divider">
         <TouchableOpacity onPress={goBack} hitSlop={10}>
           <ArrowLeft size={24} color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[18px] text-text">
           Post
         </AppText>
-        <View style={{ width: 24 }} />
+        <View className="w-6" />
       </View>
 
       {hasToken === null ? (
-        <View style={styles.center}>
+        <View className="flex-1 items-center justify-center p-8 gap-2.5">
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : !isSignedIn ? (
-        <View style={styles.center}>
+        <View className="flex-1 items-center justify-center p-8 gap-2.5">
           <Lock size={36} color={colors.textMuted} />
-          <AppText type="bold" style={styles.stateTitle}>
+          <AppText type="bold" className="text-[17px] text-text text-center">
             Sign in to view this post
           </AppText>
           <TouchableOpacity
-            style={styles.btn}
+            className="mt-2 bg-primary px-5.5 py-3 rounded-[12px]"
             onPress={() => router.replace("/(auth)/sign-in")}
           >
-            <AppText type="bold" style={styles.btnText}>
+            <AppText type="bold" className="text-primary-text text-[15px]">
               Sign in
             </AppText>
           </TouchableOpacity>
         </View>
       ) : status === "loading" && !content ? (
-        <View style={styles.center}>
+        <View className="flex-1 items-center justify-center p-8 gap-2.5">
           <ActivityIndicator color={colors.primary} />
         </View>
       ) : content ? (
         <KeyboardAvoidingView
-          style={{ flex: 1 }}
+          className="flex-1"
           behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingBottom: 120 }}
+            contentContainerClassName="pb-30"
           >
             <FeedCard
               content={content}
@@ -164,16 +162,16 @@ export default function PostDetailScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       ) : (
-        <View style={styles.center}>
+        <View className="flex-1 items-center justify-center p-8 gap-2.5">
           <Lock size={36} color={colors.textMuted} />
-          <AppText type="bold" style={styles.stateTitle}>
+          <AppText type="bold" className="text-[17px] text-text text-center">
             {status === "forbidden"
               ? "This post is shared inside a family circle"
               : status === "missing"
                 ? "This post isn't available"
                 : "Couldn't load this post"}
           </AppText>
-          <AppText style={styles.stateText}>
+          <AppText className="text-[14px] text-text-muted text-center leading-[20px]">
             {status === "forbidden"
               ? "Only members of that family can see it. Ask a member for an invite code."
               : status === "missing"
@@ -181,8 +179,8 @@ export default function PostDetailScreen() {
                 : "Check your connection and try again."}
           </AppText>
           {status === "error" && (
-            <TouchableOpacity style={styles.btn} onPress={load}>
-              <AppText type="bold" style={styles.btnText}>
+            <TouchableOpacity className="mt-2 bg-primary px-5.5 py-3 rounded-[12px]" onPress={load}>
+              <AppText type="bold" className="text-primary-text text-[15px]">
                 Retry
               </AppText>
             </TouchableOpacity>
@@ -209,39 +207,3 @@ export default function PostDetailScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background, padding: 14 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: c.divider,
-  },
-  headerTitle: { fontSize: 18, color: c.text },
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 32,
-    gap: 10,
-  },
-  stateTitle: { fontSize: 17, color: c.text, textAlign: "center" },
-  stateText: {
-    fontSize: 14,
-    color: c.textMuted,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  btn: {
-    marginTop: 8,
-    backgroundColor: c.primary,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  btnText: { color: c.primaryText, fontSize: 15 },
-}));

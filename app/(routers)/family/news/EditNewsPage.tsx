@@ -28,7 +28,6 @@ const buildPalette = (c: ThemeColors) => ({
 });
 const usePalette = makeThemedPalette(buildPalette);
 
-
 const EditNewsPage = () => {
   const { DARK, GRAY } = usePalette();
   const styles = useStyles();
@@ -75,34 +74,31 @@ const EditNewsPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         {/* --- CUSTOM HEADER --- */}
-        <View style={styles.header}>
+        <View className="flex-row justify-between items-center px-5 py-[15px] bg-background border-b border-border">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.headerBtn}
+            className="w-11 h-11 rounded-[14px] bg-surface-alt items-center justify-center"
           >
             <ArrowLeft color={DARK} size={22} />
           </TouchableOpacity>
 
-          <View style={styles.headerTitleContainer}>
-            <AppText type="bold" style={styles.headerTitle}>
+          <View className="items-center">
+            <AppText type="bold" className="text-[18px] text-text">
               Refine Post
             </AppText>
-            <AppText style={styles.headerSub}>Circle Update</AppText>
+            <AppText className="text-[11px] text-text-muted uppercase tracking-[1px]">Circle Update</AppText>
           </View>
 
           <TouchableOpacity
             onPress={handleUpdate}
             disabled={loading}
-            style={[
-              styles.saveBtn,
-              (!title.trim() || !content.trim()) && { opacity: 0.5 },
-            ]}
+            className={`w-11 h-11 rounded-[14px] bg-primary items-center justify-center ${(!title.trim() || !content.trim()) ? "opacity-50" : ""}`}
           >
             {loading ? (
               <ActivityIndicator color={DARK} size="small" />
@@ -113,27 +109,27 @@ const EditNewsPage = () => {
         </View>
 
         <ScrollView
-          contentContainerStyle={styles.scrollBody}
+          contentContainerClassName="p-6"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           {/* --- EDIT INDICATOR --- */}
-          <View style={styles.editIndicator}>
-            <View style={styles.editIconBox}>
+          <View className="flex-row items-center bg-card p-3 rounded-[16px] mb-7.5 border border-border gap-3">
+            <View className="w-8.5 h-8.5 rounded-[10px] bg-primary items-center justify-center">
               <Edit3 size={18} color={DARK} />
             </View>
-            <AppText type="bold" style={styles.editLabel}>
+            <AppText type="bold" className="text-[11px] text-text tracking-[1.5px]">
               UPDATING YOUR CONTENT
             </AppText>
           </View>
 
           {/* --- INPUT GROUPS --- */}
-          <View style={styles.inputGroup}>
-            <AppText style={styles.label} type="bold">
+          <View className="mb-[25px]">
+            <AppText className="text-[11px] text-text-muted tracking-[1.5px] mb-2.5 ml-1" type="bold">
               HEADING
             </AppText>
             <TextInput
-              style={styles.titleInput}
+              className="bg-card rounded-[18px] p-4.5 text-[16px] border border-border text-text"
               value={title}
               onChangeText={setTitle}
               placeholder="Title your update..."
@@ -142,12 +138,13 @@ const EditNewsPage = () => {
             />
           </View>
 
-          <View style={styles.inputGroup}>
-            <AppText style={styles.label} type="bold">
+          <View className="mb-[25px]">
+            <AppText className="text-[11px] text-text-muted tracking-[1.5px] mb-2.5 ml-1" type="bold">
               FULL DESCRIPTION
             </AppText>
             <TextInput
-              style={[styles.titleInput, styles.textArea]}
+              className="bg-card rounded-[18px] p-4.5 text-[16px] border border-border text-text h-62.5 leading-[24px]"
+              style={styles.textArea}
               value={content}
               onChangeText={setContent}
               placeholder="What would you like to change?"
@@ -157,8 +154,8 @@ const EditNewsPage = () => {
             />
           </View>
 
-          <View style={styles.footerNote}>
-            <AppText style={styles.noteText}>
+          <View className="mt-2.5 px-2.5">
+            <AppText className="text-[12px] text-text-muted leading-[18px]">
               Note: Changes will be visible to all members of the circle
               immediately after saving.
             </AppText>
@@ -172,97 +169,9 @@ const EditNewsPage = () => {
 const useStyles = makeThemedStyles((c) => {
   const { DARK, PRIMARY_YELLOW, GRAY, BORDER } = buildPalette(c);
   return {
-  container: { flex: 1, backgroundColor: c.background },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: c.background,
-    borderBottomWidth: 1,
-    borderColor: BORDER,
-  },
-  headerBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: c.surfaceAlt,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitleContainer: { alignItems: "center" },
-  headerTitle: { fontSize: 18, color: DARK },
-  headerSub: {
-    fontSize: 11,
-    color: GRAY,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  saveBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: PRIMARY_YELLOW,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 
-  scrollBody: { padding: 24 },
+  textArea: { textAlignVertical: "top" },
 
-  editIndicator: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    padding: 12,
-    borderRadius: 16,
-    marginBottom: 30,
-    borderWidth: 1,
-    borderColor: BORDER,
-    gap: 12,
-  },
-  editIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: PRIMARY_YELLOW,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  editLabel: { fontSize: 11, color: DARK, letterSpacing: 1.5 },
-
-  inputGroup: { marginBottom: 25 },
-  label: {
-    fontSize: 11,
-    color: GRAY,
-    letterSpacing: 1.5,
-    marginBottom: 10,
-    marginLeft: 4,
-  },
-  titleInput: {
-    backgroundColor: c.card,
-    borderRadius: 18,
-    padding: 18,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: BORDER,
-    color: DARK,
-  },
-  textArea: {
-    height: 250,
-    textAlignVertical: "top",
-    lineHeight: 24,
-  },
-
-  footerNote: {
-    marginTop: 10,
-    paddingHorizontal: 10,
-  },
-  noteText: {
-    fontSize: 12,
-    color: GRAY,
-    lineHeight: 18,
-    },
 };
 });
 

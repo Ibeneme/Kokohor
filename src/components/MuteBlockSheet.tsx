@@ -10,7 +10,6 @@ import { BellOff, Bell, Ban, ShieldCheck } from "lucide-react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import {
   SNOOZE_OPTIONS,
@@ -41,7 +40,6 @@ function untilLabel(iso: string) {
 
 /** Snooze (1h / 8h / 24h / 1 week) or block a user or a family. */
 export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetName }: MuteBlockSheetProps) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const moderation = useSelector((s: RootState) => s.moderation);
@@ -85,38 +83,38 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <AppText type="bold" style={styles.title} numberOfLines={1}>
+      <View className="flex-1 bg-overlay justify-end">
+        <Pressable className="flex-1" onPress={onClose} />
+        <View className="bg-modal-background rounded-tl-[28px] rounded-tr-[28px] px-5 pt-2.5 pb-8.5">
+          <View className="w-10 h-1 rounded-[2px] bg-border self-center mb-4" />
+          <AppText type="bold" className="text-[19px] text-text mb-1.5" numberOfLines={1}>
             {name}
           </AppText>
 
-          <AppText type="bold" style={styles.section}>
+          <AppText type="bold" className="text-[11px] tracking-[1px] text-text-muted mt-4 mb-2">
             SNOOZE NOTIFICATIONS
           </AppText>
           {snooze ? (
             <TouchableOpacity
-              style={styles.row}
+              className="flex-row items-center gap-3 p-3.5 rounded-[14px] bg-surface border border-border"
               onPress={() => run("unsnooze", { action: "unsnooze", targetType, targetId: targetId! })}
               disabled={!!busy}
             >
               <Bell size={18} color={colors.primary} />
-              <View style={{ flex: 1 }}>
-                <AppText type="bold" style={styles.rowText}>
+              <View className="flex-1">
+                <AppText type="bold" className="text-[15px] text-text">
                   Unsnooze
                 </AppText>
-                <AppText style={styles.rowHint}>Snoozed until {untilLabel(snooze.until)}</AppText>
+                <AppText className="text-[12px] text-text-muted mt-0.5">Snoozed until {untilLabel(snooze.until)}</AppText>
               </View>
               {busy === "unsnooze" && <ActivityIndicator color={colors.primary} />}
             </TouchableOpacity>
           ) : (
-            <View style={styles.chips}>
+            <View className="flex-row flex-wrap gap-2">
               {SNOOZE_OPTIONS.map((o) => (
                 <TouchableOpacity
                   key={o.hours}
-                  style={styles.chip}
+                  className="flex-row items-center gap-1.5 px-3.5 py-2.5 rounded-[14px] bg-surface border border-border min-w-21 justify-center"
                   disabled={!!busy}
                   onPress={() => run(`s${o.hours}`, { action: "snooze", targetType, targetId: targetId!, hours: o.hours })}
                 >
@@ -125,35 +123,35 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
                   ) : (
                     <>
                       <BellOff size={14} color={colors.textMuted} />
-                      <AppText style={styles.chipText}>{o.label}</AppText>
+                      <AppText className="text-[13.5px] text-text">{o.label}</AppText>
                     </>
                   )}
                 </TouchableOpacity>
               ))}
             </View>
           )}
-          <AppText style={styles.note}>
+          <AppText className="text-[12px] text-text-muted mt-2">
             You'll still see new posts — notifications and call ringing pause until then.
           </AppText>
 
-          <AppText type="bold" style={styles.section}>
+          <AppText type="bold" className="text-[11px] tracking-[1px] text-text-muted mt-4 mb-2">
             BLOCK
           </AppText>
-          <TouchableOpacity style={styles.row} onPress={confirmBlock} disabled={!!busy}>
+          <TouchableOpacity className="flex-row items-center gap-3 p-3.5 rounded-[14px] bg-surface border border-border" onPress={confirmBlock} disabled={!!busy}>
             {blocked ? <ShieldCheck size={18} color={colors.success} /> : <Ban size={18} color={colors.danger} />}
-            <View style={{ flex: 1 }}>
-              <AppText type="bold" style={[styles.rowText, !blocked && { color: colors.danger }]}>
+            <View className="flex-1">
+              <AppText type="bold" className={`text-[15px] ${!blocked ? "text-danger" : "text-text"}`}>
                 {blocked ? `Unblock ${noun}` : `Block ${noun}`}
               </AppText>
-              <AppText style={styles.rowHint}>
+              <AppText className="text-[12px] text-text-muted mt-0.5">
                 {blocked ? "You're not receiving anything from them." : "Hide them and stop all notifications & calls."}
               </AppText>
             </View>
             {busy === "block" && <ActivityIndicator color={colors.primary} />}
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.cancel} onPress={onClose}>
-            <AppText type="bold" style={styles.cancelText}>
+          <TouchableOpacity className="mt-4 items-center py-3.5 rounded-[14px] bg-surface-alt" onPress={onClose}>
+            <AppText type="bold" className="text-[15px] text-text">
               Close
             </AppText>
           </TouchableOpacity>
@@ -163,48 +161,3 @@ export function MuteBlockSheet({ visible, onClose, targetType, targetId, targetN
 
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 34,
-  },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: c.border, alignSelf: "center", marginBottom: 16 },
-  title: { fontSize: 19, color: c.text, marginBottom: 6 },
-  section: { fontSize: 11, letterSpacing: 1, color: c.textMuted, marginTop: 16, marginBottom: 8 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    minWidth: 84,
-    justifyContent: "center",
-  },
-  chipText: { fontSize: 13.5, color: c.text },
-  note: { fontSize: 12, color: c.textMuted, marginTop: 8 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  rowText: { fontSize: 15, color: c.text },
-  rowHint: { fontSize: 12, color: c.textMuted, marginTop: 2 },
-  cancel: { marginTop: 16, alignItems: "center", paddingVertical: 14, borderRadius: 14, backgroundColor: c.surfaceAlt },
-  cancelText: { fontSize: 15, color: c.text },
-}));

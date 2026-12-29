@@ -226,7 +226,7 @@ const SupportPage = () => {
         <AppText type="bold" style={styles.headerTitle}>
           Help Center
         </AppText>
-        <View style={{ width: 42 }} />
+        <View className="w-10.5" />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -259,7 +259,7 @@ const SupportPage = () => {
             <AppText type="bold" style={styles.sectionHeading}>
               Recent
             </AppText>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
               {recentTopics.map((t) => (
                 <TouchableOpacity key={t.id} style={styles.recentChip} onPress={() => openTopic(t.id)}>
                   <AppText style={styles.recentChipText} numberOfLines={1}>
@@ -306,7 +306,7 @@ const SupportPage = () => {
           </AppText>
           <View style={styles.articleList}>
             {filtered.length === 0 ? (
-              <AppText style={{ color: COLORS.slateLight, paddingVertical: 20, textAlign: "center" }}>
+              <AppText className="text-text-muted py-5 text-center">
                 No matching articles — try a different search.
               </AppText>
             ) : (
@@ -340,7 +340,7 @@ const SupportPage = () => {
           </View>
         </View>
 
-        <View style={{ height: 40 }} />
+        <View className="h-10" />
       </ScrollView>
     </SafeAreaView>
   );

@@ -411,41 +411,30 @@ const ContentManagementPage = () => {
     if (!isKeyDate && !isTask) return null;
 
     return (
-      <View style={styles.filterToggleRow}>
+      <View className="flex-row px-4 py-3 bg-white gap-3">
         <TouchableOpacity
-          style={[
-            styles.filterToggle,
-            filterMode === (isKeyDate ? "upcoming" : "pending") &&
-              styles.filterToggleActive,
-          ]}
+          className={`py-2 px-4 rounded-[20px] ${(filterMode === (isKeyDate ? "upcoming" : "pending")) ? "bg-[#EAB308]" : "bg-[#F3F4F6]"}`}
           onPress={() => setFilterMode(isKeyDate ? "upcoming" : "pending")}
         >
-          <AppText style={styles.filterToggleText}>
+          <AppText className="text-[14px] font-semibold text-[#111827]">
             {isKeyDate ? "Upcoming" : "Pending"}
           </AppText>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[
-            styles.filterToggle,
-            filterMode === (isKeyDate ? "past" : "completed") &&
-              styles.filterToggleActive,
-          ]}
+          className={`py-2 px-4 rounded-[20px] ${(filterMode === (isKeyDate ? "past" : "completed")) ? "bg-[#EAB308]" : "bg-[#F3F4F6]"}`}
           onPress={() => setFilterMode(isKeyDate ? "past" : "completed")}
         >
-          <AppText style={styles.filterToggleText}>
+          <AppText className="text-[14px] font-semibold text-[#111827]">
             {isKeyDate ? "Past" : "Completed"}
           </AppText>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[
-            styles.filterToggle,
-            filterMode === "all" && styles.filterToggleActive,
-          ]}
+          className={`py-2 px-4 rounded-[20px] ${filterMode === "all" ? "bg-[#EAB308]" : "bg-[#F3F4F6]"}`}
           onPress={() => setFilterMode("all")}
         >
-          <AppText style={styles.filterToggleText}>All</AppText>
+          <AppText className="text-[14px] font-semibold text-[#111827]">All</AppText>
         </TouchableOpacity>
       </View>
     );
@@ -463,10 +452,10 @@ const ContentManagementPage = () => {
     let extraBadge = null;
     if (isKeyDate && item.metadata?.eventDate) {
       extraBadge = (
-        <View style={[styles.badgeContainer, { backgroundColor: "#E0F2FE" }]}>
+        <View className="flex-row items-center self-start px-2.5 py-1 rounded-[12px] mt-1.5 mb-1 bg-[#E0F2FE]">
           <Calendar size={14} color="#0369A1" />
           <AppText
-            style={[styles.badgeText, { color: "#0369A1", marginLeft: 4 }]}
+            className="text-[13px] font-semibold text-[#0369A1] ml-1"
           >
             {formatItemDate(item.metadata.eventDate)}
           </AppText>
@@ -476,17 +465,11 @@ const ContentManagementPage = () => {
       const isDone = !!item.metadata?.completed;
       extraBadge = (
         <View
-          style={[
-            styles.badgeContainer,
-            { backgroundColor: isDone ? "#DCFCE7" : "#FEF3C7" },
-          ]}
+          className={`flex-row items-center self-start px-2.5 py-1 rounded-[12px] mt-1.5 mb-1 ${isDone ? "bg-[#DCFCE7]" : "bg-[#FEF3C7]"}`}
         >
           <CheckCircle2 size={14} color={isDone ? "#16A34A" : "#D97706"} />
           <AppText
-            style={[
-              styles.badgeText,
-              { color: isDone ? "#166534" : "#92400E", marginLeft: 4 },
-            ]}
+            className={`text-[13px] font-semibold ml-1 ${isDone ? "text-[#166534]" : "text-[#92400E]"}`}
           >
             {isDone ? "Completed" : "Pending"}
           </AppText>
@@ -495,26 +478,26 @@ const ContentManagementPage = () => {
     }
 
     return (
-      <View style={styles.card}>
-        <View style={styles.cardHeader}>
+      <View className="bg-white rounded-[16px] p-4 mb-3.5">
+        <View className="flex-row justify-between items-start">
           <TouchableOpacity
-            style={{ flex: 1 }}
+            className="flex-1"
             onPress={() => handleOpenModal(item, "view")}
           >
-            <AppText type="bold" style={styles.cardTitle}>
+            <AppText type="bold" className="text-[17px] text-[#111827]">
               {item.title}
             </AppText>
             {extraBadge}
-            <AppText style={styles.dateText}>
+            <AppText className="text-[12px] text-[#9CA3AF] mt-1">
               {formatFullDateTime(item.createdAt)}
             </AppText>
           </TouchableOpacity>
 
           {canEdit && (
-            <View style={styles.actionRow}>
+            <View className="flex-row gap-3">
               <TouchableOpacity
                 onPress={() => handleOpenModal(item, "edit")}
-                style={styles.editBtn}
+                className="p-1.5 bg-[#EFF6FF] rounded-[8px]"
               >
                 <Edit3 size={18} color="#3B82F6" />
               </TouchableOpacity>
@@ -536,11 +519,11 @@ const ContentManagementPage = () => {
           )}
         </View>
 
-        <View style={styles.cardBody}>
+        <View className="flex-row mt-2 gap-3">
           {showThumbnail && (
-            <Image source={{ uri: firstImg }} style={styles.thumbnail} />
+            <Image source={{ uri: firstImg }} className="w-17.5 h-17.5 rounded-[10px] bg-[#F3F4F6]" />
           )}
-          <AppText style={styles.cardDesc}>{preview}</AppText>
+          <AppText className="flex-1 text-[14px] text-[#4B5563] leading-[20px]">{preview}</AppText>
         </View>
       </View>
     );
@@ -551,8 +534,8 @@ const ContentManagementPage = () => {
 
     if (field.type === "dropdown") {
       return (
-        <View style={{ marginTop: 12 }}>
-          <AppText style={styles.label}>{field.label}</AppText>
+        <View className="mt-3">
+          <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">{field.label}</AppText>
           <SelectField
             label={field.label}
             value={value}
@@ -565,8 +548,8 @@ const ContentManagementPage = () => {
 
     if (field.type === "switch") {
       return (
-        <View style={styles.switchRow}>
-          <AppText style={styles.label}>{field.label}</AppText>
+        <View className="flex-row justify-between items-center py-2.5">
+          <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">{field.label}</AppText>
           <Switch
             value={!!value}
             onValueChange={(v) =>
@@ -582,9 +565,9 @@ const ContentManagementPage = () => {
     if (field.type === "number") {
       return (
         <>
-          <AppText style={styles.label}>{field.label}</AppText>
+          <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">{field.label}</AppText>
           <TextInput
-            style={styles.input}
+            className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-3.5 text-[16px]"
             value={value?.toString() ?? ""}
             onChangeText={(t) => {
               const num = t === "" ? undefined : Number(t);
@@ -603,9 +586,10 @@ const ContentManagementPage = () => {
     if (field.type === "textarea") {
       return (
         <>
-          <AppText style={styles.label}>{field.label}</AppText>
+          <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">{field.label}</AppText>
           <TextInput
-            style={[styles.input, styles.textarea]}
+            className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-3.5 text-[16px] h-27.5"
+            style={styles.textarea}
             value={value ?? ""}
             onChangeText={(t) =>
               setFormValues({ ...formValues, [field.key]: t })
@@ -631,9 +615,9 @@ const ContentManagementPage = () => {
 
       return (
         <>
-          <AppText style={styles.label}>{field.label}</AppText>
+          <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">{field.label}</AppText>
           <Pressable
-            style={styles.dateInputContainer}
+            className="flex-row items-center bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-3.5"
             onPress={() =>
               Platform.OS === "android"
                 ? openAndroidDateTimePicker(field.key)
@@ -641,7 +625,7 @@ const ContentManagementPage = () => {
             }
           >
             <Calendar size={20} color="#6B7280" style={{ marginRight: 12 }} />
-            <AppText style={styles.dateTextValue}>
+            <AppText className="text-[16px] text-[#111827] flex-1">
               {displayValue || "Select date & time..."}
             </AppText>
           </Pressable>
@@ -669,9 +653,9 @@ const ContentManagementPage = () => {
 
     return (
       <>
-        <AppText style={styles.label}>{field.label}</AppText>
+        <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">{field.label}</AppText>
         <TextInput
-          style={styles.input}
+          className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-[12px] p-3.5 text-[16px]"
           value={value ?? ""}
           onChangeText={(t) => setFormValues({ ...formValues, [field.key]: t })}
           placeholder={field.placeholder}
@@ -681,25 +665,25 @@ const ContentManagementPage = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#F9FAFB]">
+      <View className="flex-row items-center justify-between px-4 h-15 bg-white border-b border-b-[#F3F4F6]">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="p-2"
         >
           <ChevronLeft size={24} color="#111827" />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[19px] capitalize">
           {contentType || "Content"}
         </AppText>
-        <View style={{ width: 44 }} />
+        <View className="w-11" />
       </View>
 
-      <View style={styles.searchContainer}>
-        <View style={styles.searchWrapper}>
+      <View className="px-4 py-3 bg-white">
+        <View className="flex-row items-center bg-[#F3F4F6] rounded-[12px] px-3 h-12">
           <Search size={20} color="#6B7280" style={{ marginRight: 8 }} />
           <TextInput
-            style={styles.searchInput}
+            className="flex-1 text-[16px] text-[#111827]"
             placeholder={`Search ${contentType || "items"}...`}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -727,18 +711,18 @@ const ContentManagementPage = () => {
           data={filteredContents}
           keyExtractor={(item) => item._id}
           renderItem={renderItem}
-          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          contentContainerClassName="p-4 pb-25"
           ListEmptyComponent={
-            <View style={styles.emptyState}>
+            <View className="flex-1 items-center justify-center mt-30">
               <BookOpen size={60} color="#D1D5DB" />
-              <AppText style={styles.emptyText}>No records found</AppText>
+              <AppText className="text-[#9CA3AF] mt-4 text-[16px]">No records found</AppText>
             </View>
           }
         />
       )}
 
       {canEdit && (
-        <TouchableOpacity style={styles.fab} onPress={() => handleOpenModal()}>
+        <TouchableOpacity className="absolute bottom-24 right-6 bg-[#EAB308] w-16 h-16 rounded-[32px] justify-center items-center" onPress={() => handleOpenModal()}>
           <Plus size={32} color="#FFFFFF" />
         </TouchableOpacity>
       )}
@@ -749,15 +733,15 @@ const ContentManagementPage = () => {
         visible={modalVisible}
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <View className="flex-1 bg-[rgba(0,0,0,0.55)] justify-center items-center p-0">
           <KeyboardAvoidingView
             behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={styles.modalKeyboardWrapper}
+            className="w-full max-w-130 max-h-[92%]"
             keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
           >
-            <View style={styles.modalContent}>
-              <View style={styles.modalHeader}>
-                <AppText type="bold" style={styles.modalTitle}>
+            <View className="bg-white rounded-[20px] w-full max-h-full overflow-hidden">
+              <View className="flex-row justify-between items-center px-6 py-4.5 border-b border-b-[#F3F4F6]">
+                <AppText type="bold" className="text-[20px] text-[#111827]">
                   {viewMode ? "View" : selectedItem ? "Edit" : "Add New"}{" "}
                   {contentType}
                 </AppText>
@@ -768,28 +752,28 @@ const ContentManagementPage = () => {
 
               <ScrollView
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.modalScrollContent}
+                contentContainerClassName="p-6 pb-25 ios:pb-35"
               >
                 {viewMode && selectedItem ? (
                   <View>
-                    <AppText type="bold" style={styles.viewTitle}>
+                    <AppText type="bold" className="text-[24px] text-[#111827] mb-1">
                       {selectedItem.title}
                     </AppText>
-                    <AppText style={styles.dateText}>
+                    <AppText className="text-[12px] text-[#9CA3AF] mt-1">
                       {formatFullDateTime(selectedItem.createdAt)}
                     </AppText>
-                    <View style={styles.divider} />
-                    <AppText style={styles.viewDescription}>
+                    <View className="h-px bg-[#F3F4F6] my-4" />
+                    <AppText className="text-[16px] text-[#374151] leading-[26px]">
                       {selectedItem.description || "No description provided."}
                     </AppText>
 
                     {showPhotos && selectedItem.images?.length > 0 && (
-                      <ScrollView horizontal style={{ marginTop: 20 }}>
+                      <ScrollView horizontal className="mt-5">
                         {selectedItem.images.map((img: any, idx: number) => (
                           <Image
                             key={idx}
                             source={{ uri: img.url }}
-                            style={styles.largePreview}
+                            className="w-45 h-45 rounded-[12px] mr-3"
                           />
                         ))}
                       </ScrollView>
@@ -798,23 +782,23 @@ const ContentManagementPage = () => {
                 ) : (
                   <>
                     {formFields.map((field) => (
-                      <View key={field.key} style={styles.fieldContainer}>
+                      <View key={field.key} className="mb-1">
                         {renderFormField(field)}
                       </View>
                     ))}
 
                     {showPhotos && (
-                      <View style={{ marginTop: 24 }}>
-                        <AppText style={styles.label}>
+                      <View className="mt-6">
+                        <AppText className="text-[14.5px] text-[#374151] mb-1.5 mt-4 font-semibold">
                           Photos (optional)
                         </AppText>
-                        <View style={styles.imageRow}>
+                        <View className="flex-row items-center mt-2">
                           <TouchableOpacity
-                            style={styles.addPhotoBtn}
+                            className="w-20 h-20 bg-[#F3F4F6] rounded-[12px] justify-center items-center border-[1.5px] border-dashed border-[#D1D5DB] mr-3"
                             onPress={pickImage}
                           >
                             <Camera size={28} color="#6B7280" />
-                            <AppText style={styles.addPhotoText}>Add</AppText>
+                            <AppText className="text-[12px] text-[#6B7280] mt-1">Add</AppText>
                           </TouchableOpacity>
 
                           <ScrollView
@@ -822,13 +806,13 @@ const ContentManagementPage = () => {
                             showsHorizontalScrollIndicator={false}
                           >
                             {selectedImages.map((img, idx) => (
-                              <View key={idx} style={styles.previewContainer}>
+                              <View key={idx} className="relative mr-3">
                                 <Image
                                   source={{ uri: img.uri }}
-                                  style={styles.previewThumb}
+                                  className="w-20 h-20 rounded-[12px]"
                                 />
                                 <TouchableOpacity
-                                  style={styles.removePhoto}
+                                  className="absolute -top-1.5 -right-1.5 bg-[#EF4444] rounded-[12px] p-1"
                                   onPress={() =>
                                     setSelectedImages((prev) =>
                                       prev.filter((_, i) => i !== idx)
@@ -845,7 +829,7 @@ const ContentManagementPage = () => {
                     )}
 
                     <TouchableOpacity
-                      style={[styles.saveButton, isSaving && { opacity: 0.6 }]}
+                      className={`flex-row bg-[#111827] py-4.5 rounded-[14px] items-center justify-center mt-8 gap-3 ${isSaving ? "opacity-60" : ""}`}
                       onPress={handleSave}
                       disabled={isSaving}
                     >
@@ -854,7 +838,7 @@ const ContentManagementPage = () => {
                       ) : (
                         <>
                           <CheckCircle2 size={22} color="#FFF" />
-                          <AppText type="bold" style={styles.saveButtonText}>
+                          <AppText type="bold" className="text-white text-[16.5px]">
                             SAVE
                           </AppText>
                         </>
@@ -862,7 +846,7 @@ const ContentManagementPage = () => {
                     </TouchableOpacity>
 
                     <View
-                      style={{ height: Platform.OS === "ios" ? 100 : 60 }}
+                      className="h-15 ios:h-25"
                     />
                   </>
                 )}
@@ -876,224 +860,8 @@ const ContentManagementPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F9FAFB" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    height: 60,
-    backgroundColor: "#FFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-  },
-  headerTitle: { fontSize: 19, textTransform: "capitalize" },
-  backButton: { padding: 8 },
-  searchContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#FFF",
-  },
-  searchWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F3F4F6",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 48,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: "#111827",
-  },
-  filterToggleRow: {
-    flexDirection: "row",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: "#FFF",
-    gap: 12,
-  },
-  filterToggle: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    backgroundColor: "#F3F4F6",
-  },
-  filterToggleActive: {
-    backgroundColor: "#EAB308",
-  },
-  filterToggleText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#111827",
-  },
-  card: {
-    backgroundColor: "#FFF",
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 14,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-  },
-  cardTitle: { fontSize: 17, color: "#111827" },
-  badgeContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginTop: 6,
-    marginBottom: 4,
-  },
-  badgeText: { fontSize: 13, fontWeight: "600" },
-  dateText: { fontSize: 12, color: "#9CA3AF", marginTop: 4 },
-  cardBody: { flexDirection: "row", marginTop: 8, gap: 12 },
-  thumbnail: {
-    width: 70,
-    height: 70,
-    borderRadius: 10,
-    backgroundColor: "#F3F4F6",
-  },
-  cardDesc: { flex: 1, fontSize: 14, color: "#4B5563", lineHeight: 20 },
-  actionRow: { flexDirection: "row", gap: 12 },
-  editBtn: { padding: 6, backgroundColor: "#EFF6FF", borderRadius: 8 },
-  fab: {
-    position: "absolute",
-    bottom: 96,
-    right: 24,
-    backgroundColor: "#EAB308",
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 120,
-  },
-  emptyText: { color: "#9CA3AF", marginTop: 16, fontSize: 16 },
 
-  // ── Centered Modal Styles ───────────────────────────────────────
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 0,
-  },
-  modalKeyboardWrapper: {
-    width: "100%",
-    maxWidth: 520,
-    maxHeight: "92%",
-  },
-  modalContent: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 20,
-    width: "100%",
-    maxHeight: "100%",
-    overflow: "hidden",
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-  },
-  modalTitle: {
-    fontSize: 20,
-    color: "#111827",
-  },
-  modalScrollContent: {
-    padding: 24,
-    paddingBottom: Platform.OS === "ios" ? 140 : 100,
-  },
-  viewTitle: { fontSize: 24, color: "#111827", marginBottom: 4 },
-  divider: { height: 1, backgroundColor: "#F3F4F6", marginVertical: 16 },
-  viewDescription: { fontSize: 16, color: "#374151", lineHeight: 26 },
-  largePreview: { width: 180, height: 180, borderRadius: 12, marginRight: 12 },
-  label: {
-    fontSize: 14.5,
-    color: "#374151",
-    marginBottom: 6,
-    marginTop: 16,
-    fontWeight: "600",
-  },
-  input: {
-    backgroundColor: "#F9FAFB",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 16,
-  },
-  textarea: { height: 110, textAlignVertical: "top" },
-  switchRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 10,
-  },
-  imageRow: { flexDirection: "row", alignItems: "center", marginTop: 8 },
-  addPhotoBtn: {
-    width: 80,
-    height: 80,
-    backgroundColor: "#F3F4F6",
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: "#D1D5DB",
-    marginRight: 12,
-  },
-  addPhotoText: { fontSize: 12, color: "#6B7280", marginTop: 4 },
-  previewContainer: { position: "relative", marginRight: 12 },
-  previewThumb: { width: 80, height: 80, borderRadius: 12 },
-  removePhoto: {
-    position: "absolute",
-    top: -6,
-    right: -6,
-    backgroundColor: "#EF4444",
-    borderRadius: 12,
-    padding: 4,
-  },
-  fieldContainer: { marginBottom: 4 },
-  dateInputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F9FAFB",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 12,
-    padding: 14,
-  },
-  dateTextValue: {
-    fontSize: 16,
-    color: "#111827",
-    flex: 1,
-  },
-  saveButton: {
-    flexDirection: "row",
-    backgroundColor: "#111827",
-    paddingVertical: 18,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 32,
-    gap: 12,
-  },
-  saveButtonText: { color: "#FFF", fontSize: 16.5 },
+  textarea: { textAlignVertical: "top" },
 });
 
 export default ContentManagementPage;

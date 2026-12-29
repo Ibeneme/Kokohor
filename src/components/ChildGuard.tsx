@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Modal, StyleSheet, View } from "react-native";
+import { AppState, Modal, View } from "react-native";
 import { useSelector } from "react-redux";
 import { Moon, Hourglass } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
@@ -100,17 +100,17 @@ function LockScreen({ status }: { status: MyParentalStatus }) {
 
   return (
     <Modal visible animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
-      <View style={[styles.wrap, { backgroundColor: tc.background }]}>
-        <View style={[styles.iconCircle, { backgroundColor: tc.primarySoft }]}>
+      <View className="flex-1 items-center justify-center p-8" style={{ backgroundColor: tc.background }}>
+        <View className="w-21 h-21 rounded-[42px] items-center justify-center mb-5.5" style={{ backgroundColor: tc.primarySoft }}>
           <Icon size={34} color={tc.text} />
         </View>
-        <AppText type="bold" style={[styles.title, { color: tc.text }]}>
+        <AppText type="bold" className="text-[26px] text-center mb-2.5" style={{ color: tc.text }}>
           {title}
         </AppText>
-        <AppText type="regular" style={[styles.body, { color: tc.textMuted }]}>
+        <AppText type="regular" className="text-[15px] leading-[22px] text-center mb-4.5" style={{ color: tc.textMuted }}>
           {body}
         </AppText>
-        <AppText type="regular" style={[styles.note, { color: tc.textMuted }]}>
+        <AppText type="regular" className="text-[13px] leading-[19px] text-center" style={{ color: tc.textMuted }}>
           Need something? Ask {parent === "Your parent" ? "your parent" : parent} to change it in
           Parental controls.
         </AppText>
@@ -118,18 +118,3 @@ function LockScreen({ status }: { status: MyParentalStatus }) {
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32 },
-  iconCircle: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 22,
-  },
-  title: { fontSize: 26, textAlign: "center", marginBottom: 10 },
-  body: { fontSize: 15, lineHeight: 22, textAlign: "center", marginBottom: 18 },
-  note: { fontSize: 13, lineHeight: 19, textAlign: "center" },
-});

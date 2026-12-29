@@ -54,40 +54,25 @@ export default function NewGroupCallScreen() {
 
   const renderBetaBanner = () => (
     <View
-      style={{
-        marginHorizontal: 16,
-        marginBottom: 12,
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: 14,
-        backgroundColor: colors.primarySoft,
-        borderWidth: 1,
-        borderColor: colors.primary,
-        gap: 2,
-      }}
+      className="mx-4 mb-3 px-3.5 py-2.5 rounded-[14px] bg-primary-soft border border-primary gap-0.5"
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        <AppText type="bold" style={{ fontSize: 12.5, color: colors.text }}>
+      <View className="flex-row items-center gap-1.5">
+        <AppText type="bold" className="text-[12.5px] text-text">
           Group Calls in Beta
         </AppText>
         <View
-          style={{
-            backgroundColor: colors.primary,
-            paddingHorizontal: 6,
-            paddingVertical: 1,
-            borderRadius: 6,
-          }}
+          className="bg-primary px-1.5 py-px rounded-[6px]"
         >
           <AppText
             type="bold"
-            style={{ fontSize: 9.5, color: colors.primaryText }}
+            className="text-[9.5px] text-primary-text"
           >
             BETA
           </AppText>
         </View>
       </View>
       <AppText
-        style={{ fontSize: 12, color: colors.textSecondary, lineHeight: 17 }}
+        className="text-[12px] text-text-secondary leading-[17px]"
       >
         Calls are in beta — you may experience occasional call bugs or
         connection issues.
@@ -97,14 +82,9 @@ export default function NewGroupCallScreen() {
 
   if (!familyId) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <SafeAreaView className="flex-1 bg-background">
         <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            padding: 16,
-            gap: 12,
-          }}
+          className="flex-row items-center p-4 gap-3"
         >
           <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
             <ChevronLeft size={24} color={colors.text} />
@@ -123,12 +103,7 @@ export default function NewGroupCallScreen() {
           renderItem={({ item }) => (
             <TouchableOpacity
               onPress={() => setFamilyId(item._id)}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                padding: 16,
-                gap: 12,
-              }}
+              className="flex-row items-center p-4 gap-3"
               activeOpacity={0.7}
             >
               <FamilyAvatar
@@ -148,36 +123,24 @@ export default function NewGroupCallScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView className="flex-1 bg-background">
       <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          padding: 16,
-          gap: 12,
-        }}
+        className="flex-row items-center p-4 gap-3"
       >
         <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
           <ChevronLeft size={24} color={colors.text} />
         </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View className="flex-1">
+          <View className="flex-row items-center gap-2">
             <AppText type="bold" style={[typeStyle.h2, { color: colors.text }]}>
               {family?.familyName}
             </AppText>
             <View
-              style={{
-                backgroundColor: colors.primarySoft,
-                borderWidth: 1,
-                borderColor: colors.primary,
-                paddingHorizontal: 6,
-                paddingVertical: 1,
-                borderRadius: 6,
-              }}
+              className="bg-primary-soft border border-primary px-1.5 py-px rounded-[6px]"
             >
               <AppText
                 type="bold"
-                style={{ fontSize: 9.5, color: colors.text }}
+                className="text-[9.5px] text-text"
               >
                 BETA
               </AppText>
@@ -198,12 +161,12 @@ export default function NewGroupCallScreen() {
           onPress={() =>
             router.push({ pathname: "/family/keydates", params: { familyId, meeting: "1" } } as any)
           }
-          style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}
+          className="flex-row items-center gap-3 p-4"
           activeOpacity={0.7}
           accessibilityRole="button"
         >
           <Calendar size={22} color={colors.primary} />
-          <AppText type="bold" style={{ color: colors.text, fontSize: 15 }}>
+          <AppText type="bold" className="text-text text-[15px]">
             Schedule for later
           </AppText>
         </TouchableOpacity>
@@ -212,7 +175,7 @@ export default function NewGroupCallScreen() {
       <FlatList
         data={members}
         keyExtractor={(m: any) => m._id}
-        contentContainerStyle={{ paddingBottom: 140 }}
+        contentContainerClassName="pb-35"
         renderItem={({ item }: { item: any }) => {
           const isSelected = selected.has(item._id);
           const name =
@@ -220,12 +183,7 @@ export default function NewGroupCallScreen() {
           return (
             <TouchableOpacity
               onPress={() => toggle(item._id)}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                padding: 16,
-                gap: 12,
-              }}
+              className="flex-row items-center p-4 gap-3"
               activeOpacity={0.7}
             >
               <FamilyAvatar
@@ -240,16 +198,7 @@ export default function NewGroupCallScreen() {
                 {name}
               </AppText>
               <View
-                style={{
-                  width: 24,
-                  height: 24,
-                  borderRadius: 12,
-                  borderWidth: 2,
-                  borderColor: isSelected ? colors.primary : colors.border,
-                  backgroundColor: isSelected ? colors.primary : "transparent",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+                className={`w-6 h-6 rounded-[12px] border-2 items-center justify-center ${isSelected ? "border-primary bg-primary" : "border-border bg-transparent"}`}
               >
                 {isSelected && <Check size={14} color={colors.primaryText} />}
               </View>
@@ -260,25 +209,13 @@ export default function NewGroupCallScreen() {
 
       <TouchableOpacity
         onPress={start}
-        style={{
-          position: "absolute",
-          bottom: 32,
-          left: 20,
-          right: 20,
-          height: 54,
-          borderRadius: 16,
-          backgroundColor: colors.primary,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-        }}
+        className="absolute bottom-8 left-5 right-5 h-13.5 rounded-[16px] bg-primary flex-row items-center justify-center gap-2"
         activeOpacity={0.85}
       >
         <Phone size={18} color={colors.primaryText} />
         <AppText
           type="bold"
-          style={{ color: colors.primaryText, fontSize: 16 }}
+          className="text-primary-text text-[16px]"
         >
           {selected.size === 0
             ? "Call Whole Family"

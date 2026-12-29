@@ -134,38 +134,34 @@ const VerificationListPage = () => {
     const isPending = item.verificationStatus === "PENDING";
 
     return (
-      <View style={styles.itemCard}>
-        <View style={{ flex: 1 }}>
-          <AppText type="bold" style={styles.senderName}>
+      <View className="flex-row bg-card p-4 rounded-[16px] mb-3 items-center border border-border">
+        <View className="flex-1">
+          <AppText type="bold" className="text-[16px] text-text">
             {item.contributor?.firstName} {item.contributor?.lastName}
           </AppText>
-          <AppText style={styles.amountText}>
+          <AppText className="text-text-muted text-[14px] mt-0.5">
             ₦{item.amountSent?.toLocaleString()}
           </AppText>
-          <View style={styles.badgeRow}>
+          <View className="flex-row mt-2">
             <View
-              style={[
-                styles.badge,
-                {
+              className="px-2.5 py-1 rounded-[8px]"
+              style={{
                   backgroundColor: isPending
                     ? tc.primarySoft
                     : item.verificationStatus === "VERIFIED"
                     ? tc.successSoft
                     : tc.dangerSoft,
-                },
-              ]}
+                }}
             >
               <AppText
-                style={[
-                  styles.badgeText,
-                  {
+                className="text-[10px] font-bold uppercase"
+                style={{
                     color: isPending
                       ? tc.warning
                       : item.verificationStatus === "VERIFIED"
                       ? tc.success
                       : tc.danger,
-                  },
-                ]}
+                  }}
               >
                 {item.verificationStatus}
               </AppText>
@@ -174,7 +170,7 @@ const VerificationListPage = () => {
         </View>
 
         <TouchableOpacity
-          style={[styles.viewBtn, !isPending && { backgroundColor: "#111827" }]}
+          className={`flex-row items-center px-3.5 py-2.5 rounded-[12px] ${!isPending ? "bg-[#111827]" : "bg-primary"}`}
           onPress={() => {
             setSelectedContribution(item);
             setModalVisible(true);
@@ -182,11 +178,8 @@ const VerificationListPage = () => {
         >
           <Eye size={18} color={!isPending ? "#FFF" : tc.text} />
           <AppText
-            style={{
-              color: !isPending ? "#FFF" : tc.text,
-              fontWeight: "bold",
-              marginLeft: 5,
-            }}
+            className="font-bold ml-[5px]"
+            style={{ color: !isPending ? "#FFF" : tc.text }}
           >
             {isOwnerBool ? (isPending ? "Review" : "View") : "View"}
           </AppText>
@@ -196,55 +189,49 @@ const VerificationListPage = () => {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: tc.card }}>
+    <View className="flex-1" style={{ backgroundColor: tc.card }}>
       {/* Full-Screen Activity Indicator Overlay */}
       {(loading || isSubmitting) && (
         <View style={styles.loadingOverlay}>
-          <View style={styles.loadingCard}>
+          <View className="bg-card p-7 rounded-[20px] items-center">
             <ActivityIndicator size="large" color={tc.primary} />
-            <AppText type="bold" style={{ marginTop: 12, color: tc.text }}>
+            <AppText type="bold" className="mt-3" style={{ color: tc.text }}>
               Loading...
             </AppText>
           </View>
         </View>
       )}
 
-      <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
-        <View style={styles.header}>
+      <SafeAreaView className="flex-1" style={{ backgroundColor: tc.card }}>
+        <View className="flex-row items-center p-4 bg-background border-b border-b-border">
           <TouchableOpacity onPress={() => router.back()}>
             <ArrowLeft size={24} color={tc.text} />
           </TouchableOpacity>
-          <View style={{ flex: 1, marginLeft: 15 }}>
-            <AppText type="bold" style={{ fontSize: 18, color: tc.text }}>
+          <View className="flex-1 ml-[15px]">
+            <AppText type="bold" className="text-[18px]" style={{ color: tc.text }}>
               Verification List
             </AppText>
-            <AppText style={{ fontSize: 12, color: tc.textMuted }}>
+            <AppText className="text-[12px]" style={{ color: tc.textMuted }}>
               {title}
             </AppText>
           </View>
         </View>
 
         {/* STATUS FILTER TOGGLE */}
-        <View style={styles.filterWrapper}>
+        <View className="bg-card py-2.5">
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterContainer}
+            contentContainerClassName="px-4 gap-2.5"
           >
             {(["ALL", "PENDING", "VERIFIED", "REJECTED"] as const).map((s) => (
               <TouchableOpacity
                 key={s}
                 onPress={() => setStatusFilter(s)}
-                style={[
-                  styles.filterTab,
-                  statusFilter === s && styles.activeFilterTab,
-                ]}
+                className={`px-4 py-2 rounded-[20px] border ${statusFilter === s ? "bg-primary border-primary" : "bg-surface-alt border-border"}`}
               >
                 <AppText
-                  style={[
-                    styles.filterTabText,
-                    statusFilter === s && styles.activeFilterTabText,
-                  ]}
+                  className={`text-[12px] font-bold ${statusFilter === s ? "text-text" : "text-text-muted"}`}
                 >
                   {s}
                 </AppText>
@@ -257,9 +244,9 @@ const VerificationListPage = () => {
           data={filteredContributions}
           keyExtractor={(item) => item._id}
           renderItem={renderItem}
-          contentContainerStyle={{ padding: 20 }}
+          contentContainerClassName="p-5"
           ListEmptyComponent={
-            <AppText style={styles.emptyText}>
+            <AppText className="text-center mt-12.5 text-placeholder">
               No contributions matching this filter.
             </AppText>
           }
@@ -267,75 +254,72 @@ const VerificationListPage = () => {
 
         {/* VERIFICATION MODAL */}
         <Modal visible={modalVisible} animationType="slide">
-          <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
+          <SafeAreaView className="flex-1" style={{ backgroundColor: tc.card }}>
             <KeyboardAvoidingView
               behavior={Platform.OS === "ios" ? "padding" : "height"}
-              style={{ flex: 1 }}
+              className="flex-1"
             >
               <TouchableOpacity
-                style={styles.closeBtn}
+                className="absolute top-5 right-5 z-10 bg-surface-alt p-2 rounded-[20px]"
                 onPress={() => setModalVisible(false)}
               >
                 <X size={24} color={tc.text} />
               </TouchableOpacity>
-              <ScrollView contentContainerStyle={{ paddingBottom: 50 }}>
+              <ScrollView contentContainerClassName="pb-12.5">
                 {selectedContribution?.paymentProof?.url ? (
                   <Image
                     source={{ uri: selectedContribution.paymentProof.url }}
-                    style={styles.fullImage}
+                    className="w-full h-87.5 mt-10"
                     resizeMode="contain"
                   />
                 ) : (
-                  <View style={[styles.fullImage, styles.noImage]}>
+                  <View className="w-full h-87.5 mt-10 justify-center items-center bg-card">
                     <AppText style={{ color: tc.placeholder }}>
                       No Image Proof Provided
                     </AppText>
                   </View>
                 )}
 
-                <View style={styles.actionBox}>
-                  <AppText type="bold" style={styles.modalAmount}>
+                <View className="p-6 bg-card rounded-tl-[24px] rounded-tr-[24px]">
+                  <AppText type="bold" className="text-[28px] text-text mb-3">
                     ₦{selectedContribution?.amountSent?.toLocaleString()}
                   </AppText>
-                  <View style={styles.modalDetailRow}>
+                  <View className="flex-row items-center gap-2.5 mb-2">
                     <User size={16} color={tc.textMuted} />
-                    <AppText style={styles.modalDetailText}>
+                    <AppText className="text-text-secondary text-[14px]">
                       From: {selectedContribution?.contributor?.firstName}{" "}
                       {selectedContribution?.contributor?.lastName}
                     </AppText>
                   </View>
-                  <View style={styles.modalDetailRow}>
+                  <View className="flex-row items-center gap-2.5 mb-2">
                     <Mail size={16} color={tc.textMuted} />
-                    <AppText style={styles.modalDetailText}>
+                    <AppText className="text-text-secondary text-[14px]">
                       {selectedContribution?.contributor?.email}
                     </AppText>
                   </View>
 
                   {selectedContribution?.verificationStatus === "PENDING" &&
                   isOwnerBool ? (
-                    <View style={{ marginBottom: 300 }}>
+                    <View className="mb-75">
                       <TextInput
-                        style={styles.reasonInput}
+                        className="bg-card text-text p-3.5 rounded-[12px] mt-4 border border-border"
                         placeholder="Rejection reason (Required if rejecting)..."
                         placeholderTextColor={tc.placeholder}
                         value={rejectionReason}
                         onChangeText={setRejectionReason}
                         editable={!isSubmitting}
                       />
-                      <View style={styles.row}>
+                      <View className="flex-row gap-3 mt-5">
                         {/* REJECT */}
                         <TouchableOpacity
-                          style={[
-                            styles.actionBtn,
-                            { backgroundColor: tc.danger },
-                            isSubmitting && { opacity: 0.7 },
-                          ]}
+                          className={`flex-1 flex-row items-center justify-center p-4 rounded-[12px] gap-2 ${isSubmitting ? "opacity-70" : ""}`}
+                          style={{ backgroundColor: tc.danger }}
                           onPress={() => handleAction("REJECTED")}
                           disabled={isSubmitting}
                         >
                           <X size={20} color="#FFF" />
                           <AppText
-                            style={{ color: "#FFF", fontWeight: "bold" }}
+                            className="text-white font-bold"
                           >
                             Reject
                           </AppText>
@@ -343,17 +327,14 @@ const VerificationListPage = () => {
 
                         {/* APPROVE */}
                         <TouchableOpacity
-                          style={[
-                            styles.actionBtn,
-                            { backgroundColor: tc.success },
-                            isSubmitting && { opacity: 0.7 },
-                          ]}
+                          className={`flex-1 flex-row items-center justify-center p-4 rounded-[12px] gap-2 ${isSubmitting ? "opacity-70" : ""}`}
+                          style={{ backgroundColor: tc.success }}
                           onPress={() => handleAction("VERIFIED")}
                           disabled={isSubmitting}
                         >
                           <Check size={20} color="#FFF" />
                           <AppText
-                            style={{ color: "#FFF", fontWeight: "bold" }}
+                            className="text-white font-bold"
                           >
                             Approve
                           </AppText>
@@ -361,7 +342,7 @@ const VerificationListPage = () => {
                       </View>
                     </View>
                   ) : (
-                    <View style={styles.finalStatusContainer}>
+                    <View className="mt-5 p-3.5 bg-card rounded-[12px] flex-row items-center justify-center gap-2 border border-border">
                       <Check
                         size={20}
                         color={
@@ -372,16 +353,14 @@ const VerificationListPage = () => {
                         }
                       />
                       <AppText
-                        style={[
-                          styles.finalStatusText,
-                          {
+                        className="text-[16px] font-bold"
+                        style={{
                             color:
                               selectedContribution?.verificationStatus ===
                               "VERIFIED"
                                 ? tc.success
                                 : tc.danger,
-                          },
-                        ]}
+                          }}
                       >
                         Status: {selectedContribution?.verificationStatus}
                       </AppText>
@@ -406,118 +385,6 @@ const useStyles = makeThemedStyles((c) => {
     justifyContent: "center",
     alignItems: "center",
   },
-  loadingCard: {
-    backgroundColor: c.card,
-    padding: 28,
-    borderRadius: 20,
-    alignItems: "center",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 16,
-    backgroundColor: c.background,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-  },
-  filterWrapper: { backgroundColor: c.card, paddingVertical: 10 },
-  filterContainer: { paddingHorizontal: 16, gap: 10 },
-  filterTab: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: c.surfaceAlt,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  activeFilterTab: { backgroundColor: c.primary, borderColor: c.primary },
-  filterTabText: { fontSize: 12, color: c.textMuted, fontWeight: "bold" },
-  activeFilterTabText: { color: c.text },
-  itemCard: {
-    flexDirection: "row",
-    backgroundColor: c.card,
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 12,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  senderName: { fontSize: 16, color: c.text },
-  amountText: { color: c.textMuted, fontSize: 14, marginTop: 2 },
-  badgeRow: { flexDirection: "row", marginTop: 8 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  badgeText: { fontSize: 10, fontWeight: "bold", textTransform: "uppercase" },
-  viewBtn: {
-    backgroundColor: c.primary,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  emptyText: { textAlign: "center", marginTop: 50, color: c.placeholder },
-  closeBtn: {
-    position: "absolute",
-    top: 20,
-    right: 20,
-    zIndex: 10,
-    backgroundColor: c.surfaceAlt,
-    padding: 8,
-    borderRadius: 20,
-  },
-  fullImage: { width: "100%", height: 350, marginTop: 40 },
-  noImage: {
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: c.card,
-  },
-  actionBox: {
-    padding: 24,
-    backgroundColor: c.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-  },
-  modalAmount: { fontSize: 28, color: c.text, marginBottom: 12 },
-  modalDetailRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 8,
-  },
-  modalDetailText: { color: c.textSecondary, fontSize: 14 },
-  reasonInput: {
-    backgroundColor: c.card,
-    color: c.text,
-    padding: 14,
-    borderRadius: 12,
-    marginTop: 16,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  row: { flexDirection: "row", gap: 12, marginTop: 20 },
-  actionBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 16,
-    borderRadius: 12,
-    gap: 8,
-  },
-  finalStatusContainer: {
-    marginTop: 20,
-    padding: 14,
-    backgroundColor: c.card,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  finalStatusText: { fontSize: 16, fontWeight: "bold" },
 };
 });
 

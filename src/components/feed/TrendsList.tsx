@@ -3,7 +3,6 @@ import { View, TouchableOpacity, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { fetchTrends, formatVolume, Trend } from "@/src/services/botsApi";
 import { useTapGuard } from "@/src/utils/useSingleFlight";
 
@@ -25,7 +24,6 @@ export function TrendsList({
   category?: string;
   showHeader?: boolean;
 }) {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
   const [trends, setTrends] = useState<Trend[]>([]);
@@ -58,7 +56,7 @@ export function TrendsList({
 
   if (loading) {
     return (
-      <View style={styles.loadingWrap}>
+      <View className="py-6 items-center">
         <ActivityIndicator size="small" color={tc.primary} />
       </View>
     );
@@ -68,9 +66,9 @@ export function TrendsList({
   if (failed || !trends.length) return null;
 
   return (
-    <View style={[styles.card, compact && styles.cardCompact]}>
+    <View className={`py-1.5 px-3.5 mb-3 ${compact ? "bg-transparent rounded-none mx-0" : "bg-surface rounded-[16px] mx-3.5"}`}>
       {showHeader && (
-        <AppText type="bold" style={styles.heading}>
+        <AppText type="bold" className="text-[17px] text-text py-2.5">
           Trending in Nigeria
         </AppText>
       )}
@@ -78,25 +76,25 @@ export function TrendsList({
       {trends.map((t) => (
         <TouchableOpacity
           key={t._id}
-          style={styles.row}
+          className="flex-row items-center justify-between py-[9px] border-b-[0.5px] border-b-border"
           activeOpacity={0.6}
           onPress={() => openTrend(t.label || t.tag)}
           accessibilityRole="button"
           accessibilityLabel={`Show posts for ${t.hashtag}`}
         >
-          <View style={{ flex: 1 }}>
-            <AppText style={styles.meta}>
+          <View className="flex-1">
+            <AppText className="text-[11.5px] text-text-muted capitalize">
               {t.rank} · {t.category === "general" ? "Trending" : t.category}
             </AppText>
-            <AppText type="bold" style={styles.tag} numberOfLines={1}>
+            <AppText type="bold" className="text-[15px] text-text mt-px" numberOfLines={1}>
               {t.hashtag}
             </AppText>
             {t.context ? (
-              <AppText style={styles.context} numberOfLines={1}>
+              <AppText className="text-[12.5px] text-text-secondary mt-px" numberOfLines={1}>
                 {t.context}
               </AppText>
             ) : null}
-            <AppText style={styles.volume}>
+            <AppText className="text-[11.5px] text-text-muted mt-0.5">
               {formatVolume(t.volume)} {t.volume === 1 ? "post" : "posts"}
             </AppText>
           </View>
@@ -104,38 +102,10 @@ export function TrendsList({
       ))}
 
       {compact && (
-        <TouchableOpacity onPress={openAll} style={styles.showMore}>
-          <AppText style={styles.showMoreText}>Show more</AppText>
+        <TouchableOpacity onPress={openAll} className="py-3">
+          <AppText className="text-[14px] text-primary">Show more</AppText>
         </TouchableOpacity>
       )}
     </View>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  loadingWrap: { paddingVertical: 24, alignItems: "center" },
-  card: {
-    backgroundColor: c.surface,
-    borderRadius: 16,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
-    marginHorizontal: 14,
-    marginBottom: 12,
-  },
-  cardCompact: { marginHorizontal: 0, borderRadius: 0, backgroundColor: "transparent" },
-  heading: { fontSize: 17, color: c.text, paddingVertical: 10 },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 9,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  meta: { fontSize: 11.5, color: c.textMuted, textTransform: "capitalize" },
-  tag: { fontSize: 15, color: c.text, marginTop: 1 },
-  context: { fontSize: 12.5, color: c.textSecondary, marginTop: 1 },
-  volume: { fontSize: 11.5, color: c.textMuted, marginTop: 2 },
-  showMore: { paddingVertical: 12 },
-  showMoreText: { fontSize: 14, color: c.primary },
-}));

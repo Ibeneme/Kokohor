@@ -98,15 +98,9 @@ export default function NewContactScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView className="flex-1 bg-background">
       <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-          gap: 12,
-        }}
+        className="flex-row items-center px-4 py-3 gap-3"
       >
         <TouchableOpacity onPress={() => router.back()} hitSlop={10}>
           <ChevronLeft size={24} color={colors.text} />
@@ -117,17 +111,7 @@ export default function NewContactScreen() {
       </View>
 
       <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          marginHorizontal: 16,
-          marginBottom: 10,
-          paddingHorizontal: 12,
-          height: 42,
-          borderRadius: 12,
-          backgroundColor: colors.card,
-          gap: 8,
-        }}
+        className="flex-row items-center mx-4 mb-2.5 px-3 h-10.5 rounded-[12px] bg-card gap-2"
       >
         <Search size={16} color={colors.textMuted} />
         <TextInput
@@ -135,7 +119,7 @@ export default function NewContactScreen() {
           onChangeText={setQuery}
           placeholder="Search family members"
           placeholderTextColor={colors.textMuted}
-          style={{ flex: 1, color: colors.text }}
+          className="flex-1 text-text"
         />
       </View>
 
@@ -146,9 +130,9 @@ export default function NewContactScreen() {
       <FlatList
         data={filtered}
         keyExtractor={(item) => item._id}
-        contentContainerStyle={{ paddingBottom: 140 }}
+        contentContainerClassName="pb-35"
         ListEmptyComponent={
-          <View style={{ padding: 32, alignItems: "center" }}>
+          <View className="p-8 items-center">
             <AppText style={[typeStyle.body, { color: colors.textMuted, textAlign: "center" }]}>
               {people.length === 0
                 ? "You've already connected with everyone in your families."
@@ -160,16 +144,10 @@ export default function NewContactScreen() {
           <TouchableOpacity
             onPress={() => openChat(item)}
             activeOpacity={0.7}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingHorizontal: 16,
-              paddingVertical: 10,
-              gap: 12,
-            }}
+            className="flex-row items-center px-4 py-2.5 gap-3"
           >
             <FamilyAvatar name={item.name} photo={item.profilePicture} seed={item._id} size={46} />
-            <View style={{ flex: 1 }}>
+            <View className="flex-1">
               <AppText type="bold" style={[typeStyle.body, { color: colors.text }]} numberOfLines={1}>
                 {item.name}
               </AppText>
@@ -182,21 +160,21 @@ export default function NewContactScreen() {
             <TouchableOpacity
               onPress={() => call(item, "audio")}
               hitSlop={8}
-              style={{ padding: 8, borderRadius: 18, backgroundColor: colors.card, marginRight: 6 }}
+              className="p-2 rounded-[18px] bg-card mr-1.5"
             >
               <Phone size={17} color={colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => call(item, "video")}
               hitSlop={8}
-              style={{ padding: 8, borderRadius: 18, backgroundColor: colors.card, marginRight: 6 }}
+              className="p-2 rounded-[18px] bg-card mr-1.5"
             >
               <Video size={17} color={colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => openChat(item)}
               hitSlop={8}
-              style={{ padding: 8, borderRadius: 18, backgroundColor: colors.primarySoft }}
+              className="p-2 rounded-[18px] bg-primary-soft"
             >
               <MessageCircle size={17} color={colors.primary} />
             </TouchableOpacity>

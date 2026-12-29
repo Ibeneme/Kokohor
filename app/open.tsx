@@ -102,16 +102,10 @@ export default function OpenLinkScreen() {
 
   return (
     <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.background,
-        gap: 12,
-      }}
+      className="flex-1 items-center justify-center bg-background gap-3"
     >
       <ActivityIndicator color={colors.primary} />
-      <AppText style={{ color: colors.textMuted }}>Opening…</AppText>
+      <AppText className="text-text-muted">Opening…</AppText>
     </View>
   );
 }

@@ -333,13 +333,7 @@ const CreatePostPage = () => {
   }) => (
     <TouchableOpacity
       onPress={onPress}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: active ? colors.primary : colors.inputBackground,
-          borderColor: active ? colors.primary : colors.border,
-        },
-      ]}
+      className={`flex-row items-center px-3.5 py-[9px] rounded-[20px] border ${active ? "bg-primary border-primary" : "bg-input-background border-border"}`}
     >
       {Icon && (
         <Icon
@@ -363,20 +357,14 @@ const CreatePostPage = () => {
 
   return (
     <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      className="flex-1 bg-background"
     >
       <View
-        style={[
-          styles.header,
-          { borderColor: colors.border, backgroundColor: colors.surface },
-        ]}
+        className="flex-row justify-between items-center px-4 py-3.5 border-b border-border bg-surface"
       >
         <TouchableOpacity
           onPress={() => router.back()}
-          style={[
-            styles.headerBtn,
-            { backgroundColor: colors.inputBackground },
-          ]}
+          className="w-10.5 h-10.5 rounded-[12px] items-center justify-center bg-input-background"
         >
           <ArrowLeft color={colors.text} size={22} />
         </TouchableOpacity>
@@ -386,7 +374,7 @@ const CreatePostPage = () => {
         <TouchableOpacity
           onPress={openConfirmModal}
           disabled={isSubmitting}
-          style={[styles.headerBtn, { backgroundColor: colors.primary }]}
+          className="w-10.5 h-10.5 rounded-[12px] items-center justify-center bg-primary"
         >
           {isSubmitting ? (
             <ActivityIndicator color={colors.primaryText} size="small" />
@@ -397,12 +385,12 @@ const CreatePostPage = () => {
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollBody}
+          contentContainerClassName="p-5 pb-15"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -415,7 +403,7 @@ const CreatePostPage = () => {
           >
             TYPE
           </AppText>
-          <View style={styles.wrapRow}>
+          <View className="flex-row flex-wrap gap-2">
             {TYPE_OPTIONS.map((opt) => (
               <Chip
                 key={opt.value}
@@ -436,14 +424,7 @@ const CreatePostPage = () => {
             {type === "poll" ? "QUESTION" : "TITLE"}
           </AppText>
           <TextInput
-            style={[
-              styles.input,
-              {
-                backgroundColor: colors.inputBackground,
-                borderColor: colors.border,
-                color: colors.text,
-              },
-            ]}
+            className="border rounded-[14px] p-3.5 text-[15px] bg-input-background border-border text-text"
             placeholder={
               type === "poll"
                 ? "e.g. Where should we go for Christmas?"
@@ -465,15 +446,8 @@ const CreatePostPage = () => {
                 {type === "report" ? "WORK DONE" : "DETAILS"}
               </AppText>
               <TextInput
-                style={[
-                  styles.input,
-                  styles.textarea,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                    color: colors.text,
-                  },
-                ]}
+                className="border rounded-[14px] p-3.5 text-[15px] h-35 bg-input-background border-border text-text"
+                style={styles.textarea}
                 placeholder="Write the details..."
                 placeholderTextColor={colors.placeholder}
                 value={body}
@@ -494,7 +468,7 @@ const CreatePostPage = () => {
               >
                 ASSIGNED TO
               </AppText>
-              <View style={styles.wrapRow}>
+              <View className="flex-row flex-wrap gap-2">
                 <Chip
                   active={!assignedTo}
                   label="Everyone"
@@ -519,13 +493,7 @@ const CreatePostPage = () => {
                 DEADLINE
               </AppText>
               <TouchableOpacity
-                style={[
-                  styles.dateBtn,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                  },
-                ]}
+                className="flex-row items-center border rounded-[14px] p-3.5 bg-input-background border-border"
                 onPress={() => setShowDeadlinePicker(true)}
               >
                 <Calendar size={18} color={colors.primary} />
@@ -553,14 +521,14 @@ const CreatePostPage = () => {
 
           {type === "poll" && (
             <>
-              <View style={[styles.sectionHeaderRow, { marginTop: 16 }]}>
+              <View className="flex-row justify-between items-center mt-4">
                 <AppText style={[typeStyle.label, { color: colors.textMuted }]}>
                   OPTIONS
                 </AppText>
                 {options.length < 6 && (
                   <TouchableOpacity
                     onPress={addOption}
-                    style={styles.addOptionBtn}
+                    className="flex-row items-center"
                   >
                     <Plus size={16} color={colors.primary} />
                     <AppText
@@ -575,18 +543,9 @@ const CreatePostPage = () => {
                 )}
               </View>
               {options.map((opt, i) => (
-                <View key={i} style={styles.optionRow}>
+                <View key={i} className="flex-row items-center gap-2 mb-2.5">
                   <TextInput
-                    style={[
-                      styles.input,
-                      {
-                        flex: 1,
-                        marginBottom: 0,
-                        backgroundColor: colors.inputBackground,
-                        borderColor: colors.border,
-                        color: colors.text,
-                      },
-                    ]}
+                    className="border rounded-[14px] p-3.5 text-[15px] flex-1 mb-0 bg-input-background border-border text-text"
                     placeholder={`Option ${i + 1}`}
                     placeholderTextColor={colors.placeholder}
                     value={opt}
@@ -599,7 +558,7 @@ const CreatePostPage = () => {
                   {options.length > 2 && (
                     <TouchableOpacity
                       onPress={() => removeOption(i)}
-                      style={{ padding: 6 }}
+                      className="p-1.5"
                     >
                       <X size={18} color={colors.danger} />
                     </TouchableOpacity>
@@ -616,13 +575,7 @@ const CreatePostPage = () => {
                 VOTING DEADLINE
               </AppText>
               <TouchableOpacity
-                style={[
-                  styles.dateBtn,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                  },
-                ]}
+                className="flex-row items-center border rounded-[14px] p-3.5 bg-input-background border-border"
                 onPress={() => setShowEndDatePicker(true)}
               >
                 <Clock size={18} color={colors.primary} />
@@ -659,7 +612,7 @@ const CreatePostPage = () => {
               >
                 WHO CAN SEE THIS?
               </AppText>
-              <View style={styles.wrapRow}>
+              <View className="flex-row flex-wrap gap-2">
                 <Chip
                   active={audience === "all"}
                   label="Everyone"
@@ -684,7 +637,7 @@ const CreatePostPage = () => {
               >
                 STATUS
               </AppText>
-              <View style={styles.wrapRow}>
+              <View className="flex-row flex-wrap gap-2">
                 {REPORT_STATUS_OPTIONS.map((s) => (
                   <Chip
                     key={s}
@@ -704,14 +657,7 @@ const CreatePostPage = () => {
                 COMPLETION ({completionPercentage}%)
               </AppText>
               <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                    color: colors.text,
-                  },
-                ]}
+                className="border rounded-[14px] p-3.5 text-[15px] bg-input-background border-border text-text"
                 keyboardType="numeric"
                 value={completionPercentage}
                 onChangeText={setCompletionPercentage}
@@ -725,7 +671,7 @@ const CreatePostPage = () => {
               >
                 SHARE WITH
               </AppText>
-              <View style={styles.wrapRow}>
+              <View className="flex-row flex-wrap gap-2">
                 {(selectedFamily?.members || []).map((m: any) => (
                   <Chip
                     key={m._id}
@@ -748,7 +694,7 @@ const CreatePostPage = () => {
               >
                 CATEGORY
               </AppText>
-              <View style={styles.wrapRow}>
+              <View className="flex-row flex-wrap gap-2">
                 {FAMILY_POST_CONTENT_TYPES.map((cat) => (
                   <Chip
                     key={cat}
@@ -772,13 +718,7 @@ const CreatePostPage = () => {
                 ATTACHMENTS
               </AppText>
               <TouchableOpacity
-                style={[
-                  styles.mediaBtn,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                  },
-                ]}
+                className="flex-row items-center justify-center py-3.5 rounded-[14px] border bg-input-background border-border"
                 onPress={pickImage}
               >
                 <Camera color={colors.text} size={20} />
@@ -807,26 +747,17 @@ const CreatePostPage = () => {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  style={{ marginTop: 12 }}
+                  className="mt-3"
                 >
                   {images.map((img, i) => (
-                    <View key={`${img.uri}-${i}`} style={styles.thumbWrapper}>
+                    <View key={`${img.uri}-${i}`} className="mr-3 relative">
                       <Image
                         source={{ uri: img.uri }}
-                        style={[
-                          styles.thumb,
-                          { backgroundColor: colors.border },
-                        ]}
+                        className="w-20 h-20 rounded-[14px] bg-border"
                         resizeMode="cover"
                       />
                       <TouchableOpacity
-                        style={[
-                          styles.removeImgBtn,
-                          {
-                            backgroundColor: colors.text,
-                            borderColor: colors.surface,
-                          },
-                        ]}
+                        className="absolute -top-[5px] -right-[5px] w-5.5 h-5.5 rounded-[11px] items-center justify-center border-2 bg-text border-surface"
                         onPress={() =>
                           setImages((prev) =>
                             prev.filter((_, idx) => idx !== i),
@@ -852,32 +783,26 @@ const CreatePostPage = () => {
         onRequestClose={() => setShowConfirmSheet(false)}
       >
         <Pressable
-          style={styles.sheetBackdrop}
+          className="flex-1 bg-[rgba(0,0,0,0.45)] justify-end"
           onPress={() => setShowConfirmSheet(false)}
         >
           <Pressable
-            style={[
-              styles.sheetContainer,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+            className="rounded-tl-[24px] rounded-tr-[24px] border-t max-h-[82%] bg-surface border-border"
             onPress={(e) => e.stopPropagation()}
           >
-            <View style={styles.sheetHandleRow}>
+            <View className="items-center pt-2.5 pb-1">
               <View
-                style={[styles.sheetHandle, { backgroundColor: colors.border }]}
+                className="w-10 h-1 rounded-[2px] bg-border"
               />
             </View>
 
-            <View style={styles.sheetHeader}>
+            <View className="flex-row items-center justify-between px-5 py-3">
               <AppText style={[typeStyle.h2, { color: colors.text }]}>
                 Confirm Post Settings
               </AppText>
               <TouchableOpacity
                 onPress={() => setShowConfirmSheet(false)}
-                style={[
-                  styles.sheetCloseBtn,
-                  { backgroundColor: colors.inputBackground },
-                ]}
+                className="w-8.5 h-8.5 rounded-[17px] items-center justify-center bg-input-background"
               >
                 <X color={colors.text} size={18} />
               </TouchableOpacity>
@@ -885,7 +810,7 @@ const CreatePostPage = () => {
 
             <ScrollView
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.sheetScroll}
+              contentContainerClassName="px-5 pb-4"
             >
               {/* Post To */}
               <AppText
@@ -906,7 +831,7 @@ const CreatePostPage = () => {
                   You're not a member of any family yet.
                 </AppText>
               ) : (
-                <View style={[styles.wrapRow, { marginBottom: 18 }]}>
+                <View className="flex-row flex-wrap gap-2 mb-4.5">
                   {families.map((f) => (
                     <Chip
                       key={f._id}
@@ -934,7 +859,7 @@ const CreatePostPage = () => {
               >
                 VISIBILITY
               </AppText>
-              <View style={styles.wrapRow}>
+              <View className="flex-row flex-wrap gap-2">
                 {VISIBILITY_OPTIONS.map((opt) => (
                   <Chip
                     key={opt.value}
@@ -947,7 +872,7 @@ const CreatePostPage = () => {
               </View>
 
               {visibility === "family_group" && (
-                <View style={{ marginTop: 14 }}>
+                <View className="mt-3.5">
                   <AppText
                     style={[
                       typeStyle.caption,
@@ -956,7 +881,7 @@ const CreatePostPage = () => {
                   >
                     Also share with these families:
                   </AppText>
-                  <View style={styles.wrapRow}>
+                  <View className="flex-row flex-wrap gap-2">
                     {otherFamilies.length === 0 ? (
                       <AppText
                         style={[typeStyle.caption, { color: colors.textMuted }]}
@@ -980,17 +905,11 @@ const CreatePostPage = () => {
             </ScrollView>
 
             <View
-              style={[styles.sheetFooter, { borderColor: colors.border }]}
+              className="flex-row gap-3 px-5 pt-3.5 pb-6 border-t border-border"
             >
               <TouchableOpacity
                 onPress={() => setShowConfirmSheet(false)}
-                style={[
-                  styles.cancelSheetBtn,
-                  {
-                    backgroundColor: colors.inputBackground,
-                    borderColor: colors.border,
-                  },
-                ]}
+                className="flex-1 border rounded-[14px] py-3.5 items-center justify-center bg-input-background border-border"
               >
                 <AppText
                   style={[typeStyle.bodyMedium, { color: colors.text }]}
@@ -1001,13 +920,7 @@ const CreatePostPage = () => {
               <TouchableOpacity
                 onPress={handleConfirmSubmit}
                 disabled={isSubmitting || !familyId}
-                style={[
-                  styles.confirmSheetBtn,
-                  {
-                    backgroundColor: colors.primary,
-                    opacity: isSubmitting || !familyId ? 0.6 : 1,
-                  },
-                ]}
+                className={`flex-[1.5] rounded-[14px] py-3.5 flex-row items-center justify-center bg-primary ${(isSubmitting || !familyId) ? "opacity-60" : "opacity-100"}`}
               >
                 <Check color={colors.primaryText} size={18} />
                 <AppText
@@ -1028,142 +941,7 @@ const CreatePostPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scrollBody: { padding: 20, paddingBottom: 60 },
-  wrapRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    fontSize: 15,
-  },
-  textarea: { height: 140, textAlignVertical: "top" },
-  dateBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-  },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  addOptionBtn: { flexDirection: "row", alignItems: "center" },
-  optionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 10,
-  },
-  mediaBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-  },
-  thumbWrapper: { marginRight: 12, position: "relative" },
-  thumb: { width: 80, height: 80, borderRadius: 14 },
-  removeImgBtn: {
-    position: "absolute",
-    top: -5,
-    right: -5,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-  },
-  sheetBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "flex-end",
-  },
-  sheetContainer: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    maxHeight: "82%",
-  },
-  sheetHandleRow: {
-    alignItems: "center",
-    paddingTop: 10,
-    paddingBottom: 4,
-  },
-  sheetHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  sheetCloseBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  sheetScroll: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-  },
-  sheetFooter: {
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 24,
-    borderTopWidth: 1,
-  },
-  cancelSheetBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  confirmSheetBtn: {
-    flex: 1.5,
-    borderRadius: 14,
-    paddingVertical: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  textarea: { textAlignVertical: "top" },
 });
 
 export default CreatePostPage;

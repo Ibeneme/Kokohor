@@ -41,7 +41,7 @@ export default function PendingMessageList({
   if (!items.length) return null;
 
   return (
-    <View style={styles.wrap}>
+    <View className="gap-2 mt-2">
       {items.map((m) => {
         const failed = m.status === "failed";
         const sending = m.status === "sending";
@@ -49,19 +49,14 @@ export default function PendingMessageList({
         return (
           <View
             key={m.clientTempId}
-            style={[
-              styles.bubble,
-              {
-                backgroundColor: colors.card,
-                borderColor: failed ? colors.danger : colors.border,
-              },
-            ]}
+            className={`self-end max-w-[82%] rounded-[14px] px-3 py-[9px] opacity-86 bg-card ${failed ? "border-danger" : "border-border"}`}
+            style={styles.bubble}
           >
-            <AppText style={[styles.body, { color: colors.text }]}>
+            <AppText className="text-[14.5px] text-text">
               {m.body}
             </AppText>
 
-            <View style={styles.footer}>
+            <View className="flex-row items-center gap-[5px] mt-[5px] flex-wrap">
               {failed ? (
                 <AlertCircle size={12} color={colors.danger} />
               ) : (
@@ -69,10 +64,7 @@ export default function PendingMessageList({
               )}
 
               <AppText
-                style={[
-                  styles.status,
-                  { color: failed ? colors.danger : colors.textMuted },
-                ]}
+                className={`text-[11px] shrink ${failed ? "text-danger" : "text-text-muted"}`}
                 numberOfLines={1}
               >
                 {failed
@@ -88,17 +80,17 @@ export default function PendingMessageList({
                   going to be retried automatically, so a retry button
                   there would invite a tap that changes nothing. */}
               {failed ? (
-                <View style={styles.actions}>
+                <View className="flex-row items-center gap-3 ml-1">
                   <TouchableOpacity
                     onPress={() => onRetry(m.clientTempId)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={styles.actionBtn}
+                    className="flex-row items-center gap-1"
                     accessibilityLabel="Retry sending this message"
                   >
                     <RefreshCw size={13} color={colors.primary} />
                     <AppText
                       type="medium"
-                      style={[styles.actionText, { color: colors.primary }]}
+                      className="text-[11.5px] text-primary"
                     >
                       Retry
                     </AppText>
@@ -107,13 +99,13 @@ export default function PendingMessageList({
                   <TouchableOpacity
                     onPress={() => onDiscard(m.clientTempId)}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    style={styles.actionBtn}
+                    className="flex-row items-center gap-1"
                     accessibilityLabel="Discard this message"
                   >
                     <Trash2 size={13} color={colors.textMuted} />
                     <AppText
                       type="medium"
-                      style={[styles.actionText, { color: colors.textMuted }]}
+                      className="text-[11.5px] text-text-muted"
                     >
                       Discard
                     </AppText>
@@ -129,46 +121,5 @@ export default function PendingMessageList({
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    gap: 8,
-    marginTop: 8,
-  },
-  bubble: {
-    alignSelf: "flex-end",
-    maxWidth: "82%",
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    // Queued messages read as provisional rather than delivered.
-    opacity: 0.86,
-  },
-  body: {
-    fontSize: 14.5,
-  },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginTop: 5,
-    flexWrap: "wrap",
-  },
-  status: {
-    fontSize: 11,
-    flexShrink: 1,
-  },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginLeft: 4,
-  },
-  actionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  actionText: {
-    fontSize: 11.5,
-  },
+  bubble: { borderWidth: StyleSheet.hairlineWidth },
 });

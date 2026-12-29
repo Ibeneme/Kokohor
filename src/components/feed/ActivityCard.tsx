@@ -3,7 +3,7 @@ import { View, TouchableOpacity, Image } from "react-native";
 import { ChevronRight, Lock, Sparkles } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles, withAlpha } from "@/src/theme/themed";
+import { withAlpha } from "@/src/theme/themed";
 import { FeedContent, FeedAuthor } from "@/src/redux/slices/feedSlice";
 import { activityPresentation } from "@/src/utils/familyModules";
 import { formatTimestamp } from "@/src/utils/timeFormat";
@@ -29,7 +29,6 @@ export interface ActivityCardProps {
  * module page it came from.
  */
 export function ActivityCard({ content, currentUserId, onOpen }: ActivityCardProps) {
-  const styles = useStyles();
   const { colors } = useTheme();
   const meta = content.meta || {};
   const { module, label } = activityPresentation(meta);
@@ -46,45 +45,45 @@ export function ActivityCard({ content, currentUserId, onOpen }: ActivityCardPro
       activeOpacity={onOpen ? 0.85 : 1}
       disabled={!onOpen}
       onPress={() => onOpen?.(content)}
-      style={styles.card}
+      className="flex-row items-start bg-card rounded-[16px] border border-border p-3 gap-3"
     >
-      <View style={[styles.iconBox, { backgroundColor: withAlpha(iconColor, 0.14) }]}>
+      <View className="w-10 h-10 rounded-[12px] items-center justify-center" style={{ backgroundColor: withAlpha(iconColor, 0.14) }}>
         <Icon size={20} color={iconColor} />
       </View>
 
-      <View style={styles.body}>
-        <View style={styles.topRow}>
-          <AppText type="bold" style={[styles.label, { color: iconColor }]} numberOfLines={1}>
+      <View className="flex-1">
+        <View className="flex-row items-center gap-1.5">
+          <AppText type="bold" className="text-[11.5px] tracking-[0.3px] uppercase shrink" style={{ color: iconColor }} numberOfLines={1}>
             {label}
           </AppText>
           {isRestricted && (
-            <View style={styles.privatePill}>
+            <View className="flex-row items-center gap-[3px] px-1.5 py-0.5 rounded-[8px] bg-surface-alt">
               <Lock size={10} color={colors.textMuted} />
-              <AppText style={styles.privateText}>{meta.toSelf ? "Only you" : "Private"}</AppText>
+              <AppText className="text-[10px] text-text-muted">{meta.toSelf ? "Only you" : "Private"}</AppText>
             </View>
           )}
-          <AppText style={styles.time}>{timeLabel(content.createdAt)}</AppText>
+          <AppText className="ml-auto text-[11px] text-text-muted">{timeLabel(content.createdAt)}</AppText>
         </View>
 
         {!!content.title && (
-          <AppText type="bold" style={styles.title} numberOfLines={2}>
+          <AppText type="bold" className="text-[15px] text-text mt-1" numberOfLines={2}>
             {content.title}
           </AppText>
         )}
         {!!content.body && (
-          <AppText style={styles.desc} numberOfLines={3}>
+          <AppText className="text-[13.5px] text-text-secondary mt-0.5 leading-[19px]" numberOfLines={3}>
             {content.body}
           </AppText>
         )}
 
-        <View style={styles.footer}>
-          <AppText style={styles.by} numberOfLines={1}>
+        <View className="flex-row items-center mt-2">
+          <AppText className="flex-1 text-[12px] text-text-muted" numberOfLines={1}>
             {isMine ? "You" : authorName(content.author)}
             {module ? ` · ${module.label}` : ""}
           </AppText>
           {onOpen && (
-            <View style={styles.openRow}>
-              <AppText type="bold" style={styles.openText}>
+            <View className="flex-row items-center gap-0.5">
+              <AppText type="bold" className="text-[12.5px] text-primary">
                 Open
               </AppText>
               <ChevronRight size={14} color={colors.primary} />
@@ -93,48 +92,7 @@ export function ActivityCard({ content, currentUserId, onOpen }: ActivityCardPro
         </View>
       </View>
 
-      {!!thumb && <Image source={{ uri: thumb }} style={styles.thumb} />}
+      {!!thumb && <Image source={{ uri: thumb }} className="w-14 h-14 rounded-[10px] bg-surface-alt" />}
     </TouchableOpacity>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    backgroundColor: c.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: c.border,
-    padding: 12,
-    gap: 12,
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  body: { flex: 1 },
-  topRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  label: { fontSize: 11.5, letterSpacing: 0.3, textTransform: "uppercase", flexShrink: 1 },
-  privatePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-    backgroundColor: c.surfaceAlt,
-  },
-  privateText: { fontSize: 10, color: c.textMuted },
-  time: { marginLeft: "auto", fontSize: 11, color: c.textMuted },
-  title: { fontSize: 15, color: c.text, marginTop: 4 },
-  desc: { fontSize: 13.5, color: c.textSecondary, marginTop: 2, lineHeight: 19 },
-  footer: { flexDirection: "row", alignItems: "center", marginTop: 8 },
-  by: { flex: 1, fontSize: 12, color: c.textMuted },
-  openRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  openText: { fontSize: 12.5, color: c.primary },
-  thumb: { width: 56, height: 56, borderRadius: 10, backgroundColor: c.surfaceAlt },
-}));

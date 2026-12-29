@@ -689,7 +689,7 @@ export default function ContentListScreen() {
       <View style={styles.card}>
         {/* AUTHOR HEADER SECTION */}
         <View style={styles.authorContainer}>
-          <View style={{ flexDirection: "row" }}>
+          <View className="flex-row">
             <View style={styles.avatarWrapper}>
               {item.creator?.profilePicture ? (
                 <Image
@@ -743,7 +743,7 @@ export default function ContentListScreen() {
           activeOpacity={0.7}
           onPress={() => openItem(item, "view")}
         >
-          <View style={{ flex: 1 }}>
+          <View className="flex-1">
             <AppText style={styles.labelSmall}>
               {listTypes.length > 1
                 ? contentTypeNoun(item?.contentType).toUpperCase()
@@ -759,14 +759,10 @@ export default function ContentListScreen() {
               </AppText>
               {isResolution && !!item?.metadata?.resolutionStatus && (
                 <View
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 8,
-                    backgroundColor: palette.inputBackground,
-                  }}
+                  className="px-2 py-0.5 rounded-[8px]"
+                  style={{ backgroundColor: palette.inputBackground }}
                 >
-                  <AppText style={{ fontSize: 11, color: palette.textMuted }}>
+                  <AppText className="text-[11px]" style={{ color: palette.textMuted }}>
                     {item.metadata.resolutionStatus}
                   </AppText>
                 </View>
@@ -1032,28 +1028,23 @@ export default function ContentListScreen() {
           data={filteredContents}
           renderItem={renderItem}
           keyExtractor={(item) => item._id}
-          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          contentContainerClassName="p-4 pb-25"
           ListHeaderComponent={
             listTypes.length > 1 ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              <View className="flex-row flex-wrap gap-2 mb-3">
                 {[null, ...listTypes].map((t) => {
                   const active = typeFilter === t;
                   return (
                     <TouchableOpacity
                       key={t || "all"}
                       onPress={() => setTypeFilter(t)}
-                      style={{
-                        paddingHorizontal: 14,
-                        paddingVertical: 7,
-                        borderRadius: 16,
-                        borderWidth: 1,
-                        borderColor: active ? palette.primary : palette.border,
-                        backgroundColor: active ? palette.primary : "transparent",
-                      }}
+                      className="px-3.5 py-[7px] rounded-[16px] border"
+                      style={{ borderColor: active ? palette.primary : palette.border, backgroundColor: active ? palette.primary : "transparent" }}
                     >
                       <AppText
                         type="bold"
-                        style={{ fontSize: 12, color: active ? palette.primaryText : palette.textMuted }}
+                        className="text-[12px]"
+                        style={{ color: active ? palette.primaryText : palette.textMuted }}
                       >
                         {t ? contentTypeNoun(t) : "All"}
                       </AppText>
@@ -1168,7 +1159,7 @@ export default function ContentListScreen() {
                 style={styles.deleteBtn}
                 onPress={confirmDelete}
               >
-                <AppText type="bold" style={{ color: "#FFF" }}>
+                <AppText type="bold" className="text-white">
                   Delete
                 </AppText>
               </TouchableOpacity>

@@ -331,14 +331,12 @@ const DonationCampaignPage = () => {
     );
 
     return (
-      <View style={[styles.card, isGoalReached && styles.cardDisabled]}>
-        <View style={styles.cardHeader}>
-          <View style={styles.cardHeaderLeft}>
+      <View className="rounded-[12px] p-4 mb-3 border bg-card border-border">
+        <View className="flex-row justify-between items-start mb-2.5">
+          <View className="flex-row items-center flex-1 gap-2.5">
             <View
-              style={[
-                styles.heartCircle,
-                isGoalReached && { backgroundColor: tc.surfaceAlt },
-              ]}
+              className="w-8 h-8 rounded-[16px] bg-danger-soft justify-center items-center border border-danger-soft"
+              style={[isGoalReached && { backgroundColor: tc.surfaceAlt }]}
             >
               <Heart
                 size={15}
@@ -346,22 +344,22 @@ const DonationCampaignPage = () => {
                 fill={isGoalReached ? tc.skeleton : tc.danger}
               />
             </View>
-            <View style={{ flex: 1 }}>
-              <AppText type="bold" style={styles.cardTitle}>
+            <View className="flex-1">
+              <AppText type="bold" className="text-[15px] text-text mb-0.5">
                 {item.title}
               </AppText>
-              <View style={styles.metaRow}>
+              <View className="flex-row items-center gap-1">
                 <UserIcon size={11} color={tc.placeholder} />
-                <AppText style={styles.metaText}>
+                <AppText className="text-[10px] text-placeholder">
                   {item.createdBy?._id === user?._id
                     ? "You"
                     : fullName(item.createdBy, "Member")}
                 </AppText>
                 {createdAtDisplay && (
                   <>
-                    <AppText style={styles.metaDot}>•</AppText>
+                    <AppText className="text-[10px] text-placeholder mx-0.5">•</AppText>
                     <Calendar size={11} color={tc.placeholder} />
-                    <AppText style={styles.metaText}>
+                    <AppText className="text-[10px] text-placeholder">
                       {createdAtDisplay}
                     </AppText>
                   </>
@@ -370,10 +368,10 @@ const DonationCampaignPage = () => {
             </View>
           </View>
 
-          <View style={styles.cardHeaderActions}>
+          <View className="flex-row items-center gap-2">
             {isOwner && (
               <TouchableOpacity
-                style={styles.iconButton}
+                className="p-1"
                 onPress={() =>
                   router.push({
                     pathname: "/family/verification-list",
@@ -391,7 +389,7 @@ const DonationCampaignPage = () => {
             )}
             {isOwner === true && (
               <TouchableOpacity
-                style={styles.iconButton}
+                className="p-1"
                 onPress={() => openCampaignModal(item)}
               >
                 <Edit size={18} color={tc.textSecondary} />
@@ -400,69 +398,64 @@ const DonationCampaignPage = () => {
           </View>
         </View>
 
-        <AppText style={styles.cardDesc} numberOfLines={2}>
+        <AppText className="text-[13px] text-text-secondary leading-[18px] mb-3.5" numberOfLines={2}>
           {item.purpose}
         </AppText>
 
         {/* ========== PROGRESS SECTION ========== */}
-        <View style={styles.progressSection}>
-          <View style={styles.progressLabelRow}>
-            <AppText style={styles.progressLabel}>Goal Progress</AppText>
+        <View className="mb-3.5">
+          <View className="flex-row justify-between mb-1.5">
+            <AppText className="text-[11px] text-text-muted">Goal Progress</AppText>
             <AppText
               type="bold"
-              style={[
-                styles.progressPercentage,
-                { color: isGoalReached ? tc.success : tc.text },
-              ]}
+              className="text-[11px]"
+              style={{ color: isGoalReached ? tc.success : tc.text }}
             >
               {getProgressLabel()}
             </AppText>
           </View>
 
-          <View style={styles.progressContainer}>
+          <View className="h-1.5 bg-surface-alt rounded-[3px] overflow-hidden border border-border">
             <View
-              style={[
-                styles.progressBar,
-                {
+              className="h-full"
+              style={{
                   width: `${progress * 100}%`,
                   backgroundColor: isGoalReached ? tc.success : tc.primary,
-                },
-              ]}
+                }}
             />
           </View>
         </View>
 
         {/* ========== AMOUNTS TABLE GRID ========== */}
-        <View style={styles.amountsGrid}>
-          <View style={styles.amountBox}>
-            <AppText style={styles.amountLabel}>Target</AppText>
-            <AppText type="bold" style={styles.amountValue}>
+        <View className="flex-row bg-card rounded-[8px] border border-border py-2.5 mb-3">
+          <View className="flex-1 items-center px-1">
+            <AppText className="text-[10px] text-text-muted mb-0.5 uppercase">Target</AppText>
+            <AppText type="bold" className="text-[12px] text-text text-center">
               {formatDisplay(target)}
             </AppText>
           </View>
 
-          <View style={styles.amountDivider} />
+          <View className="w-px bg-surface-alt" />
 
-          <View style={styles.amountBox}>
-            <AppText style={styles.amountLabel}>Raised</AppText>
+          <View className="flex-1 items-center px-1">
+            <AppText className="text-[10px] text-text-muted mb-0.5 uppercase">Raised</AppText>
             <AppText
               type="bold"
-              style={[styles.amountValue, { color: tc.success }]}
+              className="text-[12px] text-text text-center"
+              style={{ color: tc.success }}
             >
               {formatDisplay(totalRaised)}
             </AppText>
           </View>
 
-          <View style={styles.amountDivider} />
+          <View className="w-px bg-surface-alt" />
 
-          <View style={styles.amountBox}>
-            <AppText style={styles.amountLabel}>Remaining</AppText>
+          <View className="flex-1 items-center px-1">
+            <AppText className="text-[10px] text-text-muted mb-0.5 uppercase">Remaining</AppText>
             <AppText
               type="bold"
-              style={[
-                styles.amountValue,
-                { color: isGoalReached ? tc.success : tc.danger },
-              ]}
+              className="text-[12px] text-text text-center"
+              style={{ color: isGoalReached ? tc.success : tc.danger }}
             >
               {isGoalReached ? "0" : formatDisplay(remaining)}
             </AppText>
@@ -470,23 +463,23 @@ const DonationCampaignPage = () => {
         </View>
 
         {/* ========== FOOTER / ACTION BUTTON ========== */}
-        <View style={styles.cardFooter}>
+        <View className="flex-row justify-end items-center pt-2.5 border-t border-t-border">
           {isGoalReached ? (
-            <View style={styles.completedBadge}>
+            <View className="bg-success-soft py-1.5 px-2.5 rounded-[8px] flex-row items-center gap-1 border border-success-soft">
               <CheckCircle2 size={14} color={tc.success} />
-              <AppText type="bold" style={styles.completedText}>
+              <AppText type="bold" className="text-success text-[12px]">
                 Goal Met
               </AppText>
             </View>
           ) : (
             <TouchableOpacity
-              style={styles.donateCTA}
+              className="bg-danger py-2 px-3 rounded-[8px] flex-row items-center gap-1.5"
               onPress={() => {
                 setSelectedCampaign(item);
                 setDonateModalVisible(true);
               }}
             >
-              <AppText type="bold" style={styles.donateCTAText}>
+              <AppText type="bold" className="text-white text-[12px]">
                 Contribute Now
               </AppText>
               <ChevronRight size={14} color="#FFF" />
@@ -498,56 +491,53 @@ const DonationCampaignPage = () => {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: tc.surfaceAlt }}>
+    <View className="flex-1" style={{ backgroundColor: tc.surfaceAlt }}>
       {isLoading && (
         <View style={styles.loadingOverlay}>
-          <View style={styles.loadingCard}>
+          <View className="bg-card p-6 rounded-[12px] items-center border border-border">
             <ActivityIndicator size="large" color={tc.primary} />
-            <AppText type="bold" style={{ marginTop: 12, color: tc.text }}>
+            <AppText type="bold" className="mt-3" style={{ color: tc.text }}>
               Loading...
             </AppText>
           </View>
         </View>
       )}
 
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView className="flex-1 bg-surface">
+        <View className="flex-row items-center justify-between px-4 py-3 bg-background border-b border-b-border">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.backBtn}
+            className="p-1"
           >
             <ArrowLeft size={22} color={tc.text} />
           </TouchableOpacity>
-          <View style={{ alignItems: "center", flex: 1, marginHorizontal: 10 }}>
-            <AppText type="bold" style={styles.headerTitle}>
+          <View className="items-center flex-1 mx-2.5">
+            <AppText type="bold" className="text-[16px] text-text">
               Donations
             </AppText>
-            <AppText style={styles.headerSub} numberOfLines={1}>
+            <AppText className="text-[11px] text-text-muted mt-px" numberOfLines={1}>
               {familyName}
             </AppText>
           </View>
           <TouchableOpacity
-            style={styles.currencyToggle}
+            className="flex-row items-center bg-card px-2.5 py-1.5 rounded-[8px] border border-border gap-1"
             onPress={() => setCurrencyModalVisible(true)}
           >
-            <AppText style={{ fontSize: 16 }}>{currency.flag}</AppText>
+            <AppText className="text-[16px]">{currency.flag}</AppText>
             <ChevronDown size={12} color={tc.textSecondary} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.tabContainer}>
+        <View className="flex-row bg-card p-1 mx-4 mt-3 rounded-[10px] border border-border">
           {["all", "created"].map((t) => (
             <TouchableOpacity
               key={t}
               onPress={() => setActiveTab(t as any)}
-              style={[styles.tab, activeTab === t && styles.activeTab]}
+              className={`flex-1 py-2 items-center rounded-[8px] ${activeTab === t ? "bg-text" : ""}`}
             >
               <AppText
                 type="bold"
-                style={[
-                  styles.tabText,
-                  activeTab === t && styles.activeTabText,
-                ]}
+                className={`text-[12px] ${activeTab === t ? "text-background" : "text-text-muted"}`}
               >
                 {t === "all" ? "All Campaigns" : "Created By You"}
               </AppText>
@@ -559,7 +549,7 @@ const DonationCampaignPage = () => {
           data={filteredCampaigns}
           keyExtractor={(item) => item._id}
           renderItem={renderItem}
-          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          contentContainerClassName="p-4 pb-25"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -568,7 +558,7 @@ const DonationCampaignPage = () => {
             />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
+            <View className="items-center justify-center py-10">
               <AppText style={{ color: tc.placeholder }}>No campaigns yet.</AppText>
             </View>
           }
@@ -576,7 +566,7 @@ const DonationCampaignPage = () => {
 
         {isOwner && (
           <TouchableOpacity
-            style={styles.fab}
+            className="absolute bottom-24 right-5 w-13 h-13 rounded-[26px] bg-primary justify-center items-center border border-primary"
             onPress={() => openCampaignModal()}
           >
             <Plus size={24} color="#FFF" />
@@ -598,55 +588,53 @@ const DonationCampaignPage = () => {
           animationType="slide"
           presentationStyle="pageSheet"
         >
-          <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
+          <SafeAreaView className="flex-1" style={{ backgroundColor: tc.card }}>
             <KeyboardAvoidingView
               behavior={Platform.OS === "ios" ? "padding" : "height"}
-              style={{ flex: 1 }}
+              className="flex-1"
             >
-              <View style={styles.modalHeader}>
-                <AppText type="bold" style={styles.modalTitle}>
+              <View className="flex-row justify-between items-center p-4 border-b border-b-border mb-3">
+                <AppText type="bold" className="text-[16px] text-text">
                   {editingItem ? "Edit Campaign" : "New Campaign"} (
                   {currency.code})
                 </AppText>
                 <TouchableOpacity
                   onPress={() => setCampaignModalVisible(false)}
-                  style={styles.closeBtn}
+                  className="p-1"
                 >
                   <X size={20} color={tc.text} />
                 </TouchableOpacity>
               </View>
               <ScrollView
                 showsVerticalScrollIndicator={false}
-                style={{ paddingHorizontal: 20 }}
+                className="px-5"
               >
-                <AppText style={styles.label}>Contribution Name *</AppText>
+                <AppText className="text-[12px] text-text-secondary mb-1.5 mt-3">Contribution Name *</AppText>
                 <TextInput
                   placeholderTextColor={tc.placeholder}
-                  style={styles.input}
+                  className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text"
                   value={title}
                   onChangeText={setTitle}
                   placeholder="e.g. Medical Bill Support"
                 />
-                <AppText style={styles.label}>Purpose *</AppText>
+                <AppText className="text-[12px] text-text-secondary mb-1.5 mt-3">Purpose *</AppText>
                 <TextInput
                   placeholderTextColor={tc.placeholder}
-                  style={[
-                    styles.input,
-                    { height: 90, textAlignVertical: "top", paddingTop: 12 },
-                  ]}
+                  className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text h-22.5 pt-3"
+                  style={{ textAlignVertical: "top" }}
                   value={purpose}
                   onChangeText={setPurpose}
                   multiline
                   placeholder="Enter a detailed purpose..."
                 />
-                <View style={{ flexDirection: "row", gap: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <AppText style={styles.label}>
+                <View className="flex-row gap-3">
+                  <View className="flex-1">
+                    <AppText className="text-[12px] text-text-secondary mb-1.5 mt-3">
                       Target ({currency.symbol})
                     </AppText>
                     <TextInput
                       placeholderTextColor={tc.placeholder}
-                      style={styles.input}
+                      className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text"
                       value={targetAmount}
                       onChangeText={setTargetAmount}
                    
@@ -654,13 +642,13 @@ const DonationCampaignPage = () => {
                       placeholder="0.00"
                     />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <AppText style={styles.label}>
+                  <View className="flex-1">
+                    <AppText className="text-[12px] text-text-secondary mb-1.5 mt-3">
                       Min ({currency.symbol})
                     </AppText>
                     <TextInput
                       placeholderTextColor={tc.placeholder}
-                      style={styles.input}
+                      className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text"
                       value={minimumDonation}
                       onChangeText={setMinimumDonation}
                       keyboardType="numeric"
@@ -668,20 +656,20 @@ const DonationCampaignPage = () => {
                     />
                   </View>
                 </View>
-                <View style={styles.accountSection}>
-                  <AppText type="bold" style={styles.sectionTitle}>
+                <View className="mt-3 p-3 bg-card rounded-[8px] border border-border">
+                  <AppText type="bold" className="text-[13px] text-text">
                     Receiving Account Details
                   </AppText>
                   <TextInput
                     placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { marginTop: 8 }]}
+                    className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text mt-2"
                     value={bankName}
                     onChangeText={setBankName}
                     placeholder="Bank Name"
                   />
                   <TextInput
                     placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { marginTop: 10 }]}
+                    className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text mt-2.5"
                     value={accountNumber}
                     onChangeText={setAccountNumber}
                     placeholder="Account Number"
@@ -689,21 +677,21 @@ const DonationCampaignPage = () => {
                   />
                   <TextInput
                     placeholderTextColor={tc.placeholder}
-                    style={[styles.input, { marginTop: 10 }]}
+                    className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text mt-2.5"
                     value={accountName}
                     onChangeText={setAccountName}
                     placeholder="Account Name"
                   />
                 </View>
                 <TouchableOpacity
-                  style={styles.submitBtn}
+                  className="bg-text py-3 rounded-[8px] items-center mt-5"
                   onPress={handleSaveCampaign}
                 >
                   <AppText type="bold" style={{ color: tc.background }}>
                     Save Campaign
                   </AppText>
                 </TouchableOpacity>
-                <View style={{ height: 40 }} />
+                <View className="h-10" />
               </ScrollView>
             </KeyboardAvoidingView>
           </SafeAreaView>
@@ -715,97 +703,93 @@ const DonationCampaignPage = () => {
           animationType="slide"
           presentationStyle="pageSheet"
         >
-          <SafeAreaView style={{ flex: 1, backgroundColor: tc.card }}>
+          <SafeAreaView className="flex-1" style={{ backgroundColor: tc.card }}>
             <KeyboardAvoidingView
               behavior={Platform.OS === "ios" ? "padding" : "height"}
-              style={{ flex: 1 }}
+              className="flex-1"
             >
-              <View style={styles.modalHeader}>
-                <AppText type="bold" style={styles.modalTitle}>
+              <View className="flex-row justify-between items-center p-4 border-b border-b-border mb-3">
+                <AppText type="bold" className="text-[16px] text-text">
                   Make Contribution
                 </AppText>
                 <TouchableOpacity
                   onPress={() => setDonateModalVisible(false)}
-                  style={styles.closeBtn}
+                  className="p-1"
                 >
                   <X size={20} color={tc.text} />
                 </TouchableOpacity>
               </View>
               <ScrollView
                 showsVerticalScrollIndicator={false}
-                style={{ paddingHorizontal: 20 }}
+                className="px-5"
               >
-                <View style={styles.paymentInfoCard}>
-                  <AppText type="bold" style={styles.paymentTitle}>
+                <View className="bg-card rounded-[8px] p-3.5 border border-border mb-3">
+                  <AppText type="bold" className="text-[12px] text-text-secondary mb-1">
                     Transfer to Account:
                   </AppText>
-                  <AppText style={styles.paymentBank}>
+                  <AppText className="text-[12px] text-text-muted">
                     {selectedCampaign?.accountDetails?.bankName}
                   </AppText>
-                  <AppText type="bold" style={styles.mainAccountNumber}>
+                  <AppText type="bold" className="text-[18px] text-text my-1">
                     {selectedCampaign?.accountDetails?.accountNumber}
                   </AppText>
-                  <AppText style={styles.paymentAccountName}>
+                  <AppText className="text-[12px] text-text-muted">
                     {selectedCampaign?.accountDetails?.accountName}
                   </AppText>
                 </View>
 
-                <View style={styles.instructionContainer}>
+                <View className="flex-row items-center bg-success-soft p-2.5 rounded-[8px] border border-success-soft gap-2 mb-3">
                   <ShieldCheck size={16} color={tc.success} />
-                  <AppText style={styles.instructionText}>
+                  <AppText className="text-[12px] text-success flex-1">
                     Make transfer to the account above and upload receipt.
                   </AppText>
                 </View>
 
-                <AppText style={styles.label}>
+                <AppText className="text-[12px] text-text-secondary mb-1.5 mt-3">
                   Amount Sent ({currency.symbol}) *
                 </AppText>
                 <TextInput
                   placeholderTextColor={tc.placeholder}
-                  style={styles.input}
+                  className="bg-card border border-border rounded-[8px] px-3 py-2.5 text-[14px] text-text"
                   value={donationAmount}
                   onChangeText={setDonationAmount}
                   keyboardType="numeric"
                   placeholder="0.00"
                 />
-                <AppText style={styles.minNote}>
+                <AppText className="text-[11px] text-text-muted mt-1">
                   Minimum contribution:{" "}
                   {formatDisplay(selectedCampaign?.minimumDonation)}
                 </AppText>
 
-                <AppText style={styles.label}>Proof of Payment *</AppText>
-                <TouchableOpacity style={styles.uploadBox} onPress={pickImage}>
+                <AppText className="text-[12px] text-text-secondary mb-1.5 mt-3">Proof of Payment *</AppText>
+                <TouchableOpacity className="h-30 bg-card border border-border border-dashed rounded-[8px] justify-center items-center mt-1 overflow-hidden" onPress={pickImage}>
                   {paymentProof ? (
                     <Image
                       source={{ uri: paymentProof.uri }}
+                      className="w-full h-full"
                       style={styles.proofImage}
                     />
                   ) : (
-                    <View style={{ alignItems: "center", gap: 6 }}>
+                    <View className="items-center gap-1.5">
                       <Upload size={22} color={tc.textMuted} />
-                      <AppText style={styles.uploadText}>
+                      <AppText className="text-[12px] text-text-muted">
                         Tap to select receipt image
                       </AppText>
                     </View>
                   )}
                 </TouchableOpacity>
 
-                <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+                <View className="flex-row gap-2.5 mt-4">
                   {["NAMED", "ANONYMOUS"].map((p) => (
                     <TouchableOpacity
                       key={p}
                       onPress={() => setDisplayPreference(p as any)}
-                      style={[
-                        styles.prefBtn,
-                        displayPreference === p && styles.prefBtnActive,
-                      ]}
+                      className={`flex-1 py-2.5 items-center rounded-[8px] border ${displayPreference === p ? "border-text bg-text" : "border-border bg-card"}`}
                     >
                       <AppText
                         type={displayPreference === p ? "bold" : "regular"}
-                        style={{
-                          color: displayPreference === p ? tc.background : tc.textSecondary,
-                          fontSize: 13,
-                        }}
+                        className="text-[13px]"
+                        style={{ color: displayPreference === p ? tc.background : tc.textSecondary }}
                       >
                         {p === "NAMED" ? "Show Name" : "Anonymous"}
                       </AppText>
@@ -814,17 +798,15 @@ const DonationCampaignPage = () => {
                 </View>
 
                 <TouchableOpacity
-                  style={[
-                    styles.submitBtn,
-                    { backgroundColor: tc.danger, marginTop: 24 },
-                  ]}
+                  className="bg-text py-3 rounded-[8px] items-center mt-6"
+                  style={{ backgroundColor: tc.danger }}
                   onPress={handleManualContribute}
                 >
-                  <AppText type="bold" style={{ color: "#FFF" }}>
+                  <AppText type="bold" className="text-white">
                     Submit Payment Proof
                   </AppText>
                 </TouchableOpacity>
-                <View style={{ height: 40 }} />
+                <View className="h-10" />
               </ScrollView>
             </KeyboardAvoidingView>
           </SafeAreaView>
@@ -836,7 +818,6 @@ const DonationCampaignPage = () => {
 
 const useStyles = makeThemedStyles((c) => {
   return {
-  container: { flex: 1, backgroundColor: c.surface },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.5)",
@@ -844,302 +825,8 @@ const useStyles = makeThemedStyles((c) => {
     justifyContent: "center",
     alignItems: "center",
   },
-  loadingCard: {
-    backgroundColor: c.card,
-    padding: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: c.background,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-  },
-  backBtn: {
-    padding: 4,
-  },
-  headerTitle: { fontSize: 16, color: c.text },
-  headerSub: { fontSize: 11, color: c.textMuted, marginTop: 1 },
-  currencyToggle: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: c.border,
-    gap: 4,
-  },
-  tabContainer: {
-    flexDirection: "row",
-    backgroundColor: c.card,
-    padding: 4,
-    marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  tab: { flex: 1, paddingVertical: 8, alignItems: "center", borderRadius: 8 },
-  activeTab: { backgroundColor: c.text },
-  tabText: { color: c.textMuted, fontSize: 12 },
-  activeTabText: { color: c.background },
-  fab: {
-    position: "absolute",
-    bottom: 96,
-    right: 20,
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: c.primary,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: c.primary,
-  },
-  card: {
-    backgroundColor: c.card,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  cardDisabled: {
-    backgroundColor: c.card,
-    borderColor: c.border,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 10,
-  },
-  cardHeaderLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    gap: 10,
-  },
-  cardHeaderActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  iconButton: {
-    padding: 4,
-  },
-  heartCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: c.dangerSoft,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: c.dangerSoft,
-  },
-  cardTitle: { fontSize: 15, color: c.text, marginBottom: 2 },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  metaText: { fontSize: 10, color: c.placeholder },
-  metaDot: { fontSize: 10, color: c.placeholder, marginHorizontal: 2 },
-  cardDesc: {
-    fontSize: 13,
-    color: c.textSecondary,
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  progressSection: { marginBottom: 14 },
-  progressLabelRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 6,
-  },
-  progressLabel: { fontSize: 11, color: c.textMuted },
-  progressPercentage: { fontSize: 11 },
-  progressContainer: {
-    height: 6,
-    backgroundColor: c.surfaceAlt,
-    borderRadius: 3,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  progressBar: { height: "100%" },
 
-  amountsGrid: {
-    flexDirection: "row",
-    backgroundColor: c.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: c.border,
-    paddingVertical: 10,
-    marginBottom: 12,
-  },
-  amountBox: {
-    flex: 1,
-    alignItems: "center",
-    paddingHorizontal: 4,
-  },
-  amountDivider: {
-    width: 1,
-    backgroundColor: c.surfaceAlt,
-  },
-  amountLabel: {
-    fontSize: 10,
-    color: c.textMuted,
-    marginBottom: 2,
-    textTransform: "uppercase",
-  },
-  amountValue: {
-    fontSize: 12,
-    color: c.text,
-    textAlign: "center",
-  },
-
-  cardFooter: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: c.border,
-  },
-  donateCTA: {
-    backgroundColor: c.danger,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  donateCTAText: { color: "#FFF", fontSize: 12 },
-  completedBadge: {
-    backgroundColor: c.successSoft,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    borderWidth: 1,
-    borderColor: c.successSoft,
-  },
-  completedText: { color: c.success, fontSize: 12 },
-  emptyContainer: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 40,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
-    marginBottom: 12,
-  },
-  modalTitle: { fontSize: 16, color: c.text },
-  closeBtn: { padding: 4 },
-  label: { fontSize: 12, color: c.textSecondary, marginBottom: 6, marginTop: 12 },
-  input: {
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: c.text,
-  },
-  accountSection: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: c.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  sectionTitle: { fontSize: 13, color: c.text },
-  submitBtn: {
-    backgroundColor: c.text,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: "center",
-    marginTop: 20,
-  },
-  paymentInfoCard: {
-    backgroundColor: c.card,
-    borderRadius: 8,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: c.border,
-    marginBottom: 12,
-  },
-  paymentTitle: { fontSize: 12, color: c.textSecondary, marginBottom: 4 },
-  paymentBank: { fontSize: 12, color: c.textMuted },
-  mainAccountNumber: { fontSize: 18, color: c.text, marginVertical: 4 },
-  paymentAccountName: { fontSize: 12, color: c.textMuted },
-  instructionContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.successSoft,
-    padding: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: c.successSoft,
-    gap: 8,
-    marginBottom: 12,
-  },
-  instructionText: { fontSize: 12, color: c.success, flex: 1 },
-  minNote: { fontSize: 11, color: c.textMuted, marginTop: 4 },
-  uploadBox: {
-    height: 120,
-    backgroundColor: c.card,
-    borderWidth: 1,
-    borderColor: c.border,
-    borderStyle: "dashed",
-    borderRadius: 8,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 4,
-    overflow: "hidden",
-  },
-  proofImage: { width: "100%", height: "100%", resizeMode: "cover" },
-  uploadText: { fontSize: 12, color: c.textMuted },
-  prefBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    alignItems: "center",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.card,
-  },
-  prefBtnActive: {
-    backgroundColor: c.text,
-    borderColor: c.text,
-  },
+  proofImage: { resizeMode: "cover" },
 };
 });
 

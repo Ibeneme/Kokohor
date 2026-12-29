@@ -3,10 +3,12 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
 import { Platform, useColorScheme as useSystemColorScheme } from "react-native";
+import { setTheme } from "react-native-headwind";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { THEMES, ThemeColors, ThemeMode, ThemeName } from "@/src/theme/tokens";
 import { fontFamily, typeStyle } from "@/src/theme/typography";
@@ -83,6 +85,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     mode === "system" ? (systemScheme === "dark" ? "dark" : "light") : mode;
   const resolvedScheme: "light" | "dark" = themeName;
   const colors = THEMES[themeName];
+
+  // className colours: the .theme-* blocks in global.css.
+  useLayoutEffect(() => {
+    setTheme(themeName === "dark" ? "dark" : Platform.OS === "web" ? "web" : null);
+  }, [themeName]);
 
   // Browsers paint the areas around the app (status bar, home indicator,
   // overscroll) from these, so they have to follow the theme too.

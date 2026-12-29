@@ -37,7 +37,6 @@ import axiosInstance from "@/src/redux/services/axiosInstance";
 import { fetchUserProfile } from "@/src/redux/slices/userSlice";
 import { useSocket } from "@/src/contexts/SocketProvider";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { appAlert } from "@/src/ui/Dialog";
 const ROLES = ["Member", "Moderator", "Admin"] as const;
@@ -92,7 +91,6 @@ const AVATAR_COLORS = [
 ];
 
 const FamilyMembersPage = () => {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const moderation = useSelector((state: RootState) => state.moderation);
   const [muteTarget, setMuteTarget] = useState<{ id: string; name: string } | null>(null);
@@ -366,9 +364,9 @@ const FamilyMembersPage = () => {
 
   if (loading && !refreshing) {
     return (
-      <View style={styles.loaderContainer}>
+      <View className="flex-1 justify-center items-center bg-surface-alt">
         <ActivityIndicator size="large" color={tc.primary} />
-        <AppText style={{ marginTop: 12, color: tc.textMuted }}>
+        <AppText className="mt-3" style={{ color: tc.textMuted }}>
           Loading members...
         </AppText>
       </View>
@@ -376,12 +374,12 @@ const FamilyMembersPage = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-surface" edges={["top"]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View className="flex-row justify-between items-center px-4 py-2">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.headerBtn}
+          className="w-10.5 h-10.5 rounded-[21px] bg-card items-center justify-center"
         >
           <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
@@ -389,24 +387,24 @@ const FamilyMembersPage = () => {
         {canEdit ? (
           <TouchableOpacity
             onPress={() => setEditMode(!editMode)}
-            style={[styles.headerBtn, editMode && styles.headerBtnActive]}
+            className={`w-10.5 h-10.5 rounded-[21px] items-center justify-center ${editMode ? "bg-primary-soft" : "bg-card"}`}
           >
             <Edit2 size={20} color={editMode ? tc.primary : tc.text} />
           </TouchableOpacity>
         ) : (
-          <View style={{ width: 42 }} />
+          <View className="w-10.5" />
         )}
       </View>
 
       {/* Floating Add (visual only for now) */}
       {canEdit && (
-        <TouchableOpacity style={styles.fab} activeOpacity={0.85}>
+        <TouchableOpacity className="absolute top-14.5 right-5 w-12 h-12 rounded-[24px] bg-card items-center justify-center z-10" activeOpacity={0.85}>
           <UserPlus size={22} color={tc.text} />
         </TouchableOpacity>
       )}
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="pb-12"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -417,27 +415,21 @@ const FamilyMembersPage = () => {
         }
       >
         {/* Avatar Stack Hero */}
-        <View style={styles.hero}>
-          <View style={styles.stackRow}>
+        <View className="items-center pt-3 pb-7">
+          <View className="flex-row items-center mb-4.5">
             {members.slice(0, 5).map((m, i) => (
               <View
                 key={m._id}
-                style={[
-                  styles.stackAvatar,
-                  {
-                    backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length],
-                    marginLeft: i === 0 ? 0 : -14,
-                    zIndex: 5 - i,
-                  },
-                ]}
+                className={`w-13 h-13 rounded-[26px] border-3 border-border items-center justify-center overflow-hidden ${i === 0 ? "ml-0" : "-ml-3.5"}`}
+                style={{ backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length], zIndex: 5 - i }}
               >
                 {m.profilePicture ? (
                   <Image
                     source={{ uri: m.profilePicture }}
-                    style={styles.stackImg}
+                    className="w-full h-full"
                   />
                 ) : (
-                  <AppText type="bold" style={styles.stackInitials}>
+                  <AppText type="bold" className="text-[16px] text-text">
                     {getInitials(m)}
                   </AppText>
                 )}
@@ -445,24 +437,24 @@ const FamilyMembersPage = () => {
             ))}
           </View>
 
-          <AppText type="bold" style={styles.heroTitle}>
+          <AppText type="bold" className="text-[28px] text-text tracking-[-0.5px]">
             {familyName || "Family"}
           </AppText>
-          <AppText style={styles.heroSub}>
+          <AppText className="text-[15px] text-text-muted mt-1">
             {members.length} member{members.length !== 1 ? "s" : ""}
           </AppText>
         </View>
 
         {editMode && (
           <TouchableOpacity
-            style={[styles.saveBtn, saving && { opacity: 0.6 }]}
+            className={`mx-5 mb-4 bg-primary py-3.5 rounded-[14px] items-center ${saving ? "opacity-60" : ""}`}
             onPress={saveAllChanges}
             disabled={saving}
           >
             {saving ? (
               <ActivityIndicator size="small" color={tc.text} />
             ) : (
-              <AppText type="bold" style={styles.saveBtnText}>
+              <AppText type="bold" className="text-text text-[16px]">
                 Save Changes
               </AppText>
             )}
@@ -470,11 +462,11 @@ const FamilyMembersPage = () => {
         )}
 
         {error && members.length === 0 && (
-          <AppText style={styles.errorText}>{error}</AppText>
+          <AppText className="text-center text-danger mt-5">{error}</AppText>
         )}
 
         {/* Members List – Apple style */}
-        <View style={styles.listCard}>
+        <View className="mx-4 bg-card rounded-[18px] overflow-hidden">
           {members.map((member, index) => {
             const isMe =
               user?._id === member.userId || user?._id === member._id;
@@ -496,7 +488,7 @@ const FamilyMembersPage = () => {
             return (
               <View key={member._id}>
                 <TouchableOpacity
-                  style={styles.memberRow}
+                  className="flex-row items-center py-3.5 px-4"
                   activeOpacity={0.7}
                   onPress={() => {
                     if (!editMode && !isMe && !member.suspended) {
@@ -506,43 +498,38 @@ const FamilyMembersPage = () => {
                 >
                   {/* Avatar */}
                   <View
-                    style={[
-                      styles.rowAvatar,
-                      {
+                    className="w-11 h-11 rounded-[22px] items-center justify-center overflow-hidden relative"
+                    style={{
                         backgroundColor:
                           AVATAR_COLORS[index % AVATAR_COLORS.length],
-                      },
-                    ]}
+                      }}
                   >
                     {member.profilePicture ? (
                       <Image
                         source={{ uri: member.profilePicture }}
-                        style={styles.rowAvatarImg}
+                        className="w-full h-full"
                       />
                     ) : (
-                      <AppText type="bold" style={styles.rowInitials}>
+                      <AppText type="bold" className="text-[15px] text-text">
                         {getInitials(member)}
                       </AppText>
                     )}
                     {/* Online green dot */}
                     {showOnline && !member.suspended && (
-                      <View style={styles.onlineDot} />
+                      <View className="absolute bottom-0 right-0 w-3 h-3 rounded-[6px] bg-success border-2 border-card" />
                     )}
                   </View>
 
                   {/* Info */}
-                  <View style={styles.rowInfo}>
+                  <View className="flex-1 ml-3.5">
                     <AppText
                       type="bold"
-                      style={[
-                        styles.rowName,
-                        member.suspended && styles.suspendedText,
-                      ]}
+                      className={`text-[16px] ${member.suspended ? "text-placeholder" : "text-text"} ${member.suspended ? "line-through" : ""}`}
                     >
                       {member.firstName} {member.lastName}
                       {isMe ? " (You)" : ""}
                     </AppText>
-                    <AppText style={styles.rowRole}>
+                    <AppText className="text-[13px] text-text-muted mt-0.5">
                       {member.suspended
                         ? "Suspended"
                         : showOnline
@@ -555,7 +542,7 @@ const FamilyMembersPage = () => {
                   {!editMode && !isMe && !member.suspended && (
                     <TouchableOpacity
                       hitSlop={10}
-                      style={{ paddingHorizontal: 6 }}
+                      className="px-1.5"
                       onPress={() => handleMemberPress(member)}
                       accessibilityRole="button"
                       accessibilityLabel={`Message ${member.firstName || "member"}`}
@@ -566,7 +553,7 @@ const FamilyMembersPage = () => {
                   {!editMode && !isMe && (
                     <TouchableOpacity
                       hitSlop={10}
-                      style={{ paddingHorizontal: 6 }}
+                      className="px-1.5"
                       onPress={() =>
                         setMuteTarget({
                           id: String(memberId),
@@ -588,22 +575,16 @@ const FamilyMembersPage = () => {
 
                 {/* Edit Mode extras */}
                 {canEditThis && (
-                  <View style={styles.editSection}>
-                    <View style={styles.roleRow}>
+                  <View className="px-4 pb-4">
+                    <View className="flex-row gap-2 mb-2.5">
                       {ROLES.map((r) => (
                         <TouchableOpacity
                           key={r}
                           onPress={() => handleRoleChange(member._id, r)}
-                          style={[
-                            styles.roleChip,
-                            member.role === r && styles.roleChipActive,
-                          ]}
+                          className={`flex-1 py-2 rounded-[10px] items-center ${member.role === r ? "bg-primary" : "bg-surface-alt"}`}
                         >
                           <AppText
-                            style={[
-                              styles.roleChipText,
-                              member.role === r && styles.roleChipTextActive,
-                            ]}
+                            className={`text-[13px] font-semibold ${member.role === r ? "text-text" : "text-text-muted"}`}
                           >
                             {r}
                           </AppText>
@@ -612,36 +593,33 @@ const FamilyMembersPage = () => {
                     </View>
 
                     <TouchableOpacity
-                      style={[
-                        styles.suspendBtn,
-                        member.suspended && styles.unsuspendBtn,
-                      ]}
+                      className={`flex-row items-center justify-center gap-2 py-2.5 rounded-[12px] ${member.suspended ? "bg-success-soft" : "bg-danger-soft"}`}
                       onPress={() => handleToggleSuspension(member)}
                     >
                       {member.suspended ? (
                         <>
                           <UserCheck size={16} color={tc.success} />
-                          <AppText style={styles.unsuspendText}>
+                          <AppText className="text-success font-semibold text-[13px]">
                             Unsuspend
                           </AppText>
                         </>
                       ) : (
                         <>
                           <UserX size={16} color={tc.danger} />
-                          <AppText style={styles.suspendText}>Suspend</AppText>
+                          <AppText className="text-danger font-semibold text-[13px]">Suspend</AppText>
                         </>
                       )}
                     </TouchableOpacity>
                   </View>
                 )}
 
-                {!isLast && <View style={styles.divider} />}
+                {!isLast && <View className="h-px bg-surface-alt ml-18.5" />}
               </View>
             );
           })}
         </View>
 
-        <AppText style={styles.footerNote}>
+        <AppText className="text-center text-[13px] text-placeholder mt-5 mx-8 leading-[18px]">
           See what family members can access and share, and manage roles &
           permissions.
         </AppText>
@@ -656,241 +634,5 @@ const FamilyMembersPage = () => {
     </SafeAreaView>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-  container: {
-    flex: 1,
-    backgroundColor: c.surface,
-  },
-  loaderContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: c.surfaceAlt,
-  },
-
-  // Header
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  headerBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: c.card,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerBtnActive: {
-    backgroundColor: c.primarySoft,
-  },
-
-  // FAB
-  fab: {
-    position: "absolute",
-    top: 58,
-    right: 20,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: c.card,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 10,
-  },
-
-  scrollContent: {
-    paddingBottom: 48,
-  },
-
-  // Hero
-  hero: {
-    alignItems: "center",
-    paddingTop: 12,
-    paddingBottom: 28,
-  },
-  stackRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 18,
-  },
-  stackAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 3,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  stackImg: {
-    width: "100%",
-    height: "100%",
-  },
-  stackInitials: {
-    fontSize: 16,
-    color: c.text,
-  },
-  heroTitle: {
-    fontSize: 28,
-    color: c.text,
-    letterSpacing: -0.5,
-  },
-  heroSub: {
-    fontSize: 15,
-    color: c.textMuted,
-    marginTop: 4,
-  },
-
-  // Save
-  saveBtn: {
-    marginHorizontal: 20,
-    marginBottom: 16,
-    backgroundColor: c.primary,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: "center",
-  },
-  saveBtnText: {
-    color: c.text,
-    fontSize: 16,
-  },
-
-  // List Card
-  listCard: {
-    marginHorizontal: 16,
-    backgroundColor: c.card,
-    borderRadius: 18,
-    overflow: "hidden",
-  },
-  memberRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  rowAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    position: "relative",
-  },
-  rowAvatarImg: {
-    width: "100%",
-    height: "100%",
-  },
-  rowInitials: {
-    fontSize: 15,
-    color: c.text,
-  },
-  onlineDot: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: c.success,
-    borderWidth: 2,
-    borderColor: c.card,
-  },
-  rowInfo: {
-    flex: 1,
-    marginLeft: 14,
-  },
-  rowName: {
-    fontSize: 16,
-    color: c.text,
-  },
-  rowRole: {
-    fontSize: 13,
-    color: c.textMuted,
-    marginTop: 2,
-  },
-  suspendedText: {
-    color: c.placeholder,
-    textDecorationLine: "line-through",
-  },
-  divider: {
-    height: 1,
-    backgroundColor: c.surfaceAlt,
-    marginLeft: 74,
-  },
-
-  // Edit extras
-  editSection: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  roleRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 10,
-  },
-  roleChip: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: c.surfaceAlt,
-    alignItems: "center",
-  },
-  roleChipActive: {
-    backgroundColor: c.primary,
-  },
-  roleChipText: {
-    fontSize: 13,
-    color: c.textMuted,
-    fontWeight: "600",
-  },
-  roleChipTextActive: {
-    color: c.text,
-  },
-  suspendBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: c.dangerSoft,
-  },
-  unsuspendBtn: {
-    backgroundColor: c.successSoft,
-  },
-  suspendText: {
-    color: c.danger,
-    fontWeight: "600",
-    fontSize: 13,
-  },
-  unsuspendText: {
-    color: c.success,
-    fontWeight: "600",
-    fontSize: 13,
-  },
-
-  footerNote: {
-    textAlign: "center",
-    fontSize: 13,
-    color: c.placeholder,
-    marginTop: 20,
-    marginHorizontal: 32,
-    lineHeight: 18,
-  },
-  errorText: {
-    textAlign: "center",
-    color: c.danger,
-    marginTop: 20,
-  },
-};
-});
 
 export default FamilyMembersPage;

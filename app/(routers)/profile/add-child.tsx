@@ -14,14 +14,12 @@ import { ChevronLeft, Calendar, MailCheck } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { TextInput } from "@/src/ui/TextInput";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { inviteChild } from "@/src/services/parental";
 
 type AgeMode = "age" | "dob";
 
 export default function AddChildScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
 
@@ -83,35 +81,35 @@ export default function AddChildScreen() {
 
   if (sentTo) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+      <SafeAreaView className="flex-1 bg-background">
+        <View className="flex-row items-center justify-between px-3 py-2.5">
+          <TouchableOpacity onPress={() => router.back()} className="p-2 w-10">
             <ChevronLeft size={24} color={tc.text} />
           </TouchableOpacity>
-          <AppText type="bold" style={styles.headerTitle}>
+          <AppText type="bold" className="text-[17px] text-text">
             Code sent
           </AppText>
-          <View style={{ width: 40 }} />
+          <View className="w-10" />
         </View>
-        <View style={styles.doneWrap}>
-          <View style={styles.doneIcon}>
+        <View className="items-center px-7 pt-10 gap-2.5">
+          <View className="w-16 h-16 rounded-[32px] bg-surface border border-border items-center justify-center mb-1.5">
             <MailCheck size={28} color={tc.primary} />
           </View>
-          <AppText type="bold" style={styles.doneTitle}>
+          <AppText type="bold" className="text-[18px] text-text">
             Check their email
           </AppText>
-          <AppText style={styles.doneText}>
+          <AppText className="text-[14px] text-text-secondary text-center leading-[20px]">
             We've sent a 6-digit code to {sentTo}. They'll enter it in Kokohor to verify
             their email, then finish setting up their name and picture.
           </AppText>
-          <AppText style={styles.doneHint}>
+          <AppText className="text-[12.5px] text-text-muted text-center mt-1">
             The code expires in 15 minutes. You can resend it from Parental Controls.
           </AppText>
           <TouchableOpacity
-            style={styles.primaryBtn}
+            className="bg-primary h-13 rounded-[14px] items-center justify-center mt-6.5"
             onPress={() => router.replace("/(routers)/profile/parental-controls" as any)}
           >
-            <AppText type="bold" style={styles.primaryBtnText}>
+            <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
               Back to Parental Controls
             </AppText>
           </TouchableOpacity>
@@ -121,32 +119,32 @@ export default function AddChildScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-3 py-2.5">
+        <TouchableOpacity onPress={() => router.back()} className="p-2 w-10">
           <ChevronLeft size={24} color={tc.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={styles.headerTitle}>
+        <AppText type="bold" className="text-[17px] text-text">
           Add a Child
         </AppText>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView
-          contentContainerStyle={styles.form}
+          contentContainerClassName="p-4 pb-12"
           keyboardShouldPersistTaps="handled"
         >
-          <AppText style={styles.intro}>
+          <AppText className="text-[13.5px] text-text-muted leading-[19px]">
             We'll email your child a verification code. Their age is required — it's
             what sets their safety limits and when their account becomes independent
             at 18.
           </AppText>
 
-          <AppText style={styles.label}>CHILD'S EMAIL</AppText>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">CHILD'S EMAIL</AppText>
           <TextInput
             value={email}
             onChangeText={setEmail}
@@ -154,36 +152,36 @@ export default function AddChildScreen() {
             placeholderTextColor={tc.placeholder}
             autoCapitalize="none"
             keyboardType="email-address"
-            style={styles.input}
+            className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[15px]"
           />
 
-          <AppText style={styles.label}>FIRST NAME (OPTIONAL)</AppText>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">FIRST NAME (OPTIONAL)</AppText>
           <TextInput
             value={firstName}
             onChangeText={setFirstName}
             placeholder="They can change this later"
             placeholderTextColor={tc.placeholder}
-            style={styles.input}
+            className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[15px]"
           />
 
-          <AppText style={styles.label}>AGE</AppText>
-          <View style={styles.modeRow}>
+          <AppText className="text-[11px] tracking-[1px] text-text-muted mt-5 mb-2">AGE</AppText>
+          <View className="flex-row gap-2 mb-2.5">
             <TouchableOpacity
-              style={[styles.modeChip, mode === "age" && styles.modeChipActive]}
+              className={`px-3.5 py-[9px] rounded-[12px] border ${mode === "age" ? "border-primary bg-primary" : "border-border bg-surface"}`}
               onPress={() => setMode("age")}
             >
               <AppText
-                style={[styles.modeText, mode === "age" && styles.modeTextActive]}
+                className={`text-[13px] ${mode === "age" ? "text-[#1A1A1A]" : "text-text"}`}
               >
                 Enter age
               </AppText>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.modeChip, mode === "dob" && styles.modeChipActive]}
+              className={`px-3.5 py-[9px] rounded-[12px] border ${mode === "dob" ? "border-primary bg-primary" : "border-border bg-surface"}`}
               onPress={() => setMode("dob")}
             >
               <AppText
-                style={[styles.modeText, mode === "dob" && styles.modeTextActive]}
+                className={`text-[13px] ${mode === "dob" ? "text-[#1A1A1A]" : "text-text"}`}
               >
                 Date of birth
               </AppText>
@@ -198,13 +196,13 @@ export default function AddChildScreen() {
               placeholderTextColor={tc.placeholder}
               keyboardType="number-pad"
               maxLength={2}
-              style={styles.input}
+              className="bg-input-background text-text rounded-[12px] px-3.5 py-3 text-[15px]"
             />
           ) : (
             <>
-              <TouchableOpacity style={styles.dateRow} onPress={() => setPicking(true)}>
+              <TouchableOpacity className="flex-row items-center gap-2.5 px-3.5 py-3.5 rounded-[12px] bg-surface border border-border" onPress={() => setPicking(true)}>
                 <Calendar size={17} color={tc.textMuted} />
-                <AppText style={styles.dateValue}>
+                <AppText className="text-[14.5px] text-text">
                   {dob ? dob.toLocaleDateString() : "Pick a date"}
                 </AppText>
               </TouchableOpacity>
@@ -223,7 +221,7 @@ export default function AddChildScreen() {
               )}
               {Platform.OS === "ios" && picking && (
                 <TouchableOpacity
-                  style={styles.doneBtn}
+                  className="self-end p-2.5"
                   onPress={() => setPicking(false)}
                 >
                   <AppText type="bold" style={{ color: tc.primary }}>
@@ -234,20 +232,20 @@ export default function AddChildScreen() {
             </>
           )}
 
-          <AppText style={styles.note}>
+          <AppText className="text-[12px] text-text-muted mt-2.5 leading-[17px]">
             Date of birth is more accurate — with it, the account graduates on their
             actual 18th birthday.
           </AppText>
 
           <TouchableOpacity
-            style={[styles.primaryBtn, sending && { opacity: 0.6 }]}
+            className={`bg-primary h-13 rounded-[14px] items-center justify-center mt-6.5 ${sending ? "opacity-60" : ""}`}
             onPress={submit}
             disabled={sending}
           >
             {sending ? (
               <ActivityIndicator color="#1A1A1A" />
             ) : (
-              <AppText type="bold" style={styles.primaryBtnText}>
+              <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
                 Send verification code
               </AppText>
             )}
@@ -257,83 +255,3 @@ export default function AddChildScreen() {
     </SafeAreaView>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  backBtn: { padding: 8, width: 40 },
-  headerTitle: { fontSize: 17, color: c.text },
-  form: { padding: 16, paddingBottom: 48 },
-  intro: { fontSize: 13.5, color: c.textMuted, lineHeight: 19 },
-  label: {
-    fontSize: 11,
-    letterSpacing: 1,
-    color: c.textMuted,
-    marginTop: 20,
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: c.inputBackground,
-    color: c.text,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-  },
-  modeRow: { flexDirection: "row", gap: 8, marginBottom: 10 },
-  modeChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-    backgroundColor: c.surface,
-  },
-  modeChipActive: { backgroundColor: c.primary, borderColor: c.primary },
-  modeText: { fontSize: 13, color: c.text },
-  modeTextActive: { color: "#1A1A1A" },
-  dateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderRadius: 12,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  dateValue: { fontSize: 14.5, color: c.text },
-  doneBtn: { alignSelf: "flex-end", padding: 10 },
-  note: { fontSize: 12, color: c.textMuted, marginTop: 10, lineHeight: 17 },
-  primaryBtn: {
-    backgroundColor: c.primary,
-    height: 52,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 26,
-  },
-  primaryBtnText: { color: "#1A1A1A", fontSize: 15 },
-  doneWrap: { alignItems: "center", paddingHorizontal: 28, paddingTop: 40, gap: 10 },
-  doneIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 6,
-  },
-  doneTitle: { fontSize: 18, color: c.text },
-  doneText: { fontSize: 14, color: c.textSecondary, textAlign: "center", lineHeight: 20 },
-  doneHint: { fontSize: 12.5, color: c.textMuted, textAlign: "center", marginTop: 4 },
-}));

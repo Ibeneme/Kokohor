@@ -106,12 +106,12 @@ const CreateTaskPage = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderColor: colors.divider }]}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row justify-between items-center p-4 border-b border-divider">
         <TouchableOpacity onPress={() => router.back()}>
           <ArrowLeft color={colors.text} />
         </TouchableOpacity>
-        <AppText type="bold" style={{ fontSize: 18, color: colors.text }}>
+        <AppText type="bold" className="text-[18px] text-text">
           New Task
         </AppText>
         <TouchableOpacity onPress={handleSave} disabled={loading}>
@@ -124,36 +124,33 @@ const CreateTaskPage = () => {
       </View>
 
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
       >
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+          contentContainerClassName="p-5 pb-10"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AppText style={[styles.label, { color: colors.textMuted }]}>TASK TITLE</AppText>
+          <AppText className="text-[11px] tracking-[1px] mb-2 mt-6 font-extrabold text-text-muted">TASK TITLE</AppText>
           <TextInput
-            style={[styles.input, { borderColor: colors.divider, color: colors.text }]}
+            className="border-b-[1.5px] py-3 text-[16px] border-divider text-text"
             placeholder="What needs to be done?"
             placeholderTextColor={colors.placeholder}
             value={title}
             onChangeText={setTitle}
           />
 
-          <AppText style={[styles.label, { color: colors.textMuted }]}>ASSIGNED TO</AppText>
+          <AppText className="text-[11px] tracking-[1px] mb-2 mt-6 font-extrabold text-text-muted">ASSIGNED TO</AppText>
           <TouchableOpacity
-            style={[styles.selectorBtn, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+            className="flex-row items-center justify-between p-3.5 rounded-[12px] mt-[5px] border bg-input-background border-border"
             onPress={() => setIsMemberModalVisible(true)}
           >
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <View className="flex-row items-center">
               <User size={18} color={colors.primary} />
               <AppText
-                style={{
-                  marginLeft: 10,
-                  color: assignedTo ? colors.text : colors.placeholder,
-                }}
+                className={`ml-2.5 ${assignedTo ? "text-text" : "text-placeholder"}`}
               >
                 {assignedTo ? assignedTo.name : "Select someone..."}
               </AppText>
@@ -161,30 +158,24 @@ const CreateTaskPage = () => {
             <ChevronDown size={18} color={colors.textMuted} />
           </TouchableOpacity>
 
-          <AppText style={[styles.label, { color: colors.textMuted }]}>DEADLINE</AppText>
-          <View style={styles.dateTimeRow}>
+          <AppText className="text-[11px] tracking-[1px] mb-2 mt-6 font-extrabold text-text-muted">DEADLINE</AppText>
+          <View className="flex-row justify-between">
             <TouchableOpacity
-              style={[
-                styles.selectorBtn,
-                { flex: 1, marginRight: 10, backgroundColor: colors.inputBackground, borderColor: colors.border },
-              ]}
+              className="flex-row items-center justify-between p-3.5 rounded-[12px] mt-[5px] border flex-1 mr-2.5 bg-input-background border-border"
               onPress={() => showMode("date")}
             >
               <Calendar size={18} color={colors.primary} />
-              <AppText style={{ marginLeft: 10, color: colors.text }}>
+              <AppText className="ml-2.5 text-text">
                 {date.toLocaleDateString()}
               </AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[
-                styles.selectorBtn,
-                { flex: 1, backgroundColor: colors.inputBackground, borderColor: colors.border },
-              ]}
+              className="flex-row items-center justify-between p-3.5 rounded-[12px] mt-[5px] border flex-1 bg-input-background border-border"
               onPress={() => showMode("time")}
             >
               <Clock size={18} color={colors.primary} />
-              <AppText style={{ marginLeft: 10, color: colors.text }}>
+              <AppText className="ml-2.5 text-text">
                 {date.toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -195,7 +186,7 @@ const CreateTaskPage = () => {
 
           {showPicker && (
             <View
-              style={Platform.OS === "ios" ? [styles.iosPickerContainer, { backgroundColor: colors.inputBackground }] : null}
+              className={`${Platform.OS === "ios" ? "rounded-[12px] mt-2.5 pb-2.5 bg-input-background" : ""}`}
             >
               <ThemedDateTimePicker
                 value={date}
@@ -206,10 +197,10 @@ const CreateTaskPage = () => {
               />
               {Platform.OS === "ios" && (
                 <TouchableOpacity
-                  style={styles.doneBtn}
+                  className="items-center p-2.5"
                   onPress={() => setShowPicker(false)}
                 >
-                  <AppText type="bold" style={{ color: colors.primary }}>
+                  <AppText type="bold" className="text-primary">
                     Done
                   </AppText>
                 </TouchableOpacity>
@@ -217,9 +208,10 @@ const CreateTaskPage = () => {
             </View>
           )}
 
-          <AppText style={[styles.label, { color: colors.textMuted }]}>REPORT / DETAILS</AppText>
+          <AppText className="text-[11px] tracking-[1px] mb-2 mt-6 font-extrabold text-text-muted">REPORT / DETAILS</AppText>
           <TextInput
-            style={[styles.input, styles.textarea, { backgroundColor: colors.inputBackground, color: colors.text }]}
+            className="border-b-0 py-3 text-[16px] h-30 p-3 rounded-[12px] mt-2.5 bg-input-background text-text"
+            style={styles.textarea}
             placeholder="Add a long report here..."
             placeholderTextColor={colors.placeholder}
             value={details}
@@ -231,9 +223,9 @@ const CreateTaskPage = () => {
 
       {/* Member Selector Modal */}
       <Modal visible={isMemberModalVisible} transparent animationType="fade">
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-          <View style={[styles.modalContent, { backgroundColor: colors.modalBackground }]}>
-            <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
+        <View className="flex-1 justify-center p-5 bg-overlay">
+          <View className="rounded-[20px] p-5 max-h-[60%] bg-modal-background">
+            <AppText type="bold" className="text-[18px] mb-5 text-center text-text">
               Assign to Member
             </AppText>
             <FlatList
@@ -241,7 +233,7 @@ const CreateTaskPage = () => {
               keyExtractor={(item) => item._id}
               renderItem={({ item }) => (
                 <TouchableOpacity
-                  style={[styles.memberItem, { borderBottomColor: colors.divider }]}
+                  className="flex-row items-center py-3 border-b border-b-divider"
                   onPress={() => {
                     setAssignedTo({
                       id: item._id,
@@ -250,22 +242,22 @@ const CreateTaskPage = () => {
                     setIsMemberModalVisible(false);
                   }}
                 >
-                  <View style={[styles.avatarCircle, { backgroundColor: colors.primary }]}>
-                    <AppText style={{ color: colors.primaryText }}>
+                  <View className="w-[35px] h-[35px] rounded-[17.5px] justify-center items-center bg-primary">
+                    <AppText className="text-primary-text">
                       {item.firstName[0]}
                     </AppText>
                   </View>
-                  <AppText style={{ marginLeft: 12, fontSize: 16, color: colors.text }}>
+                  <AppText className="ml-3 text-[16px] text-text">
                     {item.firstName} {item.lastName}
                   </AppText>
                 </TouchableOpacity>
               )}
             />
             <TouchableOpacity
-              style={styles.closeBtn}
+              className="mt-[15px] p-[15px] items-center"
               onPress={() => setIsMemberModalVisible(false)}
             >
-              <AppText type="bold" style={{ color: colors.text }}>Cancel</AppText>
+              <AppText type="bold" className="text-text">Cancel</AppText>
             </TouchableOpacity>
           </View>
         </View>
@@ -275,75 +267,7 @@ const CreateTaskPage = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 16,
-    borderBottomWidth: 1,
-  },
-  label: {
-    fontSize: 11,
-    letterSpacing: 1,
-    marginBottom: 8,
-    marginTop: 24,
-    fontWeight: "800",
-  },
-  input: {
-    borderBottomWidth: 1.5,
-    paddingVertical: 12,
-    fontSize: 16,
-  },
-  textarea: {
-    height: 120,
-    textAlignVertical: "top",
-    borderBottomWidth: 0,
-    padding: 12,
-    borderRadius: 12,
-    marginTop: 10,
-  },
-  selectorBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 14,
-    borderRadius: 12,
-    marginTop: 5,
-    borderWidth: 1,
-  },
-  dateTimeRow: { flexDirection: "row", justifyContent: "space-between" },
-  iosPickerContainer: {
-    borderRadius: 12,
-    marginTop: 10,
-    paddingBottom: 10,
-  },
-  doneBtn: { alignItems: "center", padding: 10 },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-  modalContent: {
-    borderRadius: 20,
-    padding: 20,
-    maxHeight: "60%",
-  },
-  modalTitle: { fontSize: 18, marginBottom: 20, textAlign: "center" },
-  memberItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-  },
-  avatarCircle: {
-    width: 35,
-    height: 35,
-    borderRadius: 17.5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  closeBtn: { marginTop: 15, padding: 15, alignItems: "center" },
+  textarea: { textAlignVertical: "top" },
 });
 
 export default CreateTaskPage;

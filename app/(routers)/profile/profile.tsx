@@ -30,7 +30,7 @@ import { AppText } from "@/src/ui/AppText";
 import { AppDispatch, RootState } from "@/src/redux/store";
 import { fetchUserById } from "@/src/redux/slices/userSlice";
 
-import { makeThemedStyles, makeThemedPalette } from "@/src/theme/themed";
+import { makeThemedPalette } from "@/src/theme/themed";
 import { ThemeColors } from "@/src/theme/tokens";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 const { width } = Dimensions.get("window");
@@ -42,10 +42,8 @@ const buildPalette = (c: ThemeColors) => ({
 });
 const usePalette = makeThemedPalette(buildPalette);
 
-
 const UserProfilePage = () => {
   const { PRIMARY_GOLD } = usePalette();
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const { id } = useLocalSearchParams();
@@ -79,7 +77,7 @@ const UserProfilePage = () => {
 
   if (loading) {
     return (
-      <View style={styles.centered}>
+      <View className="flex-1 justify-center items-center bg-card">
         <ActivityIndicator size="large" color={PRIMARY_GOLD} />
       </View>
     );
@@ -87,7 +85,7 @@ const UserProfilePage = () => {
 
   if (!profileData) {
     return (
-      <View style={styles.centered}>
+      <View className="flex-1 justify-center items-center bg-card">
         <AppText>User not found</AppText>
       </View>
     );
@@ -130,17 +128,17 @@ const UserProfilePage = () => {
   };
 
   return (
-    <View style={styles.container}>
-      <SafeAreaView style={{ flex: 1 }}>
+    <View className="flex-1 bg-background">
+      <SafeAreaView className="flex-1">
         {/* Transparent Minimal Header */}
-        <View style={styles.header}>
+        <View className="flex-row items-center justify-between px-4 h-15">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.headerBtn}
+            className="w-10.5 h-10.5 rounded-[14px] bg-card justify-center items-center border border-border"
           >
             <ChevronLeft size={24} color={tc.text} />
           </TouchableOpacity>
-          <AppText type="bold" style={styles.headerTitle}>
+          <AppText type="bold" className="text-[14px] text-text-muted uppercase tracking-[1.5px]">
             Profile Details
           </AppText>
           {/* <TouchableOpacity style={styles.headerBtn}>
@@ -150,71 +148,71 @@ const UserProfilePage = () => {
 
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerClassName="pb-10"
         >
           {/* Hero Section - Clean Style */}
-          <View style={styles.heroSection}>
-            <View style={styles.avatarWrapper}>
-              <View style={styles.avatarMain}>
+          <View className="items-center pt-5 px-5">
+            <View className="mb-5">
+              <View className="w-27.5 h-27.5 rounded-[40px] bg-card p-[3px]">
                 {profileData.profilePicture ? (
                   <Image
                     source={{ uri: profileData.profilePicture }}
-                    style={styles.profileImg}
+                    className="w-full h-full rounded-[37px]"
                   />
                 ) : (
-                  <View style={styles.avatarPlaceholder}>
-                    <AppText style={styles.avatarInitial}>{initials}</AppText>
+                  <View className="w-full h-full rounded-[37px] bg-background justify-center items-center">
+                    <AppText className="text-[40px] text-primary font-bold">{initials}</AppText>
                   </View>
                 )}
               </View>
               {profileData.isVerified && (
-                <View style={styles.verifiedBadge}>
+                <View className="absolute -bottom-[5px] -right-[5px] bg-card rounded-[20px] p-0.5">
                   <CheckCircle2 size={18} color="#FFF" fill={tc.success} />
                 </View>
               )}
             </View>
 
-            <View style={styles.nameHeader}>
-              <AppText type="bold" style={styles.userName}>
+            <View className="items-center mb-[5px]">
+              <AppText type="bold" className="text-[26px] text-text tracking-[-0.8px]">
                 {profileData.firstName} {profileData.lastName}
               </AppText>
-              <View style={styles.statusPill}>
-                <View style={styles.onlineDot} />
-                <AppText style={styles.statusText}>Available</AppText>
+              <View className="flex-row items-center bg-success-soft px-2.5 py-1 rounded-[12px] mt-1">
+                <View className="w-1.5 h-1.5 rounded-[3px] bg-success mr-1.5" />
+                <AppText className="text-[11px] text-success font-bold">Available</AppText>
               </View>
             </View>
 
-            <View style={styles.roleTag}>
-              <AppText style={styles.roleTagText}>
+            <View className="mt-2.5 px-3.5 py-1.5 bg-card rounded-[10px] border border-border">
+              <AppText className="text-[13px] text-text-muted font-semibold">
                 {profileData.role || "Family Member"}
               </AppText>
             </View>
 
             {profileData.bio && (
-              <AppText style={styles.userBio}>{profileData.bio}</AppText>
+              <AppText className="text-[15px] text-text-secondary text-center mt-[15px] px-[25px] leading-[22px]">{profileData.bio}</AppText>
             )}
 
             {/* Actions Bar */}
             {currentUser?._id !== profileData._id && (
-              <View style={styles.actionRow}>
+              <View className="flex-row mt-7.5 gap-3 w-full px-2.5">
                 <TouchableOpacity
-                  style={styles.msgBtn}
+                  className="flex-1 flex-row items-center justify-center bg-text py-4 rounded-[18px] gap-2.5"
                   onPress={handleSendMessage}
                 >
                   <MessageSquare size={18} color={tc.background} />
-                  <AppText type="bold" style={styles.msgBtnText}>
+                  <AppText type="bold" className="text-background text-[15px]">
                     Message
                   </AppText>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.callBtn}
+                  className="w-13.5 items-center justify-center bg-card rounded-[18px] border border-border"
                   onPress={() => handleCall("audio")}
                   accessibilityLabel="Voice call"
                 >
                   <Phone size={20} color={tc.text} />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.callBtn}
+                  className="w-13.5 items-center justify-center bg-card rounded-[18px] border border-border"
                   onPress={() => handleCall("video")}
                   accessibilityLabel="Video call"
                 >
@@ -225,7 +223,7 @@ const UserProfilePage = () => {
           </View>
 
           {/* Info Section - Modern Glass Card */}
-          <View style={styles.detailsCard}>
+          <View className="bg-card mx-5 rounded-[28px] p-5 mt-[35px] border border-border">
             <DetailItem
               icon={<Mail size={20} color={PRIMARY_GOLD} />}
               label="Email Address"
@@ -269,10 +267,10 @@ const UserProfilePage = () => {
           </View>
 
           {/* System Footer */}
-          <View style={styles.systemFooter}>
-            <View style={styles.idBadge}>
+          <View className="items-center mt-7.5 mb-5">
+            <View className="flex-row items-center bg-card py-1.5 px-3 rounded-[8px] gap-1.5">
               <Info size={12} color={tc.placeholder} />
-              <AppText style={styles.idLabel}>ID: {profileData._id}</AppText>
+              <AppText className="text-[11px] text-placeholder font-semibold">ID: {profileData._id}</AppText>
             </View>
           </View>
         </ScrollView>
@@ -282,16 +280,16 @@ const UserProfilePage = () => {
 };
 
 const DetailItem = ({ icon, label, value, isVerified, isLast }: any) => {
-  const styles = useStyles();
   const tc = useTheme().colors;
   return (
-  <View style={[styles.detailItem, isLast && { borderBottomWidth: 0 }]}>
-    <View style={styles.detailIconContainer}>{icon}</View>
-    <View style={styles.detailTextContent}>
-      <AppText style={styles.detailLabel}>{label}</AppText>
+  <View className={`flex-row items-center py-4.5 border-b-card ${isLast ? "border-b-0" : "border-b"}`}>
+    <View className="w-11 h-11 rounded-[12px] bg-primary-soft justify-center items-center mr-4">{icon}</View>
+    <View className="flex-1">
+      <AppText className="text-[11px] text-placeholder uppercase font-bold tracking-[0.5px]">{label}</AppText>
       <AppText
         type="medium"
-        style={[styles.detailValue, isVerified && { color: tc.success }]}
+        className="text-[15px] text-text mt-0.5 font-medium"
+        style={[isVerified && { color: tc.success }]}
       >
         {value}
       </AppText>
@@ -299,185 +297,5 @@ const DetailItem = ({ icon, label, value, isVerified, isLast }: any) => {
   </View>
 );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  const { PRIMARY_GOLD, PRIMARY_GOLD_DARK, SLATE_BG } = buildPalette(c);
-  return {
-  container: { flex: 1, backgroundColor: c.background },
-  centered: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: c.card,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    height: 60,
-  },
-  headerTitle: {
-    fontSize: 14,
-    color: c.textMuted,
-    textTransform: "uppercase",
-    letterSpacing: 1.5,
-  },
-  headerBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: c.card,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  heroSection: { alignItems: "center", paddingTop: 20, paddingHorizontal: 20 },
-  avatarWrapper: { marginBottom: 20 },
-  avatarMain: {
-    width: 110,
-    height: 110,
-    borderRadius: 40,
-    backgroundColor: c.card,
-    padding: 3,
-  },
-  profileImg: { width: "100%", height: "100%", borderRadius: 37 },
-  avatarPlaceholder: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 37,
-    backgroundColor: SLATE_BG,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarInitial: { fontSize: 40, color: PRIMARY_GOLD, fontWeight: "bold" },
-  verifiedBadge: {
-    position: "absolute",
-    bottom: -5,
-    right: -5,
-    backgroundColor: c.card,
-    borderRadius: 20,
-    padding: 2,
-  },
-  nameHeader: { alignItems: "center", marginBottom: 5 },
-  userName: { fontSize: 26, color: c.text, letterSpacing: -0.8 },
-  statusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.successSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginTop: 4,
-  },
-  onlineDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: c.success,
-    marginRight: 6,
-  },
-  statusText: { fontSize: 11, color: c.success, fontWeight: "700" },
-  roleTag: {
-    marginTop: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    backgroundColor: c.card,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  roleTagText: { fontSize: 13, color: c.textMuted, fontWeight: "600" },
-  userBio: {
-    fontSize: 15,
-    color: c.textSecondary,
-    textAlign: "center",
-    marginTop: 15,
-    paddingHorizontal: 25,
-    lineHeight: 22,
-  },
-
-  actionRow: {
-    flexDirection: "row",
-    marginTop: 30,
-    gap: 12,
-    width: "100%",
-    paddingHorizontal: 10,
-  },
-  msgBtn: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: c.text,
-    paddingVertical: 16,
-    borderRadius: 18,
-    gap: 10,
-  },
-  msgBtnText: { color: c.background, fontSize: 15 },
-  callBtn: {
-    width: 54,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: c.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-
-  detailsCard: {
-    backgroundColor: c.card,
-    marginHorizontal: 20,
-    borderRadius: 28,
-    padding: 20,
-    marginTop: 35,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  detailItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: c.card,
-  },
-  detailIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: c.primarySoft,
-    justifyContent: "center",
-    alignItems: "center",
-    marginRight: 16,
-  },
-  detailTextContent: { flex: 1 },
-  detailLabel: {
-    fontSize: 11,
-    color: c.placeholder,
-    textTransform: "uppercase",
-    fontWeight: "700",
-    letterSpacing: 0.5,
-  },
-  detailValue: {
-    fontSize: 15,
-    color: c.text,
-    marginTop: 2,
-    fontWeight: "500",
-  },
-
-  systemFooter: { alignItems: "center", marginTop: 30, marginBottom: 20 },
-  idBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  idLabel: { fontSize: 11, color: c.placeholder, fontWeight: "600" },
-};
-});
 
 export default UserProfilePage;

@@ -35,8 +35,6 @@ import { useSingleFlight } from "@/src/utils/useSingleFlight";
  */
 
 const BG_DEEP = "#09090B";
-const SUCCESS_GREEN = "#10B981";
-const DANGER_RED = "#EF4444";
 const ACCENT = "#FBBF24";
 
 export default function IncomingCallScreen() {
@@ -128,36 +126,32 @@ export default function IncomingCallScreen() {
     <>
       <StatusBar barStyle="light-content" backgroundColor={BG_DEEP} />
       <View
-        style={[
-          styles.root,
-          { paddingTop: insets.top + 48, paddingBottom: insets.bottom + 44 },
-        ]}
+        className="flex-1 bg-[#09090B] items-center justify-between px-7"
+        style={{ paddingTop: insets.top + 48, paddingBottom: insets.bottom + 44 }}
       >
-        <View style={styles.header}>
-          <AppText style={styles.appLabel}>Kokohor</AppText>
-          <AppText style={styles.incomingLabel}>
+        <View className="items-center gap-1.5">
+          <AppText className="text-[#FBBF24] text-[13px] tracking-[2px] uppercase">Kokohor</AppText>
+          <AppText className="text-[#94A3B8] text-[15px]">
             {isVideo ? "Incoming video call" : "Incoming call"}
           </AppText>
         </View>
 
-        <View style={styles.callerBlock}>
-          <View style={styles.avatarArea}>
+        <View className="items-center">
+          <View className="w-47.5 h-47.5 items-center justify-center mb-6.5">
             <Animated.View
-              style={[
-                styles.halo,
-                { opacity: haloOpacity, transform: [{ scale: haloScale }] },
-              ]}
+              className="absolute w-37.5 h-37.5 rounded-[75px] bg-[#FBBF24]"
+              style={{ opacity: haloOpacity, transform: [{ scale: haloScale }] }}
             />
-            <View style={styles.avatarRing}>
+            <View className="w-37.5 h-37.5 rounded-[75px] border-3 border-[rgba(251,191,36,0.6)] overflow-hidden bg-[#141416]">
               {picture ? (
                 <Image
                   source={{ uri: picture }}
-                  style={styles.avatar}
+                  className="w-full h-full"
                   contentFit="cover"
                 />
               ) : (
-                <View style={[styles.avatar, styles.avatarFallback]}>
-                  <AppText type="bold" style={styles.avatarInitial}>
+                <View className="w-full h-full items-center justify-center">
+                  <AppText type="bold" className="text-[62px] text-[#E2E8F0]">
                     {initial}
                   </AppText>
                 </View>
@@ -165,23 +159,23 @@ export default function IncomingCallScreen() {
             </View>
           </View>
 
-          <AppText type="bold" style={styles.name} numberOfLines={1}>
+          <AppText type="bold" className="text-[#F8FAFC] text-[30px] text-center max-w-80" numberOfLines={1}>
             {name}
           </AppText>
-          <View style={styles.subRow}>
+          <View className="flex-row items-center gap-[7px] mt-2.5">
             {isVideo ? (
               <VideoIcon size={15} color={ACCENT} />
             ) : (
               <Phone size={15} color={ACCENT} />
             )}
-            <AppText style={styles.sub}>Ringing…</AppText>
+            <AppText className="text-[#FBBF24] text-[15px]">Ringing…</AppText>
           </View>
         </View>
 
-        <View style={styles.actions}>
-          <View style={styles.actionCol}>
+        <View className="flex-row justify-between w-full max-w-85 px-4.5">
+          <View className="items-center gap-3">
             <TouchableOpacity
-              style={[styles.actionBtn, styles.declineBtn]}
+              className="w-19 h-19 rounded-[38px] items-center justify-center bg-[#EF4444]"
               onPress={decline.run}
               disabled={actionBusy}
               activeOpacity={0.85}
@@ -189,13 +183,13 @@ export default function IncomingCallScreen() {
             >
               <PhoneOff size={30} color="#FFFFFF" />
             </TouchableOpacity>
-            <AppText style={styles.actionLabel}>Decline</AppText>
+            <AppText className="text-[#CBD5E1] text-[14px]">Decline</AppText>
           </View>
 
-          <View style={styles.actionCol}>
+          <View className="items-center gap-3">
             <Animated.View style={{ transform: [{ translateY: bobY }] }}>
               <TouchableOpacity
-                style={[styles.actionBtn, styles.acceptBtn]}
+                className="w-19 h-19 rounded-[38px] items-center justify-center bg-[#10B981]"
                 onPress={accept.run}
                 disabled={actionBusy}
                 activeOpacity={0.85}
@@ -208,7 +202,7 @@ export default function IncomingCallScreen() {
                 )}
               </TouchableOpacity>
             </Animated.View>
-            <AppText style={styles.actionLabel}>Accept</AppText>
+            <AppText className="text-[#CBD5E1] text-[14px]">Accept</AppText>
           </View>
         </View>
       </View>
@@ -241,80 +235,3 @@ export default function IncomingCallScreen() {
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: BG_DEEP,
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 28,
-  },
-  header: { alignItems: "center", gap: 6 },
-  appLabel: {
-    color: ACCENT,
-    fontSize: 13,
-    letterSpacing: 2,
-    textTransform: "uppercase",
-  },
-  incomingLabel: { color: "#94A3B8", fontSize: 15 },
-  callerBlock: { alignItems: "center" },
-  avatarArea: {
-    width: 190,
-    height: 190,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 26,
-  },
-  halo: {
-    position: "absolute",
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: ACCENT,
-  },
-  avatarRing: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    borderWidth: 3,
-    borderColor: "rgba(251, 191, 36, 0.6)",
-    overflow: "hidden",
-    backgroundColor: "#141416",
-  },
-  avatar: { width: "100%", height: "100%" },
-  avatarFallback: { alignItems: "center", justifyContent: "center" },
-  avatarInitial: { fontSize: 62, color: "#E2E8F0" },
-  name: {
-    color: "#F8FAFC",
-    fontSize: 30,
-    textAlign: "center",
-    maxWidth: 320,
-  },
-  subRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    marginTop: 10,
-  },
-  sub: { color: ACCENT, fontSize: 15 },
-  actions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-    maxWidth: 340,
-    paddingHorizontal: 18,
-  },
-  actionCol: { alignItems: "center", gap: 12 },
-  actionBtn: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    alignItems: "center",
-    justifyContent: "center",
-
-  },
-  declineBtn: { backgroundColor: DANGER_RED },
-  acceptBtn: { backgroundColor: SUCCESS_GREEN },
-  actionLabel: { color: "#CBD5E1", fontSize: 14 },
-});

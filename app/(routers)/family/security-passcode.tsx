@@ -33,7 +33,6 @@ import {
   logoutUser,
 } from "@/src/redux/slices/userSlice";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
@@ -110,7 +109,6 @@ const BottomModal: React.FC<BottomModalProps> = ({
   onSecondary,
   onClose,
 }) => {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
@@ -142,47 +140,42 @@ const BottomModal: React.FC<BottomModalProps> = ({
       animationType="none"
       onRequestClose={onClose}
     >
-      <Pressable style={styles.modalBackdrop} onPress={onClose}>
+      <Pressable className="flex-1 bg-[rgba(0,0,0,0.45)] justify-end" onPress={onClose}>
         <Animated.View
-          style={[
-            styles.modalSheet,
-            { transform: [{ translateY: slideAnim }] },
-          ]}
+          className="bg-modal-background rounded-tl-[24px] rounded-tr-[24px] px-6 pt-3 pb-7 ios:pb-10"
+          style={{ transform: [{ translateY: slideAnim }] }}
         >
           <Pressable>
-            <View style={styles.modalHandle} />
-            <View style={styles.modalIconWrap}>
+            <View className="w-10 h-1 rounded-[2px] bg-skeleton self-center mb-5" />
+            <View className="items-center mb-3">
               <Icon size={36} color={iconColor} />
             </View>
-            <AppText type="bold" style={styles.modalTitle}>
+            <AppText type="bold" className="text-[20px] text-text text-center mb-2">
               {title}
             </AppText>
-            <AppText style={styles.modalMessage}>{message}</AppText>
+            <AppText className="text-[15px] text-text-muted text-center leading-[22px] mb-6">{message}</AppText>
 
             <TouchableOpacity
-              style={[
-                styles.modalPrimaryBtn,
-                type === "error" && styles.modalPrimaryBtnError,
-              ]}
+              className="h-12.5 rounded-[14px] items-center justify-center bg-danger"
               onPress={() => {
                 onPrimary?.();
                 onClose();
               }}
             >
-              <AppText type="bold" style={styles.modalPrimaryBtnText}>
+              <AppText type="bold" className="text-white text-[16px]">
                 {primaryLabel}
               </AppText>
             </TouchableOpacity>
 
             {secondaryLabel && (
               <TouchableOpacity
-                style={styles.modalSecondaryBtn}
+                className="mt-3 h-12.5 items-center justify-center"
                 onPress={() => {
                   onSecondary?.();
                   onClose();
                 }}
               >
-                <AppText style={styles.modalSecondaryBtnText}>
+                <AppText className="text-text-muted text-[15px]">
                   {secondaryLabel}
                 </AppText>
               </TouchableOpacity>
@@ -207,8 +200,6 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   onCancel,
   startInForgot = false,
 }) => {
-  const styles = useStyles();
-  const tc = useTheme().colors;
 
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -704,18 +695,18 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
     ];
 
     return (
-      <View style={styles.padContainer}>
+      <View className="w-full max-w-80 self-center">
         {keys.map((row, rowIdx) => (
-          <View key={rowIdx} style={styles.padRow}>
+          <View key={rowIdx} className="flex-row justify-between mb-4.5">
             {row.map((key) => {
               if (key === "") {
-                return <View key="empty" style={styles.padKeyEmpty} />;
+                return <View key="empty" className="w-18 h-18" />;
               }
               if (key === "del") {
                 return (
                   <TouchableOpacity
                     key="del"
-                    style={styles.padKey}
+                    className="w-18 h-18 rounded-[36px] bg-[rgba(255,255,255,0.55)] justify-center items-center"
                     onPress={handleDelete}
                     activeOpacity={0.6}
                   >
@@ -726,13 +717,13 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               return (
                 <TouchableOpacity
                   key={key}
-                  style={[styles.padKey, dark && styles.padKeyDark]}
+                  className={`w-18 h-18 rounded-[36px] justify-center items-center ${dark ? "bg-[rgba(0,0,0,0.08)]" : "bg-[rgba(255,255,255,0.55)]"}`}
                   onPress={() => handleDigitPress(key)}
                   activeOpacity={0.6}
                 >
                   <AppText
                     type="bold"
-                    style={[styles.padKeyText, dark && styles.padKeyTextDark]}
+                    className="text-[28px] text-black"
                   >
                     {key}
                   </AppText>
@@ -748,21 +739,15 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   const PasscodeDots = ({
     length,
     max = MAX_DIGITS,
-    dark = false,
   }: {
     length: number;
     max?: number;
-    dark?: boolean;
   }) => (
-    <View style={styles.dotsRow}>
+    <View className="flex-row justify-center gap-3.5 mb-10">
       {Array.from({ length: max }).map((_, i) => (
         <View
           key={i}
-          style={[
-            styles.dot,
-            dark && styles.dotDark,
-            i < length && (dark ? styles.dotFilledDark : styles.dotFilled),
-          ]}
+          className={`w-3.5 h-3.5 rounded-[7px] border-[1.5px] border-black ${i < length ? "bg-black" : "bg-transparent"}`}
         />
       ))}
     </View>
@@ -784,7 +769,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 
   if (finished || !guardLoaded) {
     return (
-      <SafeAreaView style={[styles.yellowScreen, { justifyContent: "center" }]}>
+      <SafeAreaView className="flex-1 bg-[#FACC15] justify-center">
         <ActivityIndicator size="large" color={ALWAYS_BLACK_TEXT} />
       </SafeAreaView>
     );
@@ -801,10 +786,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 
     return (
       <>
-        <SafeAreaView style={styles.yellowScreen}>
-          <View style={styles.yellowContent}>
+        <SafeAreaView className="flex-1 bg-[#FACC15]">
+          <View className="flex-1 items-center justify-center px-6">
             <TouchableOpacity
-              style={styles.backBtn}
+              className="absolute top-3 left-4 z-10 p-2"
               onPress={() => {
                 if (isConfirmReset) {
                   setConfirmResetPasscode("");
@@ -817,16 +802,16 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
-            <AppText type="bold" style={styles.yellowTitle}>
+            <AppText type="bold" className="text-[22px] text-black text-center mb-2">
               {isConfirmReset ? "Confirm New Passcode" : "Set New Passcode"}
             </AppText>
-            <AppText style={styles.yellowSubtitle}>
+            <AppText className="text-[14px] text-black text-center mb-8">
               {isConfirmReset
                 ? "Re-enter your new 6-digit passcode"
                 : "Enter a new 6-digit passcode for your account"}
             </AppText>
 
-            <PasscodeDots length={currentResetVal.length} dark />
+            <PasscodeDots length={currentResetVal.length} />
             <NumberPad dark />
 
             {loading && (
@@ -838,10 +823,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 
             {currentResetVal.length === MAX_DIGITS && !loading && (
               <TouchableOpacity
-                style={styles.yellowPrimaryBtn}
+                className="mt-7 bg-black w-full h-12.5 rounded-[14px] items-center justify-center"
                 onPress={handleUpdateNewPasscode}
               >
-                <AppText type="bold" style={styles.yellowPrimaryBtnText}>
+                <AppText type="bold" className="text-[#FACC15] text-[16px]">
                   {isConfirmReset ? "Update Passcode" : "Continue"}
                 </AppText>
               </TouchableOpacity>
@@ -862,10 +847,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 
     return (
       <>
-        <SafeAreaView style={styles.yellowScreen}>
-          <View style={styles.yellowContent}>
+        <SafeAreaView className="flex-1 bg-[#FACC15]">
+          <View className="flex-1 items-center justify-center px-6">
             <TouchableOpacity
-              style={styles.backBtn}
+              className="absolute top-3 left-4 z-10 p-2"
               onPress={() => {
                 if (isConfirm) {
                   setConfirmPasscode("");
@@ -878,24 +863,24 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
-            <AppText type="bold" style={styles.yellowTitle}>
+            <AppText type="bold" className="text-[22px] text-black text-center mb-2">
               {isConfirm ? "Confirm Passcode" : "Enter Passcode"}
             </AppText>
-            <AppText style={styles.yellowSubtitle}>
+            <AppText className="text-[14px] text-black text-center mb-8">
               {isConfirm
                 ? "Re-enter your 6-digit passcode"
                 : "Create a 6-digit passcode"}
             </AppText>
 
-            <PasscodeDots length={currentValue.length} dark />
+            <PasscodeDots length={currentValue.length} />
             <NumberPad dark />
 
             {currentValue.length === MAX_DIGITS && (
               <TouchableOpacity
-                style={styles.yellowPrimaryBtn}
+                className="mt-7 bg-black w-full h-12.5 rounded-[14px] items-center justify-center"
                 onPress={isConfirm ? goToSecurityQuestion : goToConfirm}
               >
-                <AppText type="bold" style={styles.yellowPrimaryBtnText}>
+                <AppText type="bold" className="text-[#FACC15] text-[16px]">
                   {isConfirm ? "Continue" : "Next"}
                 </AppText>
               </TouchableOpacity>
@@ -913,57 +898,49 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   if (!hasPasscode && setupStep === 3) {
     return (
       <>
-        <SafeAreaView style={styles.yellowScreen}>
+        <SafeAreaView className="flex-1 bg-[#FACC15]">
           <KeyboardAvoidingView
-            style={{ flex: 1 }}
+            className="flex-1"
             behavior={Platform.OS === "ios" ? "padding" : "height"}
             keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
           >
             <ScrollView
-              contentContainerStyle={styles.scrollContent}
+              contentContainerClassName="grow px-5 pt-2 pb-10 items-center"
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <View style={styles.headerTopRow}>
+              <View className="w-full items-start mb-2">
                 <TouchableOpacity
-                  style={styles.whiteBackBtn}
+                  className="p-2 rounded-[10px] bg-[rgba(255,255,255,0.65)]"
                   onPress={() => setSetupStep(2)}
                 >
                   <ChevronLeft size={24} color={ALWAYS_BLACK_TEXT} />
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.iconContainer}>
+              <View className="w-14 h-14 rounded-[28px] bg-[rgba(0,0,0,0.08)] justify-center items-center mb-4">
                 <Lock size={28} color={ALWAYS_BLACK_TEXT} />
               </View>
 
-              <View style={styles.formContainer}>
-                <AppText type="bold" style={styles.title}>
+              <View className="w-full max-w-100">
+                <AppText type="bold" className="text-[22px] text-black text-center mb-1.5">
                   Security Question
                 </AppText>
-                <AppText style={styles.subtitle}>
+                <AppText className="text-[14px] text-black text-center mb-5 leading-[20px]">
                   Choose a question and answer in case you forget your passcode.
                 </AppText>
 
-                <View style={styles.card}>
-                  <AppText style={styles.label}>Security Question</AppText>
-                  <View style={styles.questionSelectorBox}>
+                <View className="bg-[#FFFBEB] rounded-[16px] p-5 border border-black">
+                  <AppText className="text-[13px] font-semibold text-black mb-2 mt-3">Security Question</AppText>
+                  <View className="gap-2">
                     {STATIC_QUESTIONS.map((q, idx) => (
                       <TouchableOpacity
                         key={idx}
-                        style={[
-                          styles.questionOption,
-                          selectedQuestion === q &&
-                            styles.selectedQuestionOption,
-                        ]}
+                        className={`border py-3 px-3.5 rounded-[10px] ${selectedQuestion === q ? "bg-[#FACC15] border-black" : "bg-white border-[rgba(0,0,0,0.25)]"}`}
                         onPress={() => setSelectedQuestion(q)}
                       >
                         <AppText
-                          style={[
-                            styles.questionText,
-                            selectedQuestion === q &&
-                              styles.selectedQuestionText,
-                          ]}
+                          className={`text-[13px] ${selectedQuestion === q ? "text-black" : "text-black"} ${selectedQuestion === q ? "font-bold" : ""}`}
                         >
                           {q}
                         </AppText>
@@ -971,9 +948,9 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                     ))}
                   </View>
 
-                  <AppText style={styles.label}>Your Answer</AppText>
+                  <AppText className="text-[13px] font-semibold text-black mb-2 mt-3">Your Answer</AppText>
                   <TextInput
-                    style={styles.input}
+                    className="bg-white border border-black rounded-[12px] py-3.5 px-4 text-[16px] text-black"
                     value={backupAnswer}
                     onChangeText={setBackupAnswer}
                     placeholder="e.g. New York"
@@ -981,30 +958,26 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                     autoCapitalize="words"
                   />
 
-                  <View style={styles.buttonRow}>
+                  <View className="flex-row gap-3">
                     <TouchableOpacity
-                      style={styles.secondaryButton}
+                      className="flex-row items-center justify-center h-12.5 px-4 rounded-[12px] border border-black bg-white mt-5"
                       onPress={() => setSetupStep(2)}
                     >
                       <ChevronLeft size={18} color={ALWAYS_BLACK_TEXT} />
-                      <AppText type="bold" style={styles.secondaryButtonText}>
+                      <AppText type="bold" className="text-black text-[15px] ml-0.5">
                         Back
                       </AppText>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={[
-                        styles.primaryButton,
-                        styles.flexButton,
-                        !backupAnswer.trim() && styles.buttonDisabled,
-                      ]}
+                      className={`bg-black w-full h-12.5 rounded-[12px] items-center justify-center flex-row mt-5 flex-1 ${!backupAnswer.trim() ? "opacity-45" : ""}`}
                       onPress={handleSetupPasscode}
                       disabled={loading || !backupAnswer.trim()}
                     >
                       {loading ? (
                         <ActivityIndicator color={ALWAYS_YELLOW_BG} />
                       ) : (
-                        <AppText type="bold" style={styles.buttonText}>
+                        <AppText type="bold" className="text-[#FACC15] text-[16px]">
                           Save & Secure
                         </AppText>
                       )}
@@ -1026,26 +999,26 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   if (lockedActive) {
     return (
       <>
-        <SafeAreaView style={styles.yellowScreen}>
-          <View style={styles.yellowContent}>
-            <TouchableOpacity style={styles.backBtn} onPress={handleBackPress}>
+        <SafeAreaView className="flex-1 bg-[#FACC15]">
+          <View className="flex-1 items-center justify-center px-6">
+            <TouchableOpacity className="absolute top-3 left-4 z-10 p-2" onPress={handleBackPress}>
               <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
-            <View style={styles.lockIconWrap}>
+            <View className="w-18 h-18 rounded-[36px] bg-[rgba(0,0,0,0.08)] justify-center items-center mb-5">
               <Lock size={34} color={ALWAYS_BLACK_TEXT} />
             </View>
-            <AppText type="bold" style={styles.yellowTitle}>
+            <AppText type="bold" className="text-[22px] text-black text-center mb-2">
               Access Locked
             </AppText>
-            <AppText style={styles.yellowSubtitle}>
+            <AppText className="text-[14px] text-black text-center mb-8">
               Too many incorrect security answers. For your protection, access
               is locked. You can try again in:
             </AppText>
-            <AppText type="bold" style={styles.countdownText}>
+            <AppText type="bold" className="text-[38px] text-black text-center mb-5 tracking-[1px]">
               {formatRemaining(remainingMs)}
             </AppText>
-            <AppText style={styles.helperText}>
+            <AppText className="text-[12px] text-black text-center leading-[18px] max-w-80">
               After the lock ends you will get one more round of attempts. If
               those also fail, you will need to contact support for a KYC due
               diligence review.
@@ -1063,10 +1036,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
   if (inForgotMode && guard.supportRequired) {
     return (
       <>
-        <SafeAreaView style={styles.yellowScreen}>
-          <View style={styles.yellowContent}>
+        <SafeAreaView className="flex-1 bg-[#FACC15]">
+          <View className="flex-1 items-center justify-center px-6">
             <TouchableOpacity
-              style={styles.backBtn}
+              className="absolute top-3 left-4 z-10 p-2"
               onPress={() => {
                 if (!requiresSecurityQuestion && verifyMode === "forgot") {
                   setVerifyMode("passcode");
@@ -1078,25 +1051,25 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
             </TouchableOpacity>
 
-            <View style={styles.lockIconWrap}>
+            <View className="w-18 h-18 rounded-[36px] bg-[rgba(0,0,0,0.08)] justify-center items-center mb-5">
               <Mail size={34} color={ALWAYS_BLACK_TEXT} />
             </View>
-            <AppText type="bold" style={styles.yellowTitle}>
+            <AppText type="bold" className="text-[22px] text-black text-center mb-2">
               Contact Support
             </AppText>
-            <AppText style={styles.yellowSubtitle}>
+            <AppText className="text-[14px] text-black text-center mb-8">
               We could not verify your identity. To restore access, please email
               our support team for a KYC due diligence review.
             </AppText>
-            <AppText type="bold" style={styles.supportEmailText}>
+            <AppText type="bold" className="text-[15px] text-black text-center -mt-3">
               {SUPPORT_EMAIL}
             </AppText>
 
             <TouchableOpacity
-              style={styles.yellowPrimaryBtn}
+              className="mt-7 bg-black w-full h-12.5 rounded-[14px] items-center justify-center"
               onPress={openSupportEmail}
             >
-              <AppText type="bold" style={styles.yellowPrimaryBtnText}>
+              <AppText type="bold" className="text-[#FACC15] text-[16px]">
                 Email Support
               </AppText>
             </TouchableOpacity>
@@ -1118,10 +1091,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 
   return (
     <>
-      <SafeAreaView style={styles.yellowScreen}>
-        <View style={styles.yellowContent}>
+      <SafeAreaView className="flex-1 bg-[#FACC15]">
+        <View className="flex-1 items-center justify-center px-6">
           <TouchableOpacity
-            style={styles.backBtn}
+            className="absolute top-3 left-4 z-10 p-2"
             onPress={() => {
               if (!requiresSecurityQuestion && verifyMode === "forgot") {
                 setRecoveryAnswer("");
@@ -1134,10 +1107,10 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
             <ChevronLeft size={28} color={ALWAYS_BLACK_TEXT} />
           </TouchableOpacity>
 
-          <AppText type="bold" style={styles.yellowTitle}>
+          <AppText type="bold" className="text-[22px] text-black text-center mb-2">
             {inForgotMode ? "Forgot Passcode" : "Enter Passcode"}
           </AppText>
-          <AppText style={styles.yellowSubtitle}>
+          <AppText className="text-[14px] text-black text-center mb-8">
             {inForgotMode
               ? "Answer your security question to verify it's you."
               : "Enter your 6-digit security passcode to access protected data."}
@@ -1145,7 +1118,7 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 
           {!inForgotMode ? (
             <>
-              <PasscodeDots length={enteredPasscode.length} dark />
+              <PasscodeDots length={enteredPasscode.length} />
               <NumberPad dark />
               {loading && (
                 <ActivityIndicator
@@ -1155,30 +1128,27 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
               )}
 
               <TouchableOpacity
-                style={styles.linkBtn}
+                className="mt-2 py-3 px-4 items-center"
                 onPress={() => {
                   setEnteredPasscode("");
                   setVerifyMode("forgot");
                 }}
               >
-                <AppText type="bold" style={styles.linkText}>
+                <AppText type="bold" className="text-[14px] text-black underline">
                   Forgot passcode?
                 </AppText>
               </TouchableOpacity>
             </>
           ) : (
-            <View style={{ width: "100%", maxWidth: 360 }}>
+            <View className="w-full max-w-90">
               <AppText
-                style={[
-                  styles.yellowSubtitle,
-                  { fontWeight: "600", marginBottom: 8 },
-                ]}
+                className="text-[14px] text-black text-center mb-2 font-semibold"
               >
                 {questionText}
               </AppText>
 
               <TextInput
-                style={styles.input}
+                className="bg-white border border-black rounded-[12px] py-3.5 px-4 text-[16px] text-black"
                 value={recoveryAnswer}
                 onChangeText={setRecoveryAnswer}
                 placeholder="Enter your security answer"
@@ -1187,22 +1157,19 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
                 autoCorrect={false}
               />
 
-              <AppText style={styles.attemptsText}>
+              <AppText className="text-[12px] text-black mt-2.5 text-center">
                 {attemptsLeft} attempt{attemptsLeft === 1 ? "" : "s"} remaining
               </AppText>
 
               <TouchableOpacity
-                style={[
-                  styles.yellowPrimaryBtn,
-                  !recoveryAnswer.trim() && { opacity: 0.5 },
-                ]}
+                className={`mt-7 bg-black w-full h-12.5 rounded-[14px] items-center justify-center ${!recoveryAnswer.trim() ? "opacity-50" : ""}`}
                 onPress={handleVerifyPasscode}
                 disabled={loading || !recoveryAnswer.trim()}
               >
                 {loading ? (
                   <ActivityIndicator color={ALWAYS_YELLOW_BG} />
                 ) : (
-                  <AppText type="bold" style={styles.yellowPrimaryBtnText}>
+                  <AppText type="bold" className="text-[#FACC15] text-[16px]">
                     Verify Answer
                   </AppText>
                 )}
@@ -1210,13 +1177,13 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
 
               {!requiresSecurityQuestion && (
                 <TouchableOpacity
-                  style={styles.linkBtn}
+                  className="mt-2 py-3 px-4 items-center"
                   onPress={() => {
                     setRecoveryAnswer("");
                     setVerifyMode("passcode");
                   }}
                 >
-                  <AppText type="bold" style={styles.linkText}>
+                  <AppText type="bold" className="text-[14px] text-black underline">
                     Back to passcode
                   </AppText>
                 </TouchableOpacity>
@@ -1229,352 +1196,5 @@ const SecurityPasscodeScreen: React.FC<SecurityPasscodeScreenProps> = ({
     </>
   );
 };
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-    modalBackdrop: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.45)",
-      justifyContent: "flex-end",
-    },
-    modalSheet: {
-      backgroundColor: c.modalBackground,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      paddingHorizontal: 24,
-      paddingTop: 12,
-      paddingBottom: Platform.OS === "ios" ? 40 : 28,
-    },
-    modalHandle: {
-      width: 40,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: c.skeleton,
-      alignSelf: "center",
-      marginBottom: 20,
-    },
-    modalIconWrap: {
-      alignItems: "center",
-      marginBottom: 12,
-    },
-    modalTitle: {
-      fontSize: 20,
-      color: c.text,
-      textAlign: "center",
-      marginBottom: 8,
-    },
-    modalMessage: {
-      fontSize: 15,
-      color: c.textMuted,
-      textAlign: "center",
-      lineHeight: 22,
-      marginBottom: 24,
-    },
-    modalPrimaryBtn: {
-      backgroundColor: c.danger,
-      height: 50,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    modalPrimaryBtnError: {
-      backgroundColor: c.danger,
-    },
-    modalPrimaryBtnText: {
-      color: "#FFF",
-      fontSize: 16,
-    },
-    modalSecondaryBtn: {
-      marginTop: 12,
-      height: 50,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    modalSecondaryBtnText: {
-      color: c.textMuted,
-      fontSize: 15,
-    },
-    yellowScreen: {
-      flex: 1,
-      backgroundColor: ALWAYS_YELLOW_BG,
-    },
-    yellowContent: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 24,
-    },
-    backBtn: {
-      position: "absolute",
-      top: 12,
-      left: 16,
-      zIndex: 10,
-      padding: 8,
-    },
-    yellowTitle: {
-      fontSize: 22,
-      color: ALWAYS_BLACK_TEXT,
-      textAlign: "center",
-      marginBottom: 8,
-    },
-    yellowSubtitle: {
-      fontSize: 14,
-      color: ALWAYS_BLACK_TEXT,
-      textAlign: "center",
-      marginBottom: 32,
-    },
-    yellowPrimaryBtn: {
-      marginTop: 28,
-      backgroundColor: ALWAYS_BLACK_TEXT,
-      width: "100%",
-      height: 50,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    yellowPrimaryBtnText: {
-      color: ALWAYS_YELLOW_BG,
-      fontSize: 16,
-    },
-    linkBtn: {
-      marginTop: 8,
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      alignItems: "center",
-    },
-    linkText: {
-      fontSize: 14,
-      color: ALWAYS_BLACK_TEXT,
-      textDecorationLine: "underline",
-    },
-    lockIconWrap: {
-      width: 72,
-      height: 72,
-      borderRadius: 36,
-      backgroundColor: "rgba(0,0,0,0.08)",
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 20,
-    },
-    countdownText: {
-      fontSize: 38,
-      color: ALWAYS_BLACK_TEXT,
-      textAlign: "center",
-      marginBottom: 20,
-      letterSpacing: 1,
-    },
-    helperText: {
-      fontSize: 12,
-      color: ALWAYS_BLACK_TEXT,
-      textAlign: "center",
-      lineHeight: 18,
-      maxWidth: 320,
-    },
-    supportEmailText: {
-      fontSize: 15,
-      color: ALWAYS_BLACK_TEXT,
-      textAlign: "center",
-      marginTop: -12,
-    },
-    attemptsText: {
-      fontSize: 12,
-      color: ALWAYS_BLACK_TEXT,
-      marginTop: 10,
-      textAlign: "center",
-    },
-    dotsRow: {
-      flexDirection: "row",
-      justifyContent: "center",
-      gap: 14,
-      marginBottom: 40,
-    },
-    dot: {
-      width: 14,
-      height: 14,
-      borderRadius: 7,
-      borderWidth: 1.5,
-      borderColor: ALWAYS_BLACK_TEXT,
-      backgroundColor: "transparent",
-    },
-    dotFilled: {
-      backgroundColor: ALWAYS_BLACK_TEXT,
-      borderColor: ALWAYS_BLACK_TEXT,
-    },
-    dotDark: {
-      borderColor: ALWAYS_BLACK_TEXT,
-    },
-    dotFilledDark: {
-      backgroundColor: ALWAYS_BLACK_TEXT,
-      borderColor: ALWAYS_BLACK_TEXT,
-    },
-    padContainer: {
-      width: "100%",
-      maxWidth: 320,
-      alignSelf: "center",
-    },
-    padRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginBottom: 18,
-    },
-    padKey: {
-      width: 72,
-      height: 72,
-      borderRadius: 36,
-      backgroundColor: "rgba(255,255,255,0.55)",
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    padKeyDark: {
-      backgroundColor: "rgba(0,0,0,0.08)",
-    },
-    padKeyEmpty: {
-      width: 72,
-      height: 72,
-    },
-    padKeyText: {
-      fontSize: 28,
-      color: ALWAYS_BLACK_TEXT,
-    },
-    padKeyTextDark: {
-      color: ALWAYS_BLACK_TEXT,
-    },
-    container: {
-      flex: 1,
-      backgroundColor: ALWAYS_YELLOW_BG,
-    },
-    scrollContent: {
-      flexGrow: 1,
-      paddingHorizontal: 20,
-      paddingTop: 8,
-      paddingBottom: 40,
-      alignItems: "center",
-    },
-    headerTopRow: {
-      width: "100%",
-      alignItems: "flex-start",
-      marginBottom: 8,
-    },
-    whiteBackBtn: {
-      padding: 8,
-      borderRadius: 10,
-      backgroundColor: "rgba(255,255,255,0.65)",
-    },
-    iconContainer: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: "rgba(0,0,0,0.08)",
-      justifyContent: "center",
-      alignItems: "center",
-      marginBottom: 16,
-    },
-    formContainer: {
-      width: "100%",
-      maxWidth: 400,
-    },
-    title: {
-      fontSize: 22,
-      color: ALWAYS_BLACK_TEXT,
-      textAlign: "center",
-      marginBottom: 6,
-    },
-    subtitle: {
-      fontSize: 14,
-      color: ALWAYS_BLACK_TEXT,
-      textAlign: "center",
-      marginBottom: 20,
-      lineHeight: 20,
-    },
-    card: {
-      backgroundColor: "#FFFBEB",
-      borderRadius: 16,
-      padding: 20,
-      borderWidth: 1,
-      borderColor: ALWAYS_BLACK_TEXT,
-    },
-    label: {
-      fontSize: 13,
-      fontWeight: "600",
-      color: ALWAYS_BLACK_TEXT,
-      marginBottom: 8,
-      marginTop: 12,
-    },
-    input: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: 1,
-      borderColor: ALWAYS_BLACK_TEXT,
-      borderRadius: 12,
-      paddingVertical: 14,
-      paddingHorizontal: 16,
-      fontSize: 16,
-      color: ALWAYS_BLACK_TEXT,
-    },
-    questionSelectorBox: {
-      gap: 8,
-    },
-    questionOption: {
-      backgroundColor: "#FFFFFF",
-      borderWidth: 1,
-      borderColor: "rgba(0,0,0,0.25)",
-      paddingVertical: 12,
-      paddingHorizontal: 14,
-      borderRadius: 10,
-    },
-    selectedQuestionOption: {
-      borderColor: ALWAYS_BLACK_TEXT,
-      backgroundColor: ALWAYS_YELLOW_BG,
-    },
-    questionText: {
-      fontSize: 13,
-      color: ALWAYS_BLACK_TEXT,
-    },
-    selectedQuestionText: {
-      color: ALWAYS_BLACK_TEXT,
-      fontWeight: "700",
-    },
-    primaryButton: {
-      backgroundColor: ALWAYS_BLACK_TEXT,
-      width: "100%",
-      height: 50,
-      borderRadius: 12,
-      alignItems: "center",
-      justifyContent: "center",
-      flexDirection: "row",
-      marginTop: 20,
-    },
-    buttonDisabled: {
-      opacity: 0.45,
-    },
-    buttonText: {
-      color: ALWAYS_YELLOW_BG,
-      fontSize: 16,
-    },
-    secondaryButton: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      height: 50,
-      paddingHorizontal: 16,
-      borderRadius: 12,
-      borderWidth: 1,
-      borderColor: ALWAYS_BLACK_TEXT,
-      backgroundColor: "#FFFFFF",
-      marginTop: 20,
-    },
-    secondaryButtonText: {
-      color: ALWAYS_BLACK_TEXT,
-      fontSize: 15,
-      marginLeft: 2,
-    },
-    buttonRow: {
-      flexDirection: "row",
-      gap: 12,
-    },
-    flexButton: {
-      flex: 1,
-    },
-  };
-});
 
 export default SecurityPasscodeScreen;

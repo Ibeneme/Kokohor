@@ -50,7 +50,6 @@ const POLL_MS = 1000;
  * nothing on its own.
  */
 export default function BotTestRunScreen() {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const router = useRouter();
 
@@ -149,22 +148,22 @@ export default function BotTestRunScreen() {
   const goBack = useTapGuard(() => router.back());
 
   const header = (
-    <View style={styles.header}>
-      <TouchableOpacity onPress={goBack} style={styles.backBtn} hitSlop={10}>
+    <View className="flex-row items-center justify-between px-3.5 py-3 border-b-[0.5px] border-b-border">
+      <TouchableOpacity onPress={goBack} className="p-0.5" hitSlop={10}>
         <ChevronLeft size={24} color={tc.text} />
       </TouchableOpacity>
-      <AppText type="bold" style={styles.title}>
+      <AppText type="bold" className="text-[18px] text-text">
         Test Runner
       </AppText>
-      <View style={{ width: 24 }} />
+      <View className="w-6" />
     </View>
   );
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center gap-3 p-8">
           <ActivityIndicator color={tc.primary} />
         </View>
       </SafeAreaView>
@@ -173,11 +172,11 @@ export default function BotTestRunScreen() {
 
   if (!allowed) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView className="flex-1 bg-background">
         {header}
-        <View style={styles.centered}>
+        <View className="flex-1 items-center justify-center gap-3 p-8">
           <Ban size={30} color={tc.textMuted} />
-          <AppText style={styles.muted}>
+          <AppText className="text-[14px] text-text-muted text-center">
             This section isn't available on your account.
           </AppText>
         </View>
@@ -188,67 +187,66 @@ export default function BotTestRunScreen() {
   const running = run?.status === "running";
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       {header}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
+      <ScrollView contentContainerClassName="p-4 pb-12">
         {/* Live progress */}
         {run && (
-          <View style={styles.card}>
-            <View style={styles.progressHead}>
-              <AppText type="bold" style={styles.progressLabel}>
+          <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+            <View className="flex-row items-center justify-between">
+              <AppText type="bold" className="text-[20px] text-text">
                 {run.progressLabel}
               </AppText>
-              <AppText style={[styles.statusPill, statusColor(run.status, tc)]}>
+              <AppText className="text-[12px] capitalize" style={statusColor(run.status, tc)}>
                 {run.status}
               </AppText>
             </View>
 
-            <View style={styles.barTrack}>
+            <View className="h-[7px] rounded-[4px] bg-border mt-3 overflow-hidden">
               <View
-                style={[
-                  styles.barFill,
-                  { width: `${Math.min(100, run.percent)}%`, backgroundColor: tc.primary },
-                ]}
+                className="h-[7px] rounded-[4px]"
+                style={{ width: `${Math.min(100, run.percent)}%`, backgroundColor: tc.primary }}
               />
             </View>
 
-            <View style={styles.counters}>
+            <View className="flex-row gap-5.5 mt-3.5">
               <Counter label="Done" value={run.succeeded} />
               <Counter label="Skipped" value={run.skipped} />
               <Counter label="Errors" value={run.failed} />
             </View>
 
             {!!run.currentActivity && running && (
-              <AppText style={styles.current} numberOfLines={1}>
+              <AppText className="text-[12.5px] text-text-secondary mt-3" numberOfLines={1}>
                 {run.currentActivity}
               </AppText>
             )}
             {!!estimate && running && (
-              <AppText style={styles.current}>
+              <AppText className="text-[12.5px] text-text-secondary mt-3">
                 Paced run — expect this to take {estimate}.
               </AppText>
             )}
             {!!run.error && (
-              <AppText style={[styles.current, { color: tc.danger }]}>
+              <AppText className="text-[12.5px] text-text-secondary mt-3" style={{ color: tc.danger }}>
                 {run.error}
               </AppText>
             )}
 
             {running ? (
               <TouchableOpacity
-                style={[styles.actionBtn, { borderColor: tc.danger }]}
+                className="flex-row items-center justify-center gap-[7px] h-11.5 rounded-[13px] border border-border mt-4"
+                style={{ borderColor: tc.danger }}
                 onPress={stop.run}
                 disabled={stop.busy || run.cancelRequested}
               >
                 <Square size={15} color={tc.danger} />
-                <AppText type="bold" style={[styles.actionText, { color: tc.danger }]}>
+                <AppText type="bold" className="text-[14px] text-text" style={{ color: tc.danger }}>
                   {run.cancelRequested ? "Stopping…" : "Stop run"}
                 </AppText>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity style={styles.actionBtn} onPress={() => setRun(null)}>
+              <TouchableOpacity className="flex-row items-center justify-center gap-[7px] h-11.5 rounded-[13px] border border-border mt-4" onPress={() => setRun(null)}>
                 <Check size={15} color={tc.text} />
-                <AppText type="bold" style={styles.actionText}>
+                <AppText type="bold" className="text-[14px] text-text">
                   Done
                 </AppText>
               </TouchableOpacity>
@@ -256,16 +254,13 @@ export default function BotTestRunScreen() {
 
             {/* Most recent items, newest first. */}
             {run.log.length > 0 && (
-              <View style={styles.logBox}>
+              <View className="mt-3.5 border-t-[0.5px] border-t-border pt-2.5">
                 {[...run.log].reverse().slice(0, 8).map((l, i) => (
-                  <View key={`${l.index}-${i}`} style={styles.logRow}>
-                    <AppText style={styles.logIndex}>{l.index}</AppText>
+                  <View key={`${l.index}-${i}`} className="flex-row gap-[9px] py-[3px]">
+                    <AppText className="text-[11.5px] text-text-muted w-8.5">{l.index}</AppText>
                     <AppText
-                      style={[
-                        styles.logText,
-                        l.outcome === "error" && { color: tc.danger },
-                        l.outcome === "skip" && { color: tc.textMuted },
-                      ]}
+                      className="text-[11.5px] text-text-secondary flex-1"
+                      style={[l.outcome === "error" && { color: tc.danger }, l.outcome === "skip" && { color: tc.textMuted }]}
                       numberOfLines={1}
                     >
                       {l.action} · {l.detail}
@@ -280,30 +275,28 @@ export default function BotTestRunScreen() {
         {/* Setup — hidden while a run is in flight. */}
         {!running && (
           <>
-            <View style={styles.card}>
-              <AppText type="bold" style={styles.cardTitle}>
+            <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+              <AppText type="bold" className="text-[15.5px] text-text">
                 How many
               </AppText>
-              <AppText style={styles.cardDesc}>
+              <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">
                 Items run one at a time and obey the global pacing floors:
                 comments 1–5 min apart, reactions 2 s – 2 min, votes
                 1–5 min. A large run therefore takes hours, by design.
               </AppText>
-              <View style={styles.chipRow}>
+              <View className="flex-row flex-wrap gap-2 mt-3.5">
                 {BATCH_SIZES.map((n) => {
                   const active = size === n;
                   return (
                     <TouchableOpacity
                       key={n}
                       onPress={() => setSize(n)}
-                      style={[
-                        styles.chip,
-                        active && { backgroundColor: tc.primary, borderColor: tc.primary },
-                      ]}
+                      className="px-[13px] py-2 rounded-[11px] border border-border"
+                      style={[active && { backgroundColor: tc.primary, borderColor: tc.primary }]}
                     >
                       <AppText
                         type={active ? "bold" : "regular"}
-                        style={[styles.chipText, active && { color: "#1A1A1A" }]}
+                        className={`text-[13px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                       >
                         {n}
                       </AppText>
@@ -313,30 +306,25 @@ export default function BotTestRunScreen() {
               </View>
             </View>
 
-            <View style={styles.card}>
-              <AppText type="bold" style={styles.cardTitle}>
+            <View className="bg-surface rounded-[16px] p-4 mb-3.5">
+              <AppText type="bold" className="text-[15.5px] text-text">
                 What to run
               </AppText>
-              <AppText style={styles.cardDesc}>
+              <AppText className="text-[12.8px] text-text-muted mt-[3px] leading-[18px]">
                 Nothing selected runs a mix of everything.
               </AppText>
-              <View style={styles.chipRow}>
+              <View className="flex-row flex-wrap gap-2 mt-3.5">
                 <TouchableOpacity
                   onPress={() => setSelected([])}
-                  style={[
-                    styles.chip,
-                    selected.length === 0 && {
+                  className="px-[13px] py-2 rounded-[11px] border border-border"
+                  style={[selected.length === 0 && {
                       backgroundColor: tc.primary,
                       borderColor: tc.primary,
-                    },
-                  ]}
+                    }]}
                 >
                   <AppText
                     type={selected.length === 0 ? "bold" : "regular"}
-                    style={[
-                      styles.chipText,
-                      selected.length === 0 && { color: "#1A1A1A" },
-                    ]}
+                    className={`text-[13px] ${selected.length === 0 ? "text-[#1A1A1A]" : "text-text"}`}
                   >
                     All
                   </AppText>
@@ -347,14 +335,12 @@ export default function BotTestRunScreen() {
                     <TouchableOpacity
                       key={t}
                       onPress={() => toggleType(t)}
-                      style={[
-                        styles.chip,
-                        active && { backgroundColor: tc.primary, borderColor: tc.primary },
-                      ]}
+                      className="px-[13px] py-2 rounded-[11px] border border-border"
+                      style={[active && { backgroundColor: tc.primary, borderColor: tc.primary }]}
                     >
                       <AppText
                         type={active ? "bold" : "regular"}
-                        style={[styles.chipText, active && { color: "#1A1A1A" }]}
+                        className={`text-[13px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                       >
                         {ACTION_TYPE_LABELS[t]}
                       </AppText>
@@ -365,7 +351,7 @@ export default function BotTestRunScreen() {
             </View>
 
             <TouchableOpacity
-              style={[styles.primaryBtn, start.busy && { opacity: 0.6 }]}
+              className={`flex-row items-center justify-center gap-2 bg-primary h-13 rounded-[14px] ${start.busy ? "opacity-60" : ""}`}
               onPress={start.run}
               disabled={start.busy}
             >
@@ -374,16 +360,16 @@ export default function BotTestRunScreen() {
               ) : (
                 <>
                   <Play size={16} color="#1A1A1A" />
-                  <AppText type="bold" style={styles.primaryText}>
+                  <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
                     Run {size} {selected.length ? "selected" : "mixed"} activities
                   </AppText>
                 </>
               )}
             </TouchableOpacity>
 
-            <View style={styles.noteRow}>
+            <View className="flex-row gap-2 mt-4 px-1">
               <Zap size={13} color={tc.textMuted} />
-              <AppText style={styles.note}>
+              <AppText className="text-[12px] text-text-muted leading-[17px] flex-1">
                 Topic matching, duplicate guards, per-item limits and the 5%
                 typo rate all stay active — skips are normal when nothing
                 suitable is available to act on.
@@ -400,10 +386,10 @@ function Counter({ label, value }: { label: string; value: number }) {
   const styles = useStyles();
   return (
     <View style={styles.counter}>
-      <AppText type="bold" style={styles.counterValue}>
+      <AppText type="bold" className="text-[17px] text-text">
         {value}
       </AppText>
-      <AppText style={styles.counterLabel}>{label}</AppText>
+      <AppText className="text-[11.5px] text-text-muted mt-px">{label}</AppText>
     </View>
   );
 }
@@ -416,83 +402,5 @@ function statusColor(status: string, tc: any) {
 }
 
 const useStyles = makeThemedStyles((c) => ({
-  container: { flex: 1, backgroundColor: c.background },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 },
-  muted: { fontSize: 14, color: c.textMuted, textAlign: "center" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 0.5,
-    borderBottomColor: c.border,
-  },
-  backBtn: { padding: 2 },
-  title: { fontSize: 18, color: c.text },
-  card: { backgroundColor: c.surface, borderRadius: 16, padding: 16, marginBottom: 14 },
-  cardTitle: { fontSize: 15.5, color: c.text },
-  cardDesc: { fontSize: 12.8, color: c.textMuted, marginTop: 3, lineHeight: 18 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
-  chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  chipText: { fontSize: 13, color: c.text },
-  progressHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  progressLabel: { fontSize: 20, color: c.text },
-  statusPill: { fontSize: 12, textTransform: "capitalize" },
-  barTrack: {
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: c.border,
-    marginTop: 12,
-    overflow: "hidden",
-  },
-  barFill: { height: 7, borderRadius: 4 },
-  counters: { flexDirection: "row", gap: 22, marginTop: 14 },
   counter: {},
-  counterValue: { fontSize: 17, color: c.text },
-  counterLabel: { fontSize: 11.5, color: c.textMuted, marginTop: 1 },
-  current: { fontSize: 12.5, color: c.textSecondary, marginTop: 12 },
-  actionBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    height: 46,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: c.border,
-    marginTop: 16,
-  },
-  actionText: { fontSize: 14, color: c.text },
-  logBox: {
-    marginTop: 14,
-    borderTopWidth: 0.5,
-    borderTopColor: c.border,
-    paddingTop: 10,
-  },
-  logRow: { flexDirection: "row", gap: 9, paddingVertical: 3 },
-  logIndex: { fontSize: 11.5, color: c.textMuted, width: 34 },
-  logText: { fontSize: 11.5, color: c.textSecondary, flex: 1 },
-  primaryBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: c.primary,
-    height: 52,
-    borderRadius: 14,
-  },
-  primaryText: { color: "#1A1A1A", fontSize: 15 },
-  noteRow: { flexDirection: "row", gap: 8, marginTop: 16, paddingHorizontal: 4 },
-  note: { fontSize: 12, color: c.textMuted, lineHeight: 17, flex: 1 },
 }));

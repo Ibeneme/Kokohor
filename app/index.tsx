@@ -4,10 +4,8 @@ import { router, useFocusEffect } from "expo-router";
 import { AppText } from "@/src/ui/AppText";
 import { getAuthToken } from "@/src/redux/services/secureStore";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 export default function Index() {
-  const styles = useStyles();
   const tc = useTheme().colors;
 
   const [loading, setLoading] = useState(true);
@@ -56,27 +54,11 @@ export default function Index() {
   );
 
   return (
-    <View style={styles.container}>
+    <View className="flex-1 items-center justify-center bg-background">
       <ActivityIndicator size="large" color={tc.primary} />
-      <AppText style={styles.text} type="bold">
+      <AppText className="mt-2.5 text-[16px] text-text-muted" type="bold">
         Loading Kokohor...
       </AppText>
     </View>
   );
 }
-
-const useStyles = makeThemedStyles((c) => {
-  return {
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: c.background,
-  },
-  text: {
-    marginTop: 10,
-    fontSize: 16,
-    color: c.textMuted,
-  },
-};
-});

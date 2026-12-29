@@ -62,7 +62,6 @@ const buildPalette = (c: ThemeColors) => ({
 });
 const usePalette = makeThemedPalette(buildPalette);
 
-
 const EditFamily = () => {
   const { COLORS } = usePalette();
   const styles = useStyles();
@@ -385,17 +384,17 @@ const EditFamily = () => {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView className="flex-1 bg-background">
+        <View className="flex-row items-center justify-between px-3 py-2 bg-card">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.headerBtn}
+            className="w-10.5 h-10.5 rounded-[14px] bg-background items-center justify-center"
           >
             <ChevronLeft size={24} color={COLORS.black} />
           </TouchableOpacity>
         </View>
         <View
-          style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+          className="flex-1 items-center justify-center"
         >
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
@@ -404,31 +403,31 @@ const EditFamily = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         {/* Header */}
-        <View style={styles.header}>
+        <View className="flex-row items-center justify-between px-3 py-2 bg-card">
           <TouchableOpacity
             onPress={() => router.back()}
-            style={styles.headerBtn}
+            className="w-10.5 h-10.5 rounded-[14px] bg-background items-center justify-center"
           >
             <ChevronLeft size={24} color={COLORS.black} />
           </TouchableOpacity>
-          <AppText type="bold" style={styles.headerTitle}>
+          <AppText type="bold" className="text-[17px] text-text">
             Family Settings
           </AppText>
-          <View style={{ width: 42 }} />
+          <View className="w-10.5" />
         </View>
 
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerClassName="p-5 pb-10"
           showsVerticalScrollIndicator={false}
         >
           {/* Family photo */}
-          <View style={[styles.card, { alignItems: "center" }]}>
+          <View className="bg-card rounded-[22px] p-5 items-center">
             <TouchableOpacity
               activeOpacity={0.85}
               disabled={!isOwner || photoBusy}
@@ -437,19 +436,8 @@ const EditFamily = () => {
               <FamilyAvatar name={familyName} photo={familyPhoto} seed={familyId} size={96} />
               {isOwner && (
                 <View
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    bottom: 0,
-                    width: 32,
-                    height: 32,
-                    borderRadius: 16,
-                    backgroundColor: COLORS.primary,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    borderWidth: 2,
-                    borderColor: tc.card,
-                  }}
+                  className="absolute right-0 bottom-0 w-8 h-8 rounded-[16px] bg-primary items-center justify-center border-2"
+                  style={{ borderColor: tc.card }}
                 >
                   {photoBusy ? (
                     <ActivityIndicator size="small" color={tc.primaryText} />
@@ -459,17 +447,17 @@ const EditFamily = () => {
                 </View>
               )}
             </TouchableOpacity>
-            <AppText type="bold" style={[styles.cardTitle, { marginTop: 12 }]}>
+            <AppText type="bold" className="text-[17px] text-text mt-3">
               Family photo
             </AppText>
-            <AppText style={{ color: COLORS.textGrey, fontSize: 13, marginTop: 4, textAlign: "center" }}>
+            <AppText className="text-text-muted text-[13px] mt-1 text-center">
               {isOwner
                 ? "Shown on your family's chat, profile and invites."
                 : "Only the family owner can change the photo."}
             </AppText>
             {isOwner && !!familyPhoto && !photoBusy && (
-              <TouchableOpacity onPress={clearFamilyPhoto} style={{ marginTop: 10 }}>
-                <AppText type="bold" style={{ color: COLORS.danger, fontSize: 13 }}>
+              <TouchableOpacity onPress={clearFamilyPhoto} className="mt-2.5">
+                <AppText type="bold" className="text-danger text-[13px]">
                   Remove photo
                 </AppText>
               </TouchableOpacity>
@@ -478,19 +466,19 @@ const EditFamily = () => {
 
           {/* Edit Name */}
           {isOwner && (
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <View style={styles.iconBox}>
+            <View className="bg-card rounded-[22px] p-5">
+              <View className="flex-row items-center gap-3 mb-5">
+                <View className="w-10 h-10 rounded-[12px] bg-primary-soft items-center justify-center">
                   <Pencil size={20} color={COLORS.black} />
                 </View>
-                <AppText type="bold" style={styles.cardTitle}>
+                <AppText type="bold" className="text-[17px] text-text">
                   Edit Family Name
                 </AppText>
               </View>
 
-              <AppText style={styles.label}>Family Name</AppText>
+              <AppText className="text-[13px] text-text-muted mb-2">Family Name</AppText>
               <TextInput
-                style={styles.input}
+                className="bg-background rounded-[14px] px-4 py-3.5 text-[16px] text-text border-[1.5px] border-border"
                 value={familyName}
                 onChangeText={setFamilyName}
                 placeholder="Enter family name"
@@ -500,10 +488,7 @@ const EditFamily = () => {
               />
 
               <TouchableOpacity
-                style={[
-                  styles.saveBtn,
-                  (!hasChanges || saving) && styles.saveBtnDisabled,
-                ]}
+                className={`bg-primary rounded-[14px] py-4 items-center mt-4 ${(!hasChanges || saving) ? "opacity-45" : ""}`}
                 onPress={handleSaveName}
                 disabled={!hasChanges || saving}
                 activeOpacity={0.8}
@@ -511,7 +496,7 @@ const EditFamily = () => {
                 {saving ? (
                   <ActivityIndicator color={COLORS.black} />
                 ) : (
-                  <AppText type="bold" style={styles.saveBtnText}>
+                  <AppText type="bold" className="text-[16px] text-text">
                     Save Changes
                   </AppText>
                 )}
@@ -521,12 +506,12 @@ const EditFamily = () => {
 
           {/* Current Owners */}
           {isOwner && owners.length > 0 && (
-            <View style={[styles.card, { marginTop: 20 }]}>
-              <View style={styles.cardHeader}>
-                <View style={[styles.iconBox, { backgroundColor: tc.primarySoft }]}>
+            <View className="bg-card rounded-[22px] p-5 mt-5">
+              <View className="flex-row items-center gap-3 mb-5">
+                <View className="w-10 h-10 rounded-[12px] bg-primary-soft items-center justify-center" style={{ backgroundColor: tc.primarySoft }}>
                   <Crown size={20} color={tc.warning} />
                 </View>
-                <AppText type="bold" style={styles.cardTitle}>
+                <AppText type="bold" className="text-[17px] text-text">
                   Current Owners ({owners.length})
                 </AppText>
               </View>
@@ -541,52 +526,48 @@ const EditFamily = () => {
                 const canRemoveThisOwner = owners.length > 1 && !isMe;
 
                 return (
-                  <View key={o._id || idx} style={styles.memberRow}>
-                    <View style={styles.memberLeft}>
+                  <View key={o._id || idx} className="justify-between py-3 gap-4">
+                    <View className="flex-row items-center gap-3 flex-1">
                       {avatar ? (
-                        <Image source={{ uri: avatar }} style={styles.avatar} />
+                        <Image source={{ uri: avatar }} className="w-11 h-11 rounded-[22px]" />
                       ) : (
-                        <View style={styles.avatarPlaceholder}>
-                          <AppText type="bold" style={styles.avatarInitial}>
+                        <View className="w-11 h-11 rounded-[22px] bg-primary-soft items-center justify-center">
+                          <AppText type="bold" className="text-[18px] text-text">
                             {(o.firstName?.[0] || "O").toUpperCase()}
                           </AppText>
                         </View>
                       )}
                       <View>
-                        <AppText type="bold" style={styles.memberName}>
+                        <AppText type="bold" className="text-[15px] text-text">
                           {name}
                           {isMe ? " (You)" : ""}
                         </AppText>
-                        <AppText style={styles.memberEmail}>
+                        <AppText className="text-[13px] text-text-muted mt-0.5">
                           {o.email || "Owner"}
                         </AppText>
                       </View>
                     </View>
 
                     <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 8,
-                      }}
+                      className="flex-row items-center gap-2"
                     >
-                      <View style={styles.ownerBadge}>
+                      <View className="flex-row items-center gap-1 bg-primary-soft px-2.5 py-1.5 rounded-[10px]">
                         <Crown size={14} color={tc.warning} />
-                        <AppText type="bold" style={styles.ownerBadgeText}>
+                        <AppText type="bold" className="text-[12px] text-warning">
                           Admin
                         </AppText>
                       </View>
 
                       {canRemoveThisOwner && (
                         <TouchableOpacity
-                          style={styles.removeBtn}
+                          className="bg-danger-soft px-4 py-4 rounded-[10px] items-center"
                           onPress={() => {
                             setSelectedTarget(o);
                             setShowRemoveOwnerModal(true);
                           }}
                           activeOpacity={0.7}
                         >
-                          <AppText type="bold" style={styles.removeBtnText}>
+                          <AppText type="bold" className="text-danger text-[12px]">
                             Remove
                           </AppText>
                         </TouchableOpacity>
@@ -600,12 +581,12 @@ const EditFamily = () => {
 
           {/* Family Members (non-owners) – now visible so you can remove them */}
           {isOwner && regularMembers.length > 0 && (
-            <View style={[styles.card, { marginTop: 20 }]}>
-              <View style={styles.cardHeader}>
-                <View style={[styles.iconBox, { backgroundColor: tc.accentSoft }]}>
+            <View className="bg-card rounded-[22px] p-5 mt-5">
+              <View className="flex-row items-center gap-3 mb-5">
+                <View className="w-10 h-10 rounded-[12px] bg-primary-soft items-center justify-center" style={{ backgroundColor: tc.accentSoft }}>
                   <UserPlus size={20} color="#4F46E5" />
                 </View>
-                <AppText type="bold" style={styles.cardTitle}>
+                <AppText type="bold" className="text-[17px] text-text">
                   Family Members ({regularMembers.length})
                 </AppText>
               </View>
@@ -616,36 +597,36 @@ const EditFamily = () => {
                   "Member";
                 const avatar = item.profilePicture;
                 return (
-                  <View key={item._id || item.userId} style={styles.memberRow}>
-                    <View style={styles.memberLeft}>
+                  <View key={item._id || item.userId} className="justify-between py-3 gap-4">
+                    <View className="flex-row items-center gap-3 flex-1">
                       {avatar ? (
-                        <Image source={{ uri: avatar }} style={styles.avatar} />
+                        <Image source={{ uri: avatar }} className="w-11 h-11 rounded-[22px]" />
                       ) : (
-                        <View style={styles.avatarPlaceholder}>
-                          <AppText type="bold" style={styles.avatarInitial}>
+                        <View className="w-11 h-11 rounded-[22px] bg-primary-soft items-center justify-center">
+                          <AppText type="bold" className="text-[18px] text-text">
                             {(item.firstName?.[0] || "?").toUpperCase()}
                           </AppText>
                         </View>
                       )}
                       <View>
-                        <AppText type="bold" style={styles.memberName}>
+                        <AppText type="bold" className="text-[15px] text-text">
                           {name}
                         </AppText>
-                        <AppText style={styles.memberEmail}>
+                        <AppText className="text-[13px] text-text-muted mt-0.5">
                           {item.email || "Member"}
                         </AppText>
                       </View>
                     </View>
 
                     <TouchableOpacity
-                      style={styles.removeBtn}
+                      className="bg-danger-soft px-4 py-4 rounded-[10px] items-center"
                       onPress={() => {
                         setSelectedTarget(item);
                         setShowRemoveMemberModal(true);
                       }}
                       activeOpacity={0.7}
                     >
-                      <AppText type="bold" style={styles.removeBtnText}>
+                      <AppText type="bold" className="text-danger text-[12px]">
                         Remove
                       </AppText>
                     </TouchableOpacity>
@@ -657,17 +638,17 @@ const EditFamily = () => {
 
           {/* Add Co-Owner */}
           {isOwner && transferableMembers.length > 0 && (
-            <View style={[styles.card, { marginTop: 20 }]}>
-              <View style={styles.cardHeader}>
-                <View style={[styles.iconBox, { backgroundColor: tc.primarySoft }]}>
+            <View className="bg-card rounded-[22px] p-5 mt-5">
+              <View className="flex-row items-center gap-3 mb-5">
+                <View className="w-10 h-10 rounded-[12px] bg-primary-soft items-center justify-center" style={{ backgroundColor: tc.primarySoft }}>
                   <UserPlus size={20} color={tc.warning} />
                 </View>
-                <AppText type="bold" style={styles.cardTitle}>
+                <AppText type="bold" className="text-[17px] text-text">
                   Add Admin
                 </AppText>
               </View>
 
-              <AppText style={styles.leaveDescription}>
+              <AppText className="text-[14px] text-text-muted leading-[21px] mb-4">
                 Select a member to grant ownership. They will gain full admin
                 rights. You remain an owner.
               </AppText>
@@ -680,33 +661,33 @@ const EditFamily = () => {
                 return (
                   <TouchableOpacity
                     key={item._id || item.userId}
-                    style={styles.memberRow}
+                    className="justify-between py-3 gap-4"
                     onPress={() => openTransferModal(item)}
                     activeOpacity={0.7}
                   >
-                    <View style={styles.memberLeft}>
+                    <View className="flex-row items-center gap-3 flex-1">
                       {avatar ? (
-                        <Image source={{ uri: avatar }} style={styles.avatar} />
+                        <Image source={{ uri: avatar }} className="w-11 h-11 rounded-[22px]" />
                       ) : (
-                        <View style={styles.avatarPlaceholder}>
-                          <AppText type="bold" style={styles.avatarInitial}>
+                        <View className="w-11 h-11 rounded-[22px] bg-primary-soft items-center justify-center">
+                          <AppText type="bold" className="text-[18px] text-text">
                             {(item.firstName?.[0] || "?").toUpperCase()}
                           </AppText>
                         </View>
                       )}
                       <View>
-                        <AppText type="bold" style={styles.memberName}>
+                        <AppText type="bold" className="text-[15px] text-text">
                           {name || "Unknown"}
                         </AppText>
-                        <AppText style={styles.memberEmail}>
+                        <AppText className="text-[13px] text-text-muted mt-0.5">
                           {item.email || "Member"}
                         </AppText>
                       </View>
                     </View>
 
-                    <View style={styles.giveOwnerBtn}>
+                    <View className="flex-row items-center gap-1.5 bg-primary-soft px-4 py-4 rounded-[10px]">
                       <UserPlus size={16} color={COLORS.black} />
-                      <AppText type="bold" style={styles.giveOwnerText}>
+                      <AppText type="bold" className="text-[13px] text-text">
                         Make Admin
                       </AppText>
                     </View>
@@ -717,21 +698,21 @@ const EditFamily = () => {
           )}
 
           {/* Leave / Delete */}
-          <View style={[styles.card, { marginTop: 20 }]}>
-            <View style={styles.cardHeader}>
-              <View style={[styles.iconBox, { backgroundColor: tc.dangerSoft }]}>
+          <View className="bg-card rounded-[22px] p-5 mt-5">
+            <View className="flex-row items-center gap-3 mb-5">
+              <View className="w-10 h-10 rounded-[12px] bg-primary-soft items-center justify-center" style={{ backgroundColor: tc.dangerSoft }}>
                 {isOnlyMember ? (
                   <Trash2 size={20} color={COLORS.danger} />
                 ) : (
                   <LogOut size={20} color={COLORS.danger} />
                 )}
               </View>
-              <AppText type="bold" style={styles.cardTitle}>
+              <AppText type="bold" className="text-[17px] text-text">
                 {isOnlyMember ? "Delete Family" : "Leave Family"}
               </AppText>
             </View>
 
-            <AppText style={styles.leaveDescription}>
+            <AppText className="text-[14px] text-text-muted leading-[21px] mb-4">
               {isOnlyMember
                 ? "You are the only member. Leaving will permanently delete the family and all its content."
                 : isOwner && !hasMultipleOwners
@@ -743,7 +724,7 @@ const EditFamily = () => {
 
             {canLeave && (
               <TouchableOpacity
-                style={styles.leaveBtn}
+                className="bg-danger rounded-[14px] py-[15px] flex-row items-center justify-center gap-2.5"
                 onPress={openLeaveModal}
                 activeOpacity={0.8}
               >
@@ -752,7 +733,7 @@ const EditFamily = () => {
                 ) : (
                   <LogOut size={18} color="#FFF" />
                 )}
-                <AppText type="bold" style={styles.leaveBtnText}>
+                <AppText type="bold" className="text-[15px] text-white">
                   {isOnlyMember ? "Delete Family" : "Exit Family"}
                 </AppText>
               </TouchableOpacity>
@@ -775,32 +756,32 @@ const EditFamily = () => {
           <View style={styles.backdrop} />
         </Pressable>
 
-        <View style={styles.centerModal}>
-          <View style={styles.modalCard}>
-            <AppText type="bold" style={{ fontSize: 18 }}>
+        <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center">
+          <View className="w-[85%] bg-modal-background p-5 rounded-[20px] items-center">
+            <AppText type="bold" className="text-[18px]">
               Remove Owner?
             </AppText>
-            <AppText style={{ marginTop: 10, textAlign: "center" }}>
+            <AppText className="mt-2.5 text-center">
               This user will be removed from the family (including admin
               rights).
             </AppText>
 
             <TouchableOpacity
-              style={styles.confirmDangerBtn}
+              className="bg-danger w-full py-3.5 rounded-[12px] items-center mt-5"
               onPress={handleRemoveUser}
               disabled={removing}
             >
               {removing ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <AppText type="bold" style={{ color: "#fff" }}>
+                <AppText type="bold" className="text-white">
                   Yes, Remove
                 </AppText>
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.cancelBtn}
+              className="w-full py-3.5 items-center"
               onPress={() => setShowRemoveOwnerModal(false)}
             >
               <AppText type="bold">Cancel</AppText>
@@ -823,31 +804,31 @@ const EditFamily = () => {
           <View style={styles.backdrop} />
         </Pressable>
 
-        <View style={styles.centerModal}>
-          <View style={styles.modalCard}>
-            <AppText type="bold" style={{ fontSize: 18 }}>
+        <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center">
+          <View className="w-[85%] bg-modal-background p-5 rounded-[20px] items-center">
+            <AppText type="bold" className="text-[18px]">
               Remove Member?
             </AppText>
-            <AppText style={{ marginTop: 10, textAlign: "center" }}>
+            <AppText className="mt-2.5 text-center">
               This member will be removed from the family.
             </AppText>
 
             <TouchableOpacity
-              style={styles.confirmDangerBtn}
+              className="bg-danger w-full py-3.5 rounded-[12px] items-center mt-5"
               onPress={handleRemoveUser}
               disabled={removing}
             >
               {removing ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <AppText type="bold" style={{ color: "#fff" }}>
+                <AppText type="bold" className="text-white">
                   Yes, Remove
                 </AppText>
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.cancelBtn}
+              className="w-full py-3.5 items-center"
               onPress={() => setShowRemoveMemberModal(false)}
             >
               <AppText type="bold">Cancel</AppText>
@@ -867,19 +848,17 @@ const EditFamily = () => {
           <Animated.View style={[styles.backdrop, { opacity: backdropAnim }]} />
         </Pressable>
         <Animated.View
-          style={[
-            styles.bottomSheet,
-            { transform: [{ translateY: slideAnim }] },
-          ]}
+          className="absolute bottom-0 left-0 right-0 bg-card rounded-tl-[28px] rounded-tr-[28px] px-6 pb-10 pt-3 items-center"
+          style={{ transform: [{ translateY: slideAnim }] }}
         >
-          <View style={styles.sheetHandle} />
-          <View style={styles.warningIcon}>
+          <View className="w-10 h-1 rounded-[2px] bg-surface-alt mb-6" />
+          <View className="w-16 h-16 rounded-[32px] bg-danger-soft items-center justify-center mb-4.5">
             <AlertTriangle size={32} color={COLORS.danger} />
           </View>
-          <AppText type="bold" style={styles.sheetTitle}>
+          <AppText type="bold" className="text-[20px] text-text mb-2.5 text-center">
             {isOnlyMember ? "Delete this family?" : "Leave this family?"}
           </AppText>
-          <AppText style={styles.sheetSubtitle}>
+          <AppText className="text-[14px] text-text-muted text-center leading-[21px] mb-7 px-2">
             {isOnlyMember
               ? "This will permanently delete the family and all data. Cannot be undone."
               : isOwner && hasMultipleOwners
@@ -887,7 +866,7 @@ const EditFamily = () => {
               : "You will lose access to all content. This cannot be undone."}
           </AppText>
           <TouchableOpacity
-            style={styles.confirmLeaveBtn}
+            className="bg-danger w-full py-4 rounded-[16px] items-center mb-3"
             onPress={handleConfirmLeave}
             disabled={leaving}
             activeOpacity={0.85}
@@ -895,13 +874,13 @@ const EditFamily = () => {
             {leaving ? (
               <ActivityIndicator color="#FFF" />
             ) : (
-              <AppText type="bold" style={styles.confirmLeaveText}>
+              <AppText type="bold" className="text-[16px] text-white">
                 {isOnlyMember ? "Yes, Delete Family" : "Yes, Leave Family"}
               </AppText>
             )}
           </TouchableOpacity>
-          <TouchableOpacity style={styles.cancelBtn} onPress={closeLeaveModal}>
-            <AppText type="bold" style={styles.cancelText}>
+          <TouchableOpacity className="w-full py-3.5 items-center" onPress={closeLeaveModal}>
+            <AppText type="bold" className="text-[15px] text-text-muted">
               Cancel
             </AppText>
           </TouchableOpacity>
@@ -921,19 +900,17 @@ const EditFamily = () => {
           />
         </Pressable>
         <Animated.View
-          style={[
-            styles.bottomSheet,
-            { transform: [{ translateY: transferSlideAnim }] },
-          ]}
+          className="absolute bottom-0 left-0 right-0 bg-card rounded-tl-[28px] rounded-tr-[28px] px-6 pb-10 pt-3 items-center"
+          style={{ transform: [{ translateY: transferSlideAnim }] }}
         >
-          <View style={styles.sheetHandle} />
-          <View style={[styles.warningIcon, { backgroundColor: tc.primarySoft }]}>
+          <View className="w-10 h-1 rounded-[2px] bg-surface-alt mb-6" />
+          <View className="w-16 h-16 rounded-[32px] bg-danger-soft items-center justify-center mb-4.5" style={{ backgroundColor: tc.primarySoft }}>
             <Crown size={32} color={tc.warning} />
           </View>
-          <AppText type="bold" style={styles.sheetTitle}>
+          <AppText type="bold" className="text-[20px] text-text mb-2.5 text-center">
             Make this member an owner?
           </AppText>
-          <AppText style={styles.sheetSubtitle}>
+          <AppText className="text-[14px] text-text-muted text-center leading-[21px] mb-7 px-2">
             {selectedNewOwner
               ? `${selectedNewOwner.firstName || ""} ${
                   selectedNewOwner.lastName || ""
@@ -941,10 +918,7 @@ const EditFamily = () => {
               : ""}
           </AppText>
           <TouchableOpacity
-            style={[
-              styles.confirmLeaveBtn,
-              { backgroundColor: COLORS.primary },
-            ]}
+            className="bg-primary w-full py-4 rounded-[16px] items-center mb-3"
             onPress={handleConfirmTransfer}
             disabled={transferring}
             activeOpacity={0.85}
@@ -954,17 +928,17 @@ const EditFamily = () => {
             ) : (
               <AppText
                 type="bold"
-                style={[styles.confirmLeaveText, { color: COLORS.black }]}
+                className="text-[16px] text-text"
               >
                 Yes, Make Owner
               </AppText>
             )}
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.cancelBtn}
+            className="w-full py-3.5 items-center"
             onPress={closeTransferModal}
           >
-            <AppText type="bold" style={styles.cancelText}>
+            <AppText type="bold" className="text-[15px] text-text-muted">
               Cancel
             </AppText>
           </TouchableOpacity>
@@ -973,18 +947,19 @@ const EditFamily = () => {
 
       {/* Toast */}
       {showSuccessToast && (
-        <View style={styles.toastOverlay} pointerEvents="none">
+        <View className="absolute bottom-10 left-0 right-0 items-center" pointerEvents="none">
           <Animated.View
-            style={[styles.toast, { transform: [{ translateY: toastAnim }] }]}
+            className="flex-row items-center bg-card py-3.5 px-5 rounded-[100px] gap-3 border border-border"
+            style={{ transform: [{ translateY: toastAnim }] }}
           >
-            <View style={styles.toastIcon}>
+            <View className="w-7.5 h-7.5 rounded-[15px] bg-success-soft items-center justify-center">
               <CheckCircle2
                 size={20}
                 color={COLORS.success}
                 strokeWidth={2.5}
               />
             </View>
-            <AppText type="bold" style={styles.toastText}>
+            <AppText type="bold" className="text-[15px] text-text">
               {toastMessage}
             </AppText>
           </Animated.View>
@@ -997,243 +972,13 @@ const EditFamily = () => {
 const useStyles = makeThemedStyles((c) => {
   const { COLORS } = buildPalette(c);
   return {
-  container: { flex: 1, backgroundColor: COLORS.background },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: COLORS.surface,
-  },
-  headerBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: COLORS.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: { fontSize: 17, color: COLORS.black },
-  content: { padding: 20, paddingBottom: 40 },
-
-  card: { backgroundColor: COLORS.surface, borderRadius: 22, padding: 20 },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 20,
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: c.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardTitle: { fontSize: 17, color: COLORS.black },
-  label: { fontSize: 13, color: COLORS.textGrey, marginBottom: 8 },
-  input: {
-    backgroundColor: COLORS.background,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 16,
-    color: COLORS.black,
-    borderWidth: 1.5,
-    borderColor: COLORS.border,
-  },
-  saveBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginTop: 16,
-  },
-  saveBtnDisabled: { opacity: 0.45 },
-  saveBtnText: { fontSize: 16, color: COLORS.black },
-
-  leaveDescription: {
-    fontSize: 14,
-    color: COLORS.textGrey,
-    lineHeight: 21,
-    marginBottom: 16,
-  },
-  leaveBtn: {
-    backgroundColor: COLORS.danger,
-    borderRadius: 14,
-    paddingVertical: 15,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  leaveBtnText: { fontSize: 15, color: "#FFF" },
-
-  memberRow: {
-
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    gap: 16,
-  },
-  memberLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
-  avatar: { width: 44, height: 44, borderRadius: 22 },
-  avatarPlaceholder: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: c.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarInitial: { fontSize: 18, color: COLORS.black },
-  memberName: { fontSize: 15, color: COLORS.black },
-  memberEmail: { fontSize: 13, color: COLORS.textGrey, marginTop: 2 },
-  giveOwnerBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: c.primarySoft,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderRadius: 10,
-  },
-  giveOwnerText: { fontSize: 13, color: COLORS.black },
-  ownerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: c.primarySoft,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-  },
-  ownerBadgeText: { fontSize: 12, color: c.warning },
 
   modalOverlay: { ...StyleSheet.absoluteFillObject },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.45)",
   },
-  bottomSheet: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    paddingTop: 12,
-    alignItems: "center",
-  },
-  sheetHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.surfaceAlt,
-    marginBottom: 24,
-  },
-  warningIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: c.dangerSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 18,
-  },
-  sheetTitle: {
-    fontSize: 20,
-    color: COLORS.black,
-    marginBottom: 10,
-    textAlign: "center",
-  },
-  sheetSubtitle: {
-    fontSize: 14,
-    color: COLORS.textGrey,
-    textAlign: "center",
-    lineHeight: 21,
-    marginBottom: 28,
-    paddingHorizontal: 8,
-  },
-  confirmLeaveBtn: {
-    backgroundColor: COLORS.danger,
-    width: "100%",
-    paddingVertical: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  confirmLeaveText: { fontSize: 16, color: "#FFF" },
-  cancelBtn: { width: "100%", paddingVertical: 14, alignItems: "center" },
-  cancelText: { fontSize: 15, color: COLORS.textGrey },
 
-  toastOverlay: {
-    position: "absolute",
-    bottom: 40,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
-  toast: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: c.card,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 100,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  toastIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: c.successSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  toastText: { fontSize: 15, color: COLORS.black },
-
-  centerModal: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalCard: {
-    width: "85%",
-    backgroundColor: c.modalBackground,
-    padding: 20,
-    borderRadius: 20,
-    alignItems: "center",
-  },
-  confirmDangerBtn: {
-    backgroundColor: c.danger,
-    width: "100%",
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-    marginTop: 20,
-  },
-  removeBtn: {
-    backgroundColor: c.dangerSoft,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderRadius: 10,
-    alignItems:'center'
-  },
-  removeBtnText: {
-    color: c.danger,
-    fontSize: 12,
-  },
 };
 });
 

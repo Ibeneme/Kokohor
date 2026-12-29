@@ -417,15 +417,15 @@ export function FeedCard({
     >
       {/* Repost strip */}
       {content.repostOf && (
-        <View style={styles.repostStrip}>
+        <View className="flex-row items-center gap-1.5 ml-8 mb-1.5">
           <Repeat2 size={13} color={colors.textMuted} />
-          <AppText type="bold" style={styles.repostText}>
+          <AppText type="bold" className="text-[12.5px] text-text-muted">
             Reposted from {authorName(content.originalAuthor)}
           </AppText>
         </View>
       )}
 
-      <View style={styles.main}>
+      <View className="flex-row items-start">
         {/* Left avatar column */}
         <View style={styles.avatar}>
           <Avatar
@@ -441,12 +441,12 @@ export function FeedCard({
           />
         </View>
 
-        <View style={styles.contentCol}>
+        <View className="flex-1 min-w-0">
           {/* Line 1: the poster's FULL name (never cut to fit the rest),
               badge and menu. Line 2: type · family · time. */}
-          <View style={styles.headerRow}>
-            <View style={styles.nameWrap}>
-              <AppText type="bold" style={styles.name} numberOfLines={2}>
+          <View className="flex-row items-start min-h-5 pl-0 web:pl-13">
+            <View className="flex-1 pr-1.5">
+              <AppText type="bold" className="text-[15.5px] text-text leading-[20px]" numberOfLines={2}>
                 {authorName(author)}
                 {typeof author !== "string" && (
                   <>
@@ -470,7 +470,7 @@ export function FeedCard({
 
           <View style={styles.metaRow}>
             {content.type !== "message" && (
-              <AppText style={styles.typeTag} numberOfLines={1}>
+              <AppText className="text-[13px] text-primary shrink-[0]" numberOfLines={1}>
                 {(content as any).meta?.educative
                   ? `Learning · ${(content as any).meta?.categoryLabel || "Guide"}`
                   : TYPE_LABEL[content.type] || content.type}
@@ -487,17 +487,17 @@ export function FeedCard({
                   });
                 }}
                 hitSlop={4}
-                style={{ flexShrink: 1 }}
+                className="shrink"
               >
                 <AppText
-                  style={[styles.meta, styles.familyHandle]}
+                  className="text-[13.5px] text-text-muted shrink"
                   numberOfLines={1}
                 >
                   {familyName}
                 </AppText>
               </TouchableOpacity>
             ) : (
-              <AppText style={styles.meta} numberOfLines={1}>
+              <AppText className="text-[13.5px] text-text-muted shrink" numberOfLines={1}>
                 {content.visibility === "public"
                   ? "Public"
                   : content.visibility === "family_group"
@@ -505,13 +505,13 @@ export function FeedCard({
                     : "Family"}
               </AppText>
             )}
-            <AppText style={[styles.meta, { flexShrink: 0 }]} numberOfLines={1}>
+            <AppText className="text-[13.5px] text-text-muted shrink-[0]" numberOfLines={1}>
               {` · ${timeAgo(content.createdAt)}`}
             </AppText>
           </View>
 
           {!!content.title && (
-            <AppText type="bold" style={styles.title}>
+            <AppText type="bold" className="text-[15.5px] text-text mt-[3px] leading-[21px]">
               {content.title}
             </AppText>
           )}
@@ -532,9 +532,9 @@ export function FeedCard({
                     setBodyExpanded((prev) => !prev);
                   }}
                   hitSlop={6}
-                  style={styles.readMoreBtn}
+                  className="mt-1 self-start"
                 >
-                  <AppText type="bold" style={styles.readMoreText}>
+                  <AppText type="bold" className="text-[13.5px] text-primary">
                     {bodyExpanded ? "Show less" : "Read more"}
                   </AppText>
                 </TouchableOpacity>
@@ -551,23 +551,18 @@ export function FeedCard({
 
           {/* Media grid (1 / 2 / 3+) */}
           {images.length > 0 && (
-            <View style={[styles.mediaGrid, isWeb && images.length === 3 && styles.mediaTrio]}>
+            <View className={`flex-row flex-wrap mt-2.5 rounded-[16px] overflow-hidden border-border gap-0.5 ${(isWeb && images.length === 3) ? "aspect-[1.6]" : ""}`} style={styles.mediaGrid}>
               {images.slice(0, 4).map((img, idx) => (
                 <TouchableOpacity
                   key={`${img.url}-${idx}`}
                   activeOpacity={0.9}
                   onPress={() => setViewerIndex(idx)}
-                  style={[
-                    styles.mediaCell,
-                    images.length === 1 && styles.mediaSingle,
-                    images.length === 2 && styles.mediaHalf,
-                    images.length >= 3 && styles.mediaQuarter,
-                    isWeb && images.length === 3 && TRIO[idx],
-                  ]}
+                  className={`bg-surface-alt overflow-hidden ${images.length >= 3 ? "w-[49.6%] aspect-[1.25]" : images.length === 2 ? "w-[49.6%] aspect-[0.85]" : images.length === 1 ? "w-full aspect-[1.6]" : ""}`}
+                  style={[isWeb && images.length === 3 && TRIO[idx]]}
                 >
                   <Image
                     source={{ uri: img.url }}
-                    style={{ width: "100%", height: "100%" }}
+                    className="w-full h-full"
                     contentFit="cover"
                     transition={200}
                     cachePolicy="memory-disk"
@@ -581,7 +576,7 @@ export function FeedCard({
                   />
                   {idx === 3 && images.length > 4 && (
                     <View style={styles.moreOverlay}>
-                      <AppText type="bold" style={styles.moreText}>
+                      <AppText type="bold" className="text-on-color text-[20px]">
                         +{images.length - 4}
                       </AppText>
                     </View>
@@ -593,29 +588,29 @@ export function FeedCard({
 
           {/* Reactions summary */}
           {totalReactions > 0 && (
-            <AppText style={styles.reactionSummary}>
+            <AppText className="text-[12.5px] text-text-muted mt-2">
               {topReactions.map((t) => REACTION_EMOJI[t]).join("")}{" "}
               {compact(totalReactions)}
             </AppText>
           )}
 
           {/* X/Twitter-style action bar: Reply · Repost · Like · Share */}
-          <View style={styles.actions}>
+          <View className="flex-row justify-between items-center mt-2 pr-7 web:pr-0">
             <TouchableOpacity
-              style={styles.action}
+              className="flex-row items-center gap-[5px] py-1 min-w-11"
               onPress={() => setShowReply((v) => !v)}
               hitSlop={8}
             >
               <MessageCircle size={17} color={colors.textMuted} />
               {visibleComments.length > 0 && (
-                <AppText style={styles.count}>
+                <AppText className="text-[12.5px] text-text-muted">
                   {compact(visibleComments.length)}
                 </AppText>
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.action}
+              className="flex-row items-center gap-[5px] py-1 min-w-11"
               onPress={() => onRepost(content)}
               hitSlop={8}
             >
@@ -623,14 +618,14 @@ export function FeedCard({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.action}
+              className="flex-row items-center gap-[5px] py-1 min-w-11"
               onPress={toggleLike}
               onLongPress={() => setShowReactionBar(true)}
               delayLongPress={250}
               hitSlop={8}
             >
               {myReaction && myReaction !== "love" ? (
-                <AppText style={{ fontSize: 15 }}>
+                <AppText className="text-[15px]">
                   {REACTION_EMOJI[myReaction]}
                 </AppText>
               ) : (
@@ -642,7 +637,7 @@ export function FeedCard({
               )}
               {totalReactions > 0 && (
                 <AppText
-                  style={[styles.count, liked && { color: colors.danger }]}
+                  className={`text-[12.5px] ${liked ? "text-danger" : "text-text-muted"}`}
                 >
                   {compact(totalReactions)}
                 </AppText>
@@ -650,7 +645,7 @@ export function FeedCard({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.action, isWeb && { justifyContent: "flex-end" }]}
+              className={`flex-row items-center gap-[5px] py-1 min-w-11 ${isWeb ? "justify-end" : ""}`}
               onPress={share}
               hitSlop={8}
             >
@@ -660,22 +655,17 @@ export function FeedCard({
 
           {/* Reaction picker (long-press the heart) */}
           {showReactionBar && (
-            <View style={styles.reactionBar}>
+            <View className="flex-row self-start gap-0.5 p-1 rounded-[24px] bg-modal-background border border-border mt-1">
               {REACTION_ORDER.map((type) => (
                 <TouchableOpacity
                   key={type}
-                  style={[
-                    styles.reactionOption,
-                    myReaction === type && {
-                      backgroundColor: colors.surfaceAlt,
-                    },
-                  ]}
+                  className={`p-1.5 rounded-[18px] ${myReaction === type ? "bg-surface-alt" : ""}`}
                   onPress={() => {
                     onReact(content._id, type);
                     setShowReactionBar(false);
                   }}
                 >
-                  <AppText style={{ fontSize: 22 }}>
+                  <AppText className="text-[22px]">
                     {REACTION_EMOJI[type]}
                   </AppText>
                 </TouchableOpacity>
@@ -685,17 +675,17 @@ export function FeedCard({
 
           {/* Replies thread */}
           {(showReply || expanded) && shownComments.length > 0 && (
-            <View style={styles.thread}>
+            <View className="mt-2 gap-2.5">
               {!expanded && visibleComments.length > shownComments.length && (
                 <TouchableOpacity onPress={openDetail}>
-                  <AppText style={styles.viewAll}>
+                  <AppText className="text-[13px] text-primary mb-0.5">
                     Show all {visibleComments.length} replies
                   </AppText>
                 </TouchableOpacity>
               )}
               {shownComments.map((c) => (
-                <View key={c._id} style={styles.reply}>
-                  <View style={styles.replyAvatar}>
+                <View key={c._id} className="flex-row gap-2">
+                  <View className="w-6.5 h-6.5 rounded-[13px] bg-surface-alt items-center justify-center overflow-hidden">
                     <Avatar
                       profilePicture={
                         typeof c.author !== "string"
@@ -710,9 +700,9 @@ export function FeedCard({
                       size={26}
                     />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <AppText style={styles.replyMeta}>
-                      <AppText type="bold" style={styles.replyName}>
+                  <View className="flex-1">
+                    <AppText className="text-[12.5px] text-text-muted">
+                      <AppText type="bold" className="text-[13px] text-text">
                         {authorName(c.author)}
                       </AppText>
                       {c.createdAt ? ` · ${timeAgo(c.createdAt)}` : ""}
@@ -722,7 +712,7 @@ export function FeedCard({
                       onPress={() => startReply(c._id, authorName(c.author))}
                       hitSlop={6}
                     >
-                      <AppText style={styles.replyToBtn}>Reply</AppText>
+                      <AppText className="text-[12px] text-text-muted mt-[3px] font-semibold">Reply</AppText>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -733,38 +723,38 @@ export function FeedCard({
           {(showReply || expanded) && (
             <View>
               {replyTarget && (
-                <View style={styles.replyingToRow}>
-                  <AppText style={styles.replyingToText}>
+                <View className="flex-row items-center justify-between px-0.5 mt-2">
+                  <AppText className="text-[12px] text-text-muted">
                     Replying to {replyTarget.authorName}
                   </AppText>
                   <TouchableOpacity
                     onPress={() => setReplyTarget(null)}
                     hitSlop={6}
                   >
-                    <AppText style={styles.replyingToCancel}>Cancel</AppText>
+                    <AppText className="text-[12px] text-primary font-bold">Cancel</AppText>
                   </TouchableOpacity>
                 </View>
               )}
               {mentionSuggestions.length > 0 && (
-                <View style={styles.mentionDropdown}>
+                <View className="bg-surface-alt rounded-[10px] mt-1.5 py-1">
                   {mentionSuggestions.map((m) => (
                     <TouchableOpacity
                       key={m._id}
-                      style={styles.mentionRow}
+                      className="px-3 py-2"
                       onPress={() => pickMention(m)}
                     >
-                      <AppText style={{ color: colors.text }}>{m.name}</AppText>
+                      <AppText className="text-text">{m.name}</AppText>
                     </TouchableOpacity>
                   ))}
                 </View>
               )}
-              <View style={styles.replyBox}>
+              <View className="flex-row items-center gap-2 mt-2.5 mb-1.5">
                 <TextInput
                   value={draft}
                   onChangeText={setDraft}
                   placeholder="Post your reply — use @ to mention someone"
                   placeholderTextColor={colors.placeholder}
-                  style={styles.replyInput}
+                  className="flex-1 bg-input-background text-text rounded-[18px] px-3.5 py-2 text-[14px] max-h-27.5"
                   onSubmitEditing={submitComment}
                   returnKeyType="send"
                   multiline={expanded}
@@ -772,7 +762,7 @@ export function FeedCard({
                 <TouchableOpacity
                   onPress={submitComment}
                   disabled={!draft.trim()}
-                  style={[styles.replySend, !draft.trim() && { opacity: 0.4 }]}
+                  className={`w-8.5 h-8.5 rounded-[17px] bg-primary items-center justify-center ${!draft.trim() ? "opacity-40" : ""}`}
                 >
                   <Send size={15} color={colors.primaryText} />
                 </TouchableOpacity>
@@ -803,14 +793,14 @@ export function FeedCard({
 
       <Modal visible={menuVisible} transparent animationType="slide">
         <Pressable
-          style={styles.menuBackdrop}
+          className="flex-1 bg-overlay justify-end"
           onPress={() => setMenuVisible(false)}
         >
-          <View style={styles.menuSheet}>
-            <View style={styles.menuHandle} />
+          <View className="bg-card rounded-tl-[20px] rounded-tr-[20px] p-4 pb-7">
+            <View className="w-10 h-1 rounded-[2px] bg-border self-center mb-3" />
             {isOwnPost && withinEditWindow && (
               <TouchableOpacity
-                style={styles.menuAction}
+                className="flex-row items-center py-3"
                 onPress={() => {
                   setMenuVisible(false);
                   setEditBody(content.body || "");
@@ -819,7 +809,7 @@ export function FeedCard({
               >
                 <Pencil size={18} color={colors.text} />
                 <AppText
-                  style={[styles.menuActionText, { color: colors.text }]}
+                  className="ml-2.5 text-[15px] text-text"
                 >
                   Edit Post
                 </AppText>
@@ -827,7 +817,7 @@ export function FeedCard({
             )}
             {!isOwnPost && (
               <TouchableOpacity
-                style={styles.menuAction}
+                className="flex-row items-center py-3"
                 onPress={() => {
                   setMenuVisible(false);
                   setFlagVisible(true);
@@ -835,14 +825,14 @@ export function FeedCard({
               >
                 <Flag size={18} color={colors.text} />
                 <AppText
-                  style={[styles.menuActionText, { color: colors.text }]}
+                  className="ml-2.5 text-[15px] text-text"
                 >
                   Report Post
                 </AppText>
               </TouchableOpacity>
             )}
             <TouchableOpacity
-              style={styles.menuAction}
+              className="flex-row items-center py-3"
               onPress={() => {
                 setMenuVisible(false);
                 setDeleteSheetVisible(true);
@@ -850,21 +840,21 @@ export function FeedCard({
             >
               <Trash2 size={18} color={colors.danger} />
               <AppText
-                style={[styles.menuActionText, { color: colors.danger }]}
+                className="ml-2.5 text-[15px] text-danger"
               >
                 Delete / Hide Post
               </AppText>
             </TouchableOpacity>
             {isModerator && (
               <TouchableOpacity
-                style={styles.menuAction}
+                className="flex-row items-center py-3"
                 onPress={() => {
                   setMenuVisible(false);
                   setCampaignVisible(true);
                 }}
               >
                 <MessageSquare size={18} color={colors.text} />
-                <AppText style={[styles.menuActionText, { color: colors.text }]}>
+                <AppText className="ml-2.5 text-[15px] text-text">
                   Add bot comments (admin)
                 </AppText>
               </TouchableOpacity>
@@ -873,13 +863,13 @@ export function FeedCard({
                 wrote it. The endpoint re-checks the account list. */}
             {isModerator && (
               <TouchableOpacity
-                style={styles.menuAction}
+                className="flex-row items-center py-3"
                 onPress={adminDelete.run}
                 disabled={adminDelete.busy}
               >
                 <Ban size={18} color={colors.danger} />
                 <AppText
-                  style={[styles.menuActionText, { color: colors.danger }]}
+                  className="ml-2.5 text-[15px] text-danger"
                 >
                   {adminDelete.busy
                     ? "Removing…"
@@ -903,30 +893,26 @@ export function FeedCard({
         onRequestClose={() => !deleteBusy && setDeleteSheetVisible(false)}
       >
         <Pressable
-          style={styles.menuBackdrop}
+          className="flex-1 bg-overlay justify-end"
           onPress={() => !deleteBusy && setDeleteSheetVisible(false)}
         >
           <Pressable
-            style={styles.menuSheet}
+            className="bg-card rounded-tl-[20px] rounded-tr-[20px] p-4 pb-7"
             onPress={(e: any) => e.stopPropagation?.()}
           >
-            <View style={styles.menuHandle} />
-            <AppText type="bold" style={{ fontSize: 16, marginBottom: 4 }}>
+            <View className="w-10 h-1 rounded-[2px] bg-border self-center mb-3" />
+            <AppText type="bold" className="text-[16px] mb-1">
               Delete this post?
             </AppText>
             <AppText
-              style={{
-                color: colors.textMuted,
-                fontSize: 13,
-                marginBottom: 14,
-              }}
+              className="text-text-muted text-[13px] mb-3.5"
             >
               Choose how you'd like to remove it.
             </AppText>
 
             {isOwnPost && withinEditWindow && (
               <TouchableOpacity
-                style={[styles.menuAction, deleteBusy && { opacity: 0.6 }]}
+                className={`flex-row items-center py-3 ${deleteBusy ? "opacity-60" : ""}`}
                 onPress={handleDeleteForEveryone}
                 disabled={!!deleteBusy}
               >
@@ -935,16 +921,13 @@ export function FeedCard({
                 ) : (
                   <Trash2 size={18} color={colors.danger} />
                 )}
-                <View style={{ marginLeft: 10 }}>
+                <View className="ml-2.5">
                   <AppText
-                    style={[
-                      styles.menuActionText,
-                      { color: colors.danger, marginLeft: 0 },
-                    ]}
+                    className="ml-0 text-[15px] text-danger"
                   >
                     Delete for Everyone
                   </AppText>
-                  <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+                  <AppText className="text-text-muted text-[12px]">
                     Removes it for good — only within 1 hour of posting
                   </AppText>
                 </View>
@@ -952,7 +935,7 @@ export function FeedCard({
             )}
 
             <TouchableOpacity
-              style={[styles.menuAction, deleteBusy && { opacity: 0.6 }]}
+              className={`flex-row items-center py-3 ${deleteBusy ? "opacity-60" : ""}`}
               onPress={handleHide}
               disabled={!!deleteBusy}
             >
@@ -961,31 +944,25 @@ export function FeedCard({
               ) : (
                 <EyeOff size={18} color={colors.text} />
               )}
-              <View style={{ marginLeft: 10 }}>
+              <View className="ml-2.5">
                 <AppText
-                  style={[
-                    styles.menuActionText,
-                    { color: colors.text, marginLeft: 0 },
-                  ]}
+                  className="ml-0 text-[15px] text-text"
                 >
                   Delete for Me / Ignore
                 </AppText>
-                <AppText style={{ color: colors.textMuted, fontSize: 12 }}>
+                <AppText className="text-text-muted text-[12px]">
                   Hides it from your feed only — anytime, others still see it
                 </AppText>
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.menuAction, { justifyContent: "center" }]}
+              className="flex-row items-center py-3 justify-center"
               onPress={() => !deleteBusy && setDeleteSheetVisible(false)}
               disabled={!!deleteBusy}
             >
               <AppText
-                style={[
-                  styles.menuActionText,
-                  { color: colors.textMuted, marginLeft: 0 },
-                ]}
+                className="ml-0 text-[15px] text-text-muted"
               >
                 Cancel
               </AppText>
@@ -995,10 +972,10 @@ export function FeedCard({
       </Modal>
 
       <Modal visible={editVisible} transparent animationType="slide">
-        <View style={styles.menuBackdrop}>
-          <View style={styles.menuSheet}>
-            <View style={styles.editHeaderRow}>
-              <AppText type="bold" style={{ fontSize: 16 }}>
+        <View className="flex-1 bg-overlay justify-end">
+          <View className="bg-card rounded-tl-[20px] rounded-tr-[20px] p-4 pb-7">
+            <View className="flex-row justify-between items-center mb-3">
+              <AppText type="bold" className="text-[16px]">
                 Edit Post
               </AppText>
               <TouchableOpacity
@@ -1012,16 +989,17 @@ export function FeedCard({
               value={editBody}
               onChangeText={setEditBody}
               multiline
+              className="min-h-25 text-[15px] text-text mb-3.5"
               style={styles.editInput}
               placeholder="What's on your mind?"
               placeholderTextColor={colors.placeholder}
             />
             <TouchableOpacity
-              style={[styles.editSaveBtn, !editBody.trim() && { opacity: 0.5 }]}
+              className={`bg-primary rounded-[12px] py-3 items-center ${!editBody.trim() ? "opacity-50" : ""}`}
               disabled={!editBody.trim()}
               onPress={handleSaveEdit}
             >
-              <AppText type="bold" style={{ color: colors.primaryText }}>
+              <AppText type="bold" className="text-primary-text">
                 Save
               </AppText>
             </TouchableOpacity>
@@ -1033,51 +1011,7 @@ export function FeedCard({
 }
 
 const useStyles = makeThemedStyles((c, isDark) => ({
-  menuBackdrop: {
-    flex: 1,
-    backgroundColor: c.overlay,
-    justifyContent: "flex-end",
-  },
-  menuSheet: {
-    backgroundColor: c.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 16,
-    paddingBottom: 28,
-  },
-  menuHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.border,
-    alignSelf: "center",
-    marginBottom: 12,
-  },
-  menuAction: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-  },
-  menuActionText: { marginLeft: 10, fontSize: 15 },
-  editHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  editInput: {
-    minHeight: 100,
-    textAlignVertical: "top",
-    fontSize: 15,
-    color: c.text,
-    marginBottom: 14,
-  },
-  editSaveBtn: {
-    backgroundColor: c.primary,
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
+  editInput: { textAlignVertical: "top" },
   // Light: each post is a white, borderless, rounded card floating on the
   // grey canvas. Dark keeps the flat list with hairline dividers.
   row: isDark
@@ -1101,15 +1035,6 @@ const useStyles = makeThemedStyles((c, isDark) => ({
         ...(isWeb && { borderWidth: 1, borderColor: c.border }),
       },
   rowPressed: { backgroundColor: isDark ? c.surface : c.surfaceAlt },
-  repostStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginLeft: 32,
-    marginBottom: 6,
-  },
-  repostText: { fontSize: 12.5, color: c.textMuted },
-  main: { flexDirection: "row", alignItems: "flex-start" },
   avatar: {
     width: 42,
     height: 42,
@@ -1121,144 +1046,22 @@ const useStyles = makeThemedStyles((c, isDark) => ({
     marginRight: 10,
     ...(isWeb && { position: "absolute", top: 0, left: 0 }),
   },
-  avatarImg: { width: "100%", height: "100%" },
-  avatarText: { fontSize: 14, color: c.text },
-  contentCol: { flex: 1, minWidth: 0 },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    minHeight: 20,
-    paddingLeft: isWeb ? 52 : 0,
-  },
-  nameWrap: { flex: 1, paddingRight: 6 },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
     marginTop: 1,
     ...(isWeb && { paddingLeft: 52, minHeight: 24 }),
   },
-  name: { fontSize: 15.5, color: c.text, lineHeight: 20 },
-  inlineBadge: { marginLeft: 3, flexShrink: 0 },
-  meta: { fontSize: 13.5, color: c.textMuted, flexShrink: 1 },
-  familyHandle: { color: c.textMuted },
   moreBtn: isWeb
     ? { paddingHorizontal: 9, paddingVertical: 5, marginBottom: -8, borderRadius: 8, borderWidth: 1, borderColor: c.border }
     : { paddingLeft: 6, paddingVertical: 2 },
-  typeTag: { fontSize: 13, color: c.primary, flexShrink: 0 },
-  title: { fontSize: 15.5, color: c.text, marginTop: 3, lineHeight: 21 },
   body: { fontSize: 15, color: c.text, marginTop: 2, lineHeight: 21 },
-  readMoreBtn: { marginTop: 4, alignSelf: "flex-start" },
-  readMoreText: { fontSize: 13.5, color: c.primary },
-  mediaGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginTop: 10,
-    borderRadius: 16,
-    overflow: "hidden",
-    borderWidth: isWeb ? 0 : StyleSheet.hairlineWidth,
-    borderColor: c.border,
-    gap: 2,
-  },
-  mediaTrio: { aspectRatio: 1.6 },
-  mediaCell: { backgroundColor: c.surfaceAlt, overflow: "hidden" },
-  mediaSingle: { width: "100%", aspectRatio: 16 / 10 },
-  mediaHalf: { width: "49.6%", aspectRatio: 0.85 },
-  mediaQuarter: { width: "49.6%", aspectRatio: 1.25 },
+  mediaGrid: { borderWidth: isWeb ? 0 : StyleSheet.hairlineWidth },
   moreOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: c.overlay,
     alignItems: "center",
     justifyContent: "center",
   },
-  moreText: { color: c.onColor, fontSize: 20 },
-  reactionSummary: { fontSize: 12.5, color: c.textMuted, marginTop: 8 },
-  actions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 8,
-    paddingRight: isWeb ? 0 : 28,
-  },
-  action: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingVertical: 4,
-    minWidth: 44,
-  },
-  count: { fontSize: 12.5, color: c.textMuted },
-  reactionBar: {
-    flexDirection: "row",
-    alignSelf: "flex-start",
-    gap: 2,
-    padding: 4,
-    borderRadius: 24,
-    backgroundColor: c.modalBackground,
-    borderWidth: 1,
-    borderColor: c.border,
-    marginTop: 4,
-  },
-  reactionOption: { padding: 6, borderRadius: 18 },
-  thread: { marginTop: 8, gap: 10 },
-  viewAll: { fontSize: 13, color: c.primary, marginBottom: 2 },
-  reply: { flexDirection: "row", gap: 8 },
-  replyAvatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: c.surfaceAlt,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-  },
-  replyMeta: { fontSize: 12.5, color: c.textMuted },
-  replyName: { fontSize: 13, color: c.text },
   replyText: { fontSize: 14, color: c.text, marginTop: 1, lineHeight: 19 },
-  replyToBtn: {
-    fontSize: 12,
-    color: c.textMuted,
-    marginTop: 3,
-    fontWeight: "600",
-  },
-  replyingToRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 2,
-    marginTop: 8,
-  },
-  replyingToText: { fontSize: 12, color: c.textMuted },
-  replyingToCancel: { fontSize: 12, color: c.primary, fontWeight: "700" },
-  mentionDropdown: {
-    backgroundColor: c.surfaceAlt,
-    borderRadius: 10,
-    marginTop: 6,
-    paddingVertical: 4,
-  },
-  mentionRow: { paddingHorizontal: 12, paddingVertical: 8 },
-  replyBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 10,
-    marginBottom: 6,
-  },
-  replyInput: {
-    flex: 1,
-    backgroundColor: c.inputBackground,
-    color: c.text,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    fontSize: 14,
-    maxHeight: 110,
-  },
-  replySend: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
 }));

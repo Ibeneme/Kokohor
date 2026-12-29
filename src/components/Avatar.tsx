@@ -504,12 +504,8 @@ export function CharacterAvatar({
 
   return (
     <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * CORNER,
-        overflow: "hidden",
-      }}
+      className="overflow-hidden"
+      style={{ width: size, height: size, borderRadius: size * CORNER }}
     >
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Defs>

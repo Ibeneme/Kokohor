@@ -34,14 +34,12 @@ import { useFeedSocket } from "@/src/hooks/useFeedSocket";
 import { getFamilyById } from "@/src/redux/slices/familySlice";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 
-import { makeThemedStyles } from "@/src/theme/themed";
 type TaskStatus = "all" | "pending" | "in-progress" | "completed";
 
 // ──────────────────────────────────────────────────────────────
 //             SUB-COMPONENT: EXPANDABLE DETAILS (Read More)
 // ──────────────────────────────────────────────────────────────
 const ExpandableDetails = ({ text }: { text: string }) => {
-  const styles = useStyles();
 
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState(false);
@@ -49,19 +47,19 @@ const ExpandableDetails = ({ text }: { text: string }) => {
 
   if (!text) return null;
   if (text.length <= TEXT_LIMIT) {
-    return <AppText style={[styles.detailsText, { color: colors.textMuted }]}>{text}</AppText>;
+    return <AppText className="text-[14px] leading-[22px] text-text-muted">{text}</AppText>;
   }
 
   return (
-    <View style={styles.detailsContainer}>
-      <AppText style={[styles.detailsText, { color: colors.textMuted }]}>
+    <View className="mb-3">
+      <AppText className="text-[14px] leading-[22px] text-text-muted">
         {expanded ? text : `${text.substring(0, TEXT_LIMIT)}...`}
       </AppText>
       <TouchableOpacity
         onPress={() => setExpanded(!expanded)}
-        style={styles.readMoreBtn}
+        className="flex-row items-center mt-[5px] gap-0.5"
       >
-        <AppText style={[styles.readMoreText, { color: colors.accent }]}>
+        <AppText className="font-bold text-[13px] text-accent">
           {expanded ? "Show Less" : "Read More"}
         </AppText>
         {expanded ? (
@@ -78,7 +76,6 @@ const ExpandableDetails = ({ text }: { text: string }) => {
 //                     MAIN COMPONENT
 // ──────────────────────────────────────────────────────────────
 const FamilyTasksPage = () => {
-  const styles = useStyles();
 
   const router = useRouter();
   const dispatch = useDispatch<AppDispatch>();
@@ -166,53 +163,49 @@ const FamilyTasksPage = () => {
     const isCreator = author?._id === currentUser?._id;
 
     return (
-      <View style={[styles.taskCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View className="p-4.5 rounded-[20px] border mb-4 bg-card border-border">
         {/* Card Header: Status and Posted Date */}
-        <View style={styles.cardHeader}>
+        <View className="flex-row justify-between items-center mb-3">
           <View
-            style={[
-              styles.statusBadge,
-              { backgroundColor: getStatusColor(status) + "15" },
-            ]}
+            className="px-2.5 py-1 rounded-[6px]"
+            style={{ backgroundColor: getStatusColor(status) + "15" }}
           >
             <AppText
-              style={[
-                styles.statusText,
-                { color: getStatusColor(status) },
-              ]}
+              className="text-[10px] font-extrabold"
+              style={{ color: getStatusColor(status) }}
             >
               {status.toUpperCase()}
             </AppText>
           </View>
-          <View style={styles.headerDateRow}>
+          <View className="flex-row items-center gap-[5px]">
             <Calendar size={12} color={colors.textMuted} />
-            <AppText style={[styles.dateText, { color: colors.textMuted }]}>
+            <AppText className="text-[11px] text-text-muted">
               Posted: {new Date(item.createdAt).toLocaleDateString()}
             </AppText>
           </View>
         </View>
 
         {/* Task Title */}
-        <AppText type="bold" style={[styles.taskTitle, { color: colors.text }]}>
+        <AppText type="bold" className="text-[18px] mb-2.5 text-text">
           {item.title}
         </AppText>
 
         {/* Requirements (IV): Assigned To Section */}
-        <View style={[styles.assignedToBox, { backgroundColor: colors.inputBackground }]}>
+        <View className="flex-row items-center p-2.5 rounded-[10px] gap-2 mb-2 bg-input-background">
           <User size={14} color={colors.textMuted} />
-          <AppText style={[styles.assignedLabel, { color: colors.textMuted }]}>
+          <AppText className="text-[13px] text-text-muted">
             Assigned to:{" "}
-            <AppText type="bold" style={{ color: colors.text }}>
+            <AppText type="bold" className="text-text">
               {assignedToId ? memberMap[assignedToId] || "Member" : "Everyone"}
             </AppText>
           </AppText>
         </View>
 
         {/* Requirements (I): Posted By Section */}
-        <View style={styles.createdByRow}>
-          <AppText style={[styles.creatorLabel, { color: colors.textMuted }]}>
+        <View className="mb-3">
+          <AppText className="text-[12px] text-text-muted">
             Created by:{" "}
-            <AppText type="bold" style={{ color: colors.textMuted }}>
+            <AppText type="bold" className="text-text-muted">
               {author?.firstName} {author?.lastName}
             </AppText>
           </AppText>
@@ -223,9 +216,9 @@ const FamilyTasksPage = () => {
 
         {/* Deadline Footer */}
         {item.meta?.deadline && (
-          <View style={styles.deadlineRow}>
+          <View className="flex-row items-center gap-1.5 mt-1">
             <Clock size={12} color={colors.danger} />
-            <AppText style={[styles.deadlineText, { color: colors.danger }]}>
+            <AppText className="text-[12px] font-bold text-danger">
               Due: {new Date(item.meta.deadline).toLocaleDateString()}
             </AppText>
           </View>
@@ -233,9 +226,9 @@ const FamilyTasksPage = () => {
 
         {/* Requirements (III): Action Guard */}
         {isCreator && (
-          <View style={[styles.actions, { borderColor: colors.divider }]}>
+          <View className="flex-row gap-[25px] border-t pt-[15px] mt-[15px] border-divider">
             <TouchableOpacity
-              style={styles.actionBtn}
+              className="flex-row items-center gap-1.5"
               onPress={() =>
                 router.push({
                   pathname: "/family/tasks/EditTaskPage",
@@ -250,18 +243,18 @@ const FamilyTasksPage = () => {
               }
             >
               <Edit size={16} color={colors.text} />
-              <AppText style={[styles.actionLabel, { color: colors.text }]}>Edit</AppText>
+              <AppText className="text-[13px] font-bold text-text">Edit</AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.actionBtn}
+              className="flex-row items-center gap-1.5"
               onPress={() => {
                 setSelectedTaskId(item._id);
                 setDeleteModalVisible(true);
               }}
             >
               <Trash2 size={16} color={colors.danger} />
-              <AppText style={[styles.actionLabel, { color: colors.danger }]}>
+              <AppText className="text-[13px] font-bold text-danger">
                 Delete
               </AppText>
             </TouchableOpacity>
@@ -272,26 +265,26 @@ const FamilyTasksPage = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between p-4 border-b bg-surface border-divider">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={[styles.backBtnCircle, { backgroundColor: colors.inputBackground }]}
+          className="w-10 h-10 rounded-[20px] items-center justify-center bg-input-background"
         >
           <ArrowLeft color={colors.text} size={24} />
         </TouchableOpacity>
-        <AppText type="bold" style={[styles.headerTitle, { color: colors.text }]}>
+        <AppText type="bold" className="text-[18px] text-text">
           {familyName || "Family"} Tasks
         </AppText>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
       {/* Filter Toggles */}
-      <View style={[styles.filterWrapper, { backgroundColor: colors.surface }]}>
+      <View className="py-3 bg-surface">
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}
+          contentContainerClassName="px-4 gap-2"
         >
           {(["all", "pending", "in-progress", "completed"] as TaskStatus[]).map(
             (status) => {
@@ -300,19 +293,10 @@ const FamilyTasksPage = () => {
                 <TouchableOpacity
                   key={status}
                   onPress={() => setActiveFilter(status)}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor: active ? colors.text : colors.inputBackground,
-                      borderColor: active ? colors.text : colors.border,
-                    },
-                  ]}
+                  className={`px-4.5 py-2 rounded-[25px] border ${active ? "bg-text border-text" : "bg-input-background border-border"}`}
                 >
                   <AppText
-                    style={[
-                      styles.filterText,
-                      { color: active ? colors.background : colors.textMuted },
-                    ]}
+                    className={`text-[13px] font-semibold ${active ? "text-background" : "text-text-muted"}`}
                   >
                     {status.charAt(0).toUpperCase() +
                       status.slice(1).replace("-", " ")}
@@ -328,7 +312,7 @@ const FamilyTasksPage = () => {
         data={filteredTasks}
         renderItem={renderTask}
         keyExtractor={(item) => item._id}
-        contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+        contentContainerClassName="p-4 pb-30"
         refreshControl={
           <RefreshControl
             refreshing={loading}
@@ -339,8 +323,8 @@ const FamilyTasksPage = () => {
           />
         }
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <AppText style={[styles.emptyText, { color: colors.textMuted }]}>
+          <View className="items-center mt-15">
+            <AppText className="text-[15px] text-text-muted">
               No tasks found in this category.
             </AppText>
           </View>
@@ -348,7 +332,7 @@ const FamilyTasksPage = () => {
       />
 
       <TouchableOpacity
-        style={[styles.fab, { backgroundColor: colors.primary }]}
+        className="absolute bottom-24 right-[25px] w-16 h-16 rounded-[32px] justify-center items-center bg-primary"
         activeOpacity={0.8}
         onPress={() =>
           router.push({
@@ -362,36 +346,36 @@ const FamilyTasksPage = () => {
 
       {/* Delete Confirmation Modal */}
       <Modal visible={deleteModalVisible} transparent animationType="fade">
-        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
-          <View style={[styles.confirmBox, { backgroundColor: colors.modalBackground }]}>
-            <View style={[styles.alertIconBg, { backgroundColor: colors.danger + "15" }]}>
+        <View className="flex-1 justify-center p-6 bg-overlay">
+          <View className="rounded-[28px] p-6 items-center bg-modal-background">
+            <View className="p-5 rounded-[50px] mb-4" style={{ backgroundColor: colors.danger + "15" }}>
               <AlertTriangle color={colors.danger} size={32} />
             </View>
-            <AppText type="bold" style={[styles.modalTitle, { color: colors.text }]}>
+            <AppText type="bold" className="text-[22px] mb-2 text-text">
               Delete this task?
             </AppText>
-            <AppText style={[styles.modalSub, { color: colors.textMuted }]}>
+            <AppText className="text-center text-[14px] leading-[20px] mb-6 text-text-muted">
               Only the person who posted this task can delete it. This action
               cannot be undone.
             </AppText>
 
-            <View style={styles.modalRow}>
+            <View className="flex-row gap-3 w-full">
               <TouchableOpacity
-                style={[styles.cancelBtn, { backgroundColor: colors.inputBackground }]}
+                className="flex-1 p-4 rounded-[16px] items-center bg-input-background"
                 onPress={() => {
                   setDeleteModalVisible(false);
                   setSelectedTaskId(null);
                 }}
               >
-                <AppText type="bold" style={{ color: colors.textMuted }}>
+                <AppText type="bold" className="text-text-muted">
                   Cancel
                 </AppText>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.deleteBtn, { backgroundColor: colors.danger }]}
+                className="flex-1 p-4 rounded-[16px] items-center bg-danger"
                 onPress={onConfirmDelete}
               >
-                <AppText type="bold" style={{ color: "#FFFFFF" }}>
+                <AppText type="bold" className="text-white">
                   Yes, Delete
                 </AppText>
               </TouchableOpacity>
@@ -406,134 +390,5 @@ const FamilyTasksPage = () => {
 // ──────────────────────────────────────────────────────────────
 //                            STYLES
 // ──────────────────────────────────────────────────────────────
-const useStyles = makeThemedStyles((c) => {
-  return {
-  container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: 16,
-    borderBottomWidth: 1,
-  },
-  backBtnCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerTitle: { fontSize: 18 },
-  filterWrapper: { paddingVertical: 12 },
-  filterScroll: { paddingHorizontal: 16, gap: 8 },
-  filterChip: {
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 25,
-    borderWidth: 1,
-  },
-  filterText: { fontSize: 13, fontWeight: "600" },
-  taskCard: {
-    padding: 18,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginBottom: 16,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
-  statusText: { fontSize: 10, fontWeight: "800" },
-  headerDateRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  dateText: { fontSize: 11 },
-  taskTitle: { fontSize: 18, marginBottom: 10 },
-  assignedToBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 10,
-    borderRadius: 10,
-    gap: 8,
-    marginBottom: 8,
-  },
-  assignedLabel: { fontSize: 13 },
-  createdByRow: { marginBottom: 12 },
-  creatorLabel: { fontSize: 12 },
-  detailsContainer: { marginBottom: 12 },
-  detailsText: { fontSize: 14, lineHeight: 22 },
-  readMoreBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 5,
-    gap: 2,
-  },
-  readMoreText: { fontWeight: "700", fontSize: 13 },
-  deadlineRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 4,
-  },
-  deadlineText: { fontSize: 12, fontWeight: "700" },
-  actions: {
-    flexDirection: "row",
-    gap: 25,
-    borderTopWidth: 1,
-    paddingTop: 15,
-    marginTop: 15,
-  },
-  actionBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
-  actionLabel: { fontSize: 13, fontWeight: "700" },
-  fab: {
-    position: "absolute",
-    bottom: 96,
-    right: 25,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyContainer: { alignItems: "center", marginTop: 60 },
-  emptyText: { fontSize: 15 },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 24,
-  },
-  confirmBox: {
-    borderRadius: 28,
-    padding: 24,
-    alignItems: "center",
-  },
-  alertIconBg: {
-    padding: 20,
-    borderRadius: 50,
-    marginBottom: 16,
-  },
-  modalTitle: { fontSize: 22, marginBottom: 8 },
-  modalSub: {
-    textAlign: "center",
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  modalRow: { flexDirection: "row", gap: 12, width: "100%" },
-  cancelBtn: {
-    flex: 1,
-    padding: 16,
-    borderRadius: 16,
-    alignItems: "center",
-  },
-  deleteBtn: {
-    flex: 1,
-    padding: 16,
-    borderRadius: 16,
-    alignItems: "center",
-  },
-};
-});
 
 export default FamilyTasksPage;

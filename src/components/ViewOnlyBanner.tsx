@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { View, TouchableOpacity, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Eye } from "lucide-react-native";
@@ -59,22 +59,18 @@ export default function ViewOnlyBanner() {
 
   return (
     <View
-      style={[
-        styles.wrap,
-        // Only the topmost banner carries the status-bar inset — if an
-        // announcement is showing above this one, it already took it.
-        { paddingTop: announcementVisible ? 6 : insets.top + 6 },
-      ]}
+      className="flex-row items-center gap-2 px-3.5 pb-2.5 bg-[#FDE68A]"
+      style={{ paddingTop: announcementVisible ? 6 : insets.top + 6 }}
     >
       <Eye size={15} color="#1A1A1A" />
-      <AppText style={styles.text} numberOfLines={1}>
-        Viewing <AppText type="bold" style={styles.name}>{info.childName}</AppText> — read only
+      <AppText className="flex-1 text-[12.5px] text-[#1A1A1A]" numberOfLines={1}>
+        Viewing <AppText type="bold" className="text-[12.5px] text-[#1A1A1A]">{info.childName}</AppText> — read only
       </AppText>
-      <TouchableOpacity onPress={leave} style={styles.exitBtn} disabled={exiting}>
+      <TouchableOpacity onPress={leave} className="bg-[#1A1A1A] px-3 py-[5px] rounded-[10px] min-w-13 items-center" disabled={exiting}>
         {exiting ? (
           <ActivityIndicator size="small" color="#1A1A1A" />
         ) : (
-          <AppText type="bold" style={styles.exitText}>
+          <AppText type="bold" className="text-[#FDE68A] text-[12px]">
             Exit
           </AppText>
         )}
@@ -82,25 +78,3 @@ export default function ViewOnlyBanner() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingBottom: 10,
-    backgroundColor: "#FDE68A",
-  },
-  text: { flex: 1, fontSize: 12.5, color: "#1A1A1A" },
-  name: { fontSize: 12.5, color: "#1A1A1A" },
-  exitBtn: {
-    backgroundColor: "#1A1A1A",
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 10,
-    minWidth: 52,
-    alignItems: "center",
-  },
-  exitText: { color: "#FDE68A", fontSize: 12 },
-});

@@ -258,33 +258,33 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
     <VoicePlayerContext.Provider value={value}>
       {children}
       {showBanner && (
-        <View pointerEvents="box-none" style={[styles.wrap, { top: insets.top + 6 }]}>
-          <View style={styles.bar}>
-            <View style={styles.icon}>
+        <View pointerEvents="box-none" className="absolute left-2.5 right-2.5 z-9000" style={[styles.wrap, { top: insets.top + 6 }]}>
+          <View className="flex-row items-center gap-2.5 py-2 px-2.5 rounded-[16px] bg-modal-background border border-border" style={styles.bar}>
+            <View className="w-8 h-8 rounded-[16px] bg-primary items-center justify-center">
               <Mic size={16} color={colors.primaryText} />
             </View>
-            <View style={{ flex: 1 }}>
-              <AppText type="bold" style={styles.title} numberOfLines={1}>
+            <View className="flex-1">
+              <AppText type="bold" className="text-[13.5px] text-text" numberOfLines={1}>
                 {track!.title || "Voice note"}
               </AppText>
-              <AppText style={styles.sub} numberOfLines={1}>
+              <AppText className="text-[11.5px] text-text-muted mt-px" numberOfLines={1}>
                 {state.loading
                   ? "Loading…"
                   : `${track!.subtitle ? `${track!.subtitle} · ` : ""}${fmt(state.positionMs)} / ${fmt(state.durationMs)}`}
               </AppText>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+              <View className="h-[3px] rounded-[2px] bg-border mt-[5px] overflow-hidden">
+                <View className="h-[3px] bg-primary" style={{ width: `${progress * 100}%` }} />
               </View>
             </View>
             <TouchableOpacity
               hitSlop={8}
-              style={styles.btn}
+              className="w-8.5 h-8.5 rounded-[17px] items-center justify-center bg-surface-alt"
               disabled={state.loading}
               onPress={() => (state.playing ? pause() : resume())}
             >
               {state.playing ? <Pause size={18} color={colors.text} /> : <Play size={18} color={colors.text} />}
             </TouchableOpacity>
-            <TouchableOpacity hitSlop={8} style={styles.btn} onPress={stop}>
+            <TouchableOpacity hitSlop={8} className="w-8.5 h-8.5 rounded-[17px] items-center justify-center bg-surface-alt" onPress={stop}>
               <X size={18} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
@@ -295,34 +295,6 @@ export function VoicePlayerProvider({ children }: { children: React.ReactNode })
 }
 
 const useStyles = makeThemedStyles((c) => ({
-  wrap: { position: "absolute", left: 10, right: 10, zIndex: 9000, elevation: 25 },
-  bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    backgroundColor: c.modalBackground,
-    borderWidth: 1,
-    borderColor: c.border,
-    shadowColor: c.shadow,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 10,
-  },
-  icon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: c.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  title: { fontSize: 13.5, color: c.text },
-  sub: { fontSize: 11.5, color: c.textMuted, marginTop: 1 },
-  track: { height: 3, borderRadius: 2, backgroundColor: c.border, marginTop: 5, overflow: "hidden" },
-  fill: { height: 3, backgroundColor: c.primary },
-  btn: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceAlt },
+  wrap: { elevation: 25 },
+  bar: { shadowColor: c.shadow, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.15, shadowRadius: 12, elevation: 10 },
 }));

@@ -12,7 +12,6 @@ import {
 } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 
 export interface ComingSoonPoint {
   icon: React.ReactNode;
@@ -41,21 +40,20 @@ export function ComingSoonSheet({
   points?: ComingSoonPoint[];
   footnote?: string;
 }) {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 22 }]}>
-          <View style={styles.handle} />
+      <View className="flex-1 bg-overlay justify-end">
+        <TouchableOpacity className="flex-1" activeOpacity={1} onPress={onClose} />
+        <View className="bg-modal-background rounded-tl-[26px] rounded-tr-[26px] px-5.5 pt-2.5" style={{ paddingBottom: insets.bottom + 22 }}>
+          <View className="w-10.5 h-1 rounded-[2px] bg-border self-center mb-4" />
 
-          <View style={styles.headRow}>
-            <View style={styles.badge}>
+          <View className="flex-row items-center justify-between mb-3">
+            <View className="flex-row items-center gap-[5px] bg-primary px-[9px] py-1 rounded-[9px]">
               <Sparkles size={13} color="#1A1A1A" />
-              <AppText type="bold" style={styles.badgeText}>
+              <AppText type="bold" className="text-[10px] text-[#1A1A1A] tracking-[1px]">
                 {eyebrow || "COMING SOON"}
               </AppText>
             </View>
@@ -64,35 +62,35 @@ export function ComingSoonSheet({
             </TouchableOpacity>
           </View>
 
-          <AppText type="bold" style={styles.title}>
+          <AppText type="bold" className="text-[21px] text-text mb-1.5">
             {title}
           </AppText>
-          <AppText style={styles.intro}>{intro}</AppText>
+          <AppText className="text-[14px] text-text-secondary leading-[20px]">{intro}</AppText>
 
           {!!points?.length && (
             <ScrollView
-              style={{ maxHeight: 320 }}
-              contentContainerStyle={{ paddingTop: 6 }}
+              className="max-h-80"
+              contentContainerClassName="pt-1.5"
               showsVerticalScrollIndicator={false}
             >
               {points.map((p) => (
-                <View key={p.title} style={styles.point}>
-                  <View style={styles.pointIcon}>{p.icon}</View>
-                  <View style={{ flex: 1 }}>
-                    <AppText type="bold" style={styles.pointTitle}>
+                <View key={p.title} className="flex-row gap-3 mt-4">
+                  <View className="w-8.5 h-8.5 rounded-[11px] bg-surface border border-border items-center justify-center">{p.icon}</View>
+                  <View className="flex-1">
+                    <AppText type="bold" className="text-[14.5px] text-text">
                       {p.title}
                     </AppText>
-                    <AppText style={styles.pointBody}>{p.body}</AppText>
+                    <AppText className="text-[12.8px] text-text-muted mt-0.5 leading-[18px]">{p.body}</AppText>
                   </View>
                 </View>
               ))}
             </ScrollView>
           )}
 
-          {!!footnote && <AppText style={styles.footnote}>{footnote}</AppText>}
+          {!!footnote && <AppText className="text-[12.5px] text-text-muted leading-[18px] mt-4.5 italic">{footnote}</AppText>}
 
-          <TouchableOpacity style={styles.primaryBtn} onPress={onClose}>
-            <AppText type="bold" style={styles.primaryBtnText}>
+          <TouchableOpacity className="bg-primary h-12.5 rounded-[14px] items-center justify-center mt-5" onPress={onClose}>
+            <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
               Got it
             </AppText>
           </TouchableOpacity>
@@ -143,69 +141,3 @@ export function ParentalControlsComingSoon({
     />
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingHorizontal: 22,
-    paddingTop: 10,
-  },
-  handle: {
-    width: 42,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.border,
-    alignSelf: "center",
-    marginBottom: 16,
-  },
-  headRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 12,
-  },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: c.primary,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 9,
-  },
-  badgeText: { fontSize: 10, color: "#1A1A1A", letterSpacing: 1 },
-  title: { fontSize: 21, color: c.text, marginBottom: 6 },
-  intro: { fontSize: 14, color: c.textSecondary, lineHeight: 20 },
-  point: { flexDirection: "row", gap: 12, marginTop: 16 },
-  pointIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: c.surface,
-    borderWidth: 1,
-    borderColor: c.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pointTitle: { fontSize: 14.5, color: c.text },
-  pointBody: { fontSize: 12.8, color: c.textMuted, marginTop: 2, lineHeight: 18 },
-  footnote: {
-    fontSize: 12.5,
-    color: c.textMuted,
-    lineHeight: 18,
-    marginTop: 18,
-    fontStyle: "italic",
-  },
-  primaryBtn: {
-    backgroundColor: c.primary,
-    height: 50,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 20,
-  },
-  primaryBtnText: { color: "#1A1A1A", fontSize: 15 },
-}));

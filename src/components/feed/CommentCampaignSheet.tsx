@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MessageSquare, X, Square } from "lucide-react-native";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
-import { makeThemedStyles } from "@/src/theme/themed";
 import { appAlert } from "@/src/ui/Dialog";
 import { useSingleFlight } from "@/src/utils/useSingleFlight";
 import {
@@ -61,7 +60,6 @@ export function CommentCampaignSheet({
   contentId: string | null;
   onClose: () => void;
 }) {
-  const styles = useStyles();
   const tc = useTheme().colors;
   const insets = useSafeAreaInsets();
 
@@ -172,15 +170,15 @@ export function CommentCampaignSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <View style={styles.overlay}>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={close} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
-          <View style={styles.handle} />
+      <View className="flex-1 bg-overlay justify-end">
+        <TouchableOpacity className="flex-1" activeOpacity={1} onPress={close} />
+        <View className="bg-modal-background rounded-tl-[24px] rounded-tr-[24px] px-5 pt-2.5" style={{ paddingBottom: insets.bottom + 20 }}>
+          <View className="w-10.5 h-1 rounded-[2px] bg-border self-center mb-3.5" />
 
-          <View style={styles.headRow}>
-            <View style={styles.titleRow}>
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2 flex-1">
               <MessageSquare size={17} color={tc.primary} />
-              <AppText type="bold" style={styles.title}>
+              <AppText type="bold" className="text-[16.5px] text-text">
                 Bot comments on this post
               </AppText>
             </View>
@@ -190,32 +188,30 @@ export function CommentCampaignSheet({
           </View>
 
           {run ? (
-            <View style={{ marginTop: 16 }}>
-              <AppText type="bold" style={styles.progress}>
+            <View className="mt-4">
+              <AppText type="bold" className="text-[20px] text-text">
                 {run.progressLabel}
               </AppText>
-              <View style={styles.barTrack}>
+              <View className="h-[7px] rounded-[4px] bg-border mt-2.5 overflow-hidden">
                 <View
-                  style={[
-                    styles.barFill,
-                    {
+                  className="h-[7px] rounded-[4px]"
+                  style={{
                       width: `${Math.min(100, run.percent)}%`,
                       backgroundColor: tc.primary,
-                    },
-                  ]}
+                    }}
                 />
               </View>
-              <AppText style={styles.meta}>
+              <AppText className="text-[12.5px] text-text-muted mt-2.5">
                 {run.succeeded} added · {run.skipped} skipped · {run.failed} failed
                 {run.status !== "running" ? ` · ${run.status}` : ""}
               </AppText>
               {!!run.currentActivity && running && (
-                <AppText style={styles.current} numberOfLines={1}>
+                <AppText className="text-[12px] text-text-secondary mt-1.5" numberOfLines={1}>
                   {run.currentActivity}
                 </AppText>
               )}
               {!!estimate && running && (
-                <AppText style={styles.current}>
+                <AppText className="text-[12px] text-text-secondary mt-1.5">
                   Expect {estimate} — comments stay at least {GAP_MINUTES} minutes apart.
                 </AppText>
               )}
@@ -223,22 +219,23 @@ export function CommentCampaignSheet({
               {running ? (
                 <>
                   <TouchableOpacity
-                    style={[styles.secondary, { borderColor: tc.danger }]}
+                    className="flex-row items-center justify-center gap-[7px] h-11.5 rounded-[13px] border border-border mt-4.5"
+                    style={{ borderColor: tc.danger }}
                     onPress={stop.run}
                     disabled={stop.busy || run.cancelRequested}
                   >
                     <Square size={14} color={tc.danger} />
-                    <AppText type="bold" style={[styles.secondaryText, { color: tc.danger }]}>
+                    <AppText type="bold" className="text-[14px] text-text" style={{ color: tc.danger }}>
                       {run.cancelRequested ? "Stopping…" : "Stop campaign"}
                     </AppText>
                   </TouchableOpacity>
-                  <AppText style={styles.note}>
+                  <AppText className="text-[11.5px] text-text-muted text-center mt-2.5">
                     You can close this — it keeps running on the server.
                   </AppText>
                 </>
               ) : (
-                <TouchableOpacity style={styles.secondary} onPress={close}>
-                  <AppText type="bold" style={styles.secondaryText}>
+                <TouchableOpacity className="flex-row items-center justify-center gap-[7px] h-11.5 rounded-[13px] border border-border mt-4.5" onPress={close}>
+                  <AppText type="bold" className="text-[14px] text-text">
                     Done
                   </AppText>
                 </TouchableOpacity>
@@ -246,29 +243,27 @@ export function CommentCampaignSheet({
             </View>
           ) : (
             <>
-              <AppText style={styles.sub}>
+              <AppText className="text-[12.8px] text-text-muted mt-2 leading-[18px]">
                 Comments are added gradually across the window, not all at
                 once. Topic matching and duplicate checks stay active.
               </AppText>
 
-              <AppText type="bold" style={styles.label}>
+              <AppText type="bold" className="text-[13.5px] text-text mt-4.5">
                 How many
               </AppText>
-              <View style={styles.chipRow}>
+              <View className="flex-row flex-wrap gap-2 mt-2.5">
                 {COUNTS.map((n) => {
                   const active = count === n;
                   return (
                     <TouchableOpacity
                       key={n}
                       onPress={() => setCount(n)}
-                      style={[
-                        styles.chip,
-                        active && { backgroundColor: tc.primary, borderColor: tc.primary },
-                      ]}
+                      className="px-[13px] py-2 rounded-[11px] border border-border"
+                      style={[active && { backgroundColor: tc.primary, borderColor: tc.primary }]}
                     >
                       <AppText
                         type={active ? "bold" : "regular"}
-                        style={[styles.chipText, active && { color: "#1A1A1A" }]}
+                        className={`text-[13px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                       >
                         {n}
                       </AppText>
@@ -277,27 +272,25 @@ export function CommentCampaignSheet({
                 })}
               </View>
 
-              <AppText type="bold" style={styles.label}>
+              <AppText type="bold" className="text-[13.5px] text-text mt-4.5">
                 Over how long
                 {WINDOWS.some((w) => w.value === windowMinutes)
                   ? ""
                   : ` · ${fmtMinutes(windowMinutes)}`}
               </AppText>
-              <View style={styles.chipRow}>
+              <View className="flex-row flex-wrap gap-2 mt-2.5">
                 {WINDOWS.map((w) => {
                   const active = windowMinutes === w.value;
                   return (
                     <TouchableOpacity
                       key={w.value}
                       onPress={() => setWindowMinutes(w.value)}
-                      style={[
-                        styles.chip,
-                        active && { backgroundColor: tc.primary, borderColor: tc.primary },
-                      ]}
+                      className="px-[13px] py-2 rounded-[11px] border border-border"
+                      style={[active && { backgroundColor: tc.primary, borderColor: tc.primary }]}
                     >
                       <AppText
                         type={active ? "bold" : "regular"}
-                        style={[styles.chipText, active && { color: "#1A1A1A" }]}
+                        className={`text-[13px] ${active ? "text-[#1A1A1A]" : "text-text"}`}
                       >
                         {w.label}
                       </AppText>
@@ -307,30 +300,30 @@ export function CommentCampaignSheet({
               </View>
 
               {overFloor && !startError ? (
-                <View style={[styles.errorBox, { borderColor: tc.warning ?? "#F59E0B" }]}>
-                  <AppText type="bold" style={styles.errorTitle}>
+                <View className="mt-3.5 border rounded-[12px] p-3 gap-1.5" style={{ borderColor: tc.warning ?? "#F59E0B" }}>
+                  <AppText type="bold" className="text-[13.5px] text-text">
                     {count} comments won't fit in {fmtMinutes(windowMinutes)}
                   </AppText>
-                  <AppText style={styles.errorText}>
+                  <AppText className="text-[12.5px] text-text-secondary leading-[18px]">
                     Comments on one post are kept at least {GAP_MINUTES} minutes
                     apart, so this window fits at most {fits}.
                   </AppText>
-                  <View style={styles.fixRow}>
-                    <TouchableOpacity style={styles.fixBtn} onPress={() => setCount(fits)}>
-                      <AppText type="bold" style={styles.fixText}>Use {fits} comments</AppText>
+                  <View className="flex-row flex-wrap gap-2 mt-1">
+                    <TouchableOpacity className="px-3 py-2 rounded-[999px] bg-primary" onPress={() => setCount(fits)}>
+                      <AppText type="bold" className="text-[12.5px] text-[#1A1A1A]">Use {fits} comments</AppText>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      style={styles.fixBtn}
+                      className="px-3 py-2 rounded-[999px] bg-primary"
                       onPress={() => setWindowMinutes(minutesFor(count))}
                     >
-                      <AppText type="bold" style={styles.fixText}>
+                      <AppText type="bold" className="text-[12.5px] text-[#1A1A1A]">
                         Stretch to {fmtMinutes(minutesFor(count))}
                       </AppText>
                     </TouchableOpacity>
                   </View>
                 </View>
               ) : (
-                <AppText style={styles.rate}>
+                <AppText className="text-[12.5px] text-text-secondary mt-3.5">
                   {`About one comment every ${Math.max(
                     GAP_MINUTES,
                     Math.round(everySeconds / 60)
@@ -339,26 +332,26 @@ export function CommentCampaignSheet({
               )}
 
               {startError && (
-                <View style={[styles.errorBox, { borderColor: tc.danger }]}>
-                  <AppText type="bold" style={[styles.errorTitle, { color: tc.danger }]}>
+                <View className="mt-3.5 border rounded-[12px] p-3 gap-1.5" style={{ borderColor: tc.danger }}>
+                  <AppText type="bold" className="text-[13.5px] text-text" style={{ color: tc.danger }}>
                     {startError.title}
                   </AppText>
-                  <AppText style={styles.errorText}>{startError.message}</AppText>
+                  <AppText className="text-[12.5px] text-text-secondary leading-[18px]">{startError.message}</AppText>
                   {!!startError.maxUnderFloor && !!startError.minutesNeeded && (
-                    <View style={styles.fixRow}>
+                    <View className="flex-row flex-wrap gap-2 mt-1">
                       <TouchableOpacity
-                        style={styles.fixBtn}
+                        className="px-3 py-2 rounded-[999px] bg-primary"
                         onPress={() => setCount(startError.maxUnderFloor!)}
                       >
-                        <AppText type="bold" style={styles.fixText}>
+                        <AppText type="bold" className="text-[12.5px] text-[#1A1A1A]">
                           Use {startError.maxUnderFloor} comments
                         </AppText>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        style={styles.fixBtn}
+                        className="px-3 py-2 rounded-[999px] bg-primary"
                         onPress={() => setWindowMinutes(startError.minutesNeeded!)}
                       >
-                        <AppText type="bold" style={styles.fixText}>
+                        <AppText type="bold" className="text-[12.5px] text-[#1A1A1A]">
                           Stretch to {fmtMinutes(startError.minutesNeeded)}
                         </AppText>
                       </TouchableOpacity>
@@ -368,14 +361,14 @@ export function CommentCampaignSheet({
               )}
 
               <TouchableOpacity
-                style={[styles.primary, start.busy && { opacity: 0.6 }]}
+                className={`bg-primary h-12.5 rounded-[14px] items-center justify-center mt-4.5 ${start.busy ? "opacity-60" : ""}`}
                 onPress={start.run}
                 disabled={start.busy || !contentId}
               >
                 {start.busy ? (
                   <ActivityIndicator size="small" color="#1A1A1A" />
                 ) : (
-                  <AppText type="bold" style={styles.primaryText}>
+                  <AppText type="bold" className="text-[#1A1A1A] text-[15px]">
                     Start campaign
                   </AppText>
                 )}
@@ -387,91 +380,3 @@ export function CommentCampaignSheet({
     </Modal>
   );
 }
-
-const useStyles = makeThemedStyles((c) => ({
-  overlay: { flex: 1, backgroundColor: c.overlay, justifyContent: "flex-end" },
-  sheet: {
-    backgroundColor: c.modalBackground,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  handle: {
-    width: 42,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: c.border,
-    alignSelf: "center",
-    marginBottom: 14,
-  },
-  headRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
-  title: { fontSize: 16.5, color: c.text },
-  sub: { fontSize: 12.8, color: c.textMuted, marginTop: 8, lineHeight: 18 },
-  label: { fontSize: 13.5, color: c.text, marginTop: 18 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
-  chip: {
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 11,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  chipText: { fontSize: 13, color: c.text },
-  rate: { fontSize: 12.5, color: c.textSecondary, marginTop: 14 },
-  errorBox: {
-    marginTop: 14,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 12,
-    gap: 6,
-  },
-  errorTitle: { fontSize: 13.5, color: c.text },
-  errorText: { fontSize: 12.5, color: c.textSecondary, lineHeight: 18 },
-  fixRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
-  fixBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: c.primary,
-  },
-  fixText: { fontSize: 12.5, color: "#1A1A1A" },
-  primary: {
-    backgroundColor: c.primary,
-    height: 50,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 18,
-  },
-  primaryText: { color: "#1A1A1A", fontSize: 15 },
-  progress: { fontSize: 20, color: c.text },
-  barTrack: {
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: c.border,
-    marginTop: 10,
-    overflow: "hidden",
-  },
-  barFill: { height: 7, borderRadius: 4 },
-  meta: { fontSize: 12.5, color: c.textMuted, marginTop: 10 },
-  current: { fontSize: 12, color: c.textSecondary, marginTop: 6 },
-  secondary: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-    height: 46,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: c.border,
-    marginTop: 18,
-  },
-  secondaryText: { fontSize: 14, color: c.text },
-  note: { fontSize: 11.5, color: c.textMuted, textAlign: "center", marginTop: 10 },
-}));
