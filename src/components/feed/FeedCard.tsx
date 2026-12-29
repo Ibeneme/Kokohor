@@ -7,6 +7,7 @@ import {
   Share,
   Pressable,
   ActivityIndicator,
+  Platform,
 } from "react-native";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -54,6 +55,9 @@ import { appAlert } from "@/src/ui/Dialog";
 import { VerifiedBadge } from "@/src/components/VerifiedBadge";
 import { Avatar } from "@/src/components/Avatar";
 import { formatRelative } from "@/src/utils/timeFormat";
+
+// Browsers: the post fills the whole card, with only the name beside the avatar.
+const isWeb = Platform.OS === "web";
 
 const EDIT_DELETE_WINDOW_MS = 60 * 60 * 1000;
 const COLLAPSED_MAX_LINES = 8;
@@ -636,7 +640,11 @@ export function FeedCard({
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.action} onPress={share} hitSlop={8}>
+            <TouchableOpacity
+              style={[styles.action, isWeb && { justifyContent: "flex-end" }]}
+              onPress={share}
+              hitSlop={8}
+            >
               <ShareIcon size={16} color={colors.textMuted} />
             </TouchableOpacity>
           </View>
@@ -1065,8 +1073,8 @@ const useStyles = makeThemedStyles((c, isDark) => ({
   // grey canvas. Dark keeps the flat list with hairline dividers.
   row: isDark
     ? {
-        margin: 14,
-        paddingHorizontal: 14,
+        margin: isWeb ? 0 : 14,
+        paddingHorizontal: isWeb ? 16 : 14,
         paddingTop: 12,
         paddingBottom: 8,
         borderBottomWidth: StyleSheet.hairlineWidth,
@@ -1074,8 +1082,8 @@ const useStyles = makeThemedStyles((c, isDark) => ({
         backgroundColor: c.background,
       }
     : {
-        marginHorizontal: 12,
-        marginVertical: 6,
+        marginHorizontal: isWeb ? 8 : 12,
+        marginVertical: isWeb ? 4 : 6,
         paddingHorizontal: 16,
         paddingTop: 16,
         paddingBottom: 10,
@@ -1101,6 +1109,7 @@ const useStyles = makeThemedStyles((c, isDark) => ({
     justifyContent: "center",
     overflow: "hidden",
     marginRight: 10,
+    ...(isWeb && { position: "absolute", top: 0, left: 0 }),
   },
   avatarImg: { width: "100%", height: "100%" },
   avatarText: { fontSize: 14, color: c.text },
@@ -1109,9 +1118,15 @@ const useStyles = makeThemedStyles((c, isDark) => ({
     flexDirection: "row",
     alignItems: "flex-start",
     minHeight: 20,
+    paddingLeft: isWeb ? 52 : 0,
   },
   nameWrap: { flex: 1, paddingRight: 6 },
-  metaRow: { flexDirection: "row", alignItems: "center", marginTop: 1 },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 1,
+    ...(isWeb && { paddingLeft: 52, minHeight: 24 }),
+  },
   name: { fontSize: 15.5, color: c.text, lineHeight: 20 },
   inlineBadge: { marginLeft: 3, flexShrink: 0 },
   meta: { fontSize: 13.5, color: c.textMuted, flexShrink: 1 },
@@ -1149,7 +1164,7 @@ const useStyles = makeThemedStyles((c, isDark) => ({
     justifyContent: "space-between",
     alignItems: "center",
     marginTop: 8,
-    paddingRight: 28,
+    paddingRight: isWeb ? 0 : 28,
   },
   action: {
     flexDirection: "row",

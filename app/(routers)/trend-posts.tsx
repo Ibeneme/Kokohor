@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -172,7 +173,7 @@ export default function TrendPostsScreen() {
           data={posts}
           keyExtractor={(item) => item._id}
           renderItem={({ item }) => (
-            <View style={{ padding: 14 }}>
+            <View style={{ padding: Platform.OS === "web" ? 0 : 14 }}>
               <FeedCard
                 content={item}
                 currentUserId={userId}

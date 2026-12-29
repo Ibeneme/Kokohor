@@ -222,6 +222,7 @@ const InboxScreen = () => {
   const [loadingMessages, setLoadingMessages] = useState(true);
   const [loadingCalls, setLoadingCalls] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isFilterActive, setIsFilterActive] = useState(false);
@@ -262,14 +263,14 @@ const InboxScreen = () => {
   useEffect(() => {
     if (!socket || !user?._id) return;
 
-    socket.on("conversations_list", (data: Conversation[]) => {
+    const handleConversations = (data: Conversation[]) => {
       setConversations(data);
       setFilteredConversations(data);
       setLoadingMessages(false);
       setRefreshing(false);
-    });
+    };
 
-    socket.on("calls_list", (data: any[]) => {
+    const handleCalls = (data: any[]) => {
       const mappedLogs: CallLogItem[] = data.map((item) => {
         if (item?.isGroup) {
           return {
@@ -340,7 +341,7 @@ const InboxScreen = () => {
       setFilteredCallLogs(mappedLogs);
       setLoadingCalls(false);
       setRefreshing(false);
-    });
+    };
 
     const handleLatestMsg = (updatedConv: any) => {
       setConversations((prev) => {
@@ -438,13 +439,16 @@ const InboxScreen = () => {
       socket.emit("get_calls", { userId: user._id });
     };
 
+    socket.on("conversations_list", handleConversations);
+    socket.on("calls_list", handleCalls);
     socket.on(`latest_msg_${user._id}`, handleLatestMsg);
     socket.on("receive_message", handleCallMessage);
     socket.on("kokohor:group-call:logged", handleGroupCallLogged);
 
     return () => {
-      socket.off("conversations_list");
-      socket.off("calls_list");
+      // Named handlers: a bare off() also silenced the unread badges.
+      socket.off("conversations_list", handleConversations);
+      socket.off("calls_list", handleCalls);
       socket.off(`latest_msg_${user._id}`, handleLatestMsg);
       socket.off("receive_message", handleCallMessage);
       socket.off("kokohor:group-call:logged", handleGroupCallLogged);
@@ -759,6 +763,17 @@ const InboxScreen = () => {
   const isMessagesTab = activeTab === "messages";
   const isLoading = isMessagesTab ? loadingMessages : loadingCalls;
 
+  // The server sends nothing back when it fails, so stop waiting after 10s.
+  // A late answer still fills the list.
+  useEffect(() => {
+    if (!refreshing && (!isLoading || loadFailed)) return;
+    const t = setTimeout(() => {
+      setRefreshing(false);
+      setLoadFailed(true);
+    }, 10000);
+    return () => clearTimeout(t);
+  }, [isLoading, refreshing, loadFailed]);
+
   return (
     <SafeAreaView style={styles.mainContainer}>
       {/* Compact Header */}
@@ -938,7 +953,29 @@ const InboxScreen = () => {
       )}
 
       {/* Content Lists */}
-      {isLoading && !refreshing ? (
+      {isLoading && !refreshing && loadFailed ? (
+        <View style={styles.emptyState}>
+          <AppText type="bold" style={styles.emptyTitle}>
+            {isMessagesTab ? "Couldn't load messages" : "Couldn't load calls"}
+          </AppText>
+          <AppText style={styles.emptyText}>
+            Check your connection and try again.
+          </AppText>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={{ padding: 14 }}
+            onPress={() => {
+              setLoadFailed(false);
+              fetchConversations();
+              fetchCallHistory();
+            }}
+          >
+            <AppText type="bold" style={styles.emptyTitle}>
+              Try again
+            </AppText>
+          </TouchableOpacity>
+        </View>
+      ) : isLoading && !refreshing ? (
         <ShimmerLoader />
       ) : isMessagesTab && familiesOnly ? (
         <FlatList

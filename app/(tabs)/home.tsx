@@ -3,6 +3,7 @@ import type { ViewToken } from "react-native";
 import { loadSeen, isSeen, markSeen, subscribeSeen } from "@/src/services/seenFeed";
 import { useReconnectSync } from "@/src/contexts/NetworkProvider";
 import {
+  Platform,
   View,
   FlatList,
   RefreshControl,
@@ -502,8 +503,8 @@ export default function Home() {
                 </View>
               ) : (
                 // Light: the card brings its own margins (white rounded card
-                // on the grey canvas).
-                <View style={isDark ? { padding: 14 } : null}>
+                // on the grey canvas). Browsers: the card's own padding is enough.
+                <View style={isDark && Platform.OS !== "web" ? { padding: 14 } : null}>
                   <FeedCard
                     content={item}
                     currentUserId={userId}

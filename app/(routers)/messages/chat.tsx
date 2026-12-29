@@ -103,7 +103,6 @@ interface Message {
   duration?: number;
   status?: "pending" | "sent" | "delivered" | "read" | "failed";
   isRead?: boolean;
-  canEdit?: boolean;
   deleted?: boolean;
   edited?: boolean;
   reactions?: MessageReaction[];
@@ -484,7 +483,6 @@ const ChatScreen = () => {
     socket.on("reconnect", onConnect);
 
     socket.on("load_messages", (history: any[]) => {
-      const now = Date.now();
       const processed: Message[] = history.map((m) => {
         const isMine = m.senderId === senderId;
         const read = Boolean(m.isRead);
@@ -505,15 +503,19 @@ const ChatScreen = () => {
           edited: !!m.edited,
           reactions: m.reactions || [],
           replyTo: m.replyTo || undefined,
-          canEdit:
-            isMine &&
-            !m.deleted &&
-            m.messageType === "text" &&
-            (now - new Date(m.timestamp).getTime()) / 60000 <=
-              EDIT_DELETE_WINDOW_MINUTES,
         };
       });
-      updateAndPersist(() => processed);
+      // History reloads on every send and can beat the save, so keep what
+      // the server has not confirmed yet instead of wiping it.
+      const known = new Set(processed.map((m) => m.uuid));
+      updateAndPersist((prev) => [
+        ...processed,
+        ...prev.filter(
+          (m) =>
+            (m.status === "pending" || m.status === "failed") &&
+            !known.has(m.uuid),
+        ),
+      ]);
       emitMarkMessagesRead();
     });
 
@@ -788,7 +790,6 @@ const ChatScreen = () => {
           messageType: "text",
           status: "pending",
           isRead: false,
-          canEdit: true,
           replyTo: replyMeta,
         },
       ]);
@@ -1777,7 +1778,12 @@ const ChatScreen = () => {
               </AppText>
             </TouchableOpacity>
 
-            {selectedMessage?.canEdit && (
+            {selectedMessage?.senderId === senderId &&
+              selectedMessage?.messageType === "text" &&
+              !selectedMessage.deleted &&
+              (Date.now() - new Date(selectedMessage.timestamp).getTime()) /
+                60000 <=
+                EDIT_DELETE_WINDOW_MINUTES && (
               <TouchableOpacity
                 style={styles.sheetAction}
                 onPress={() => {
