@@ -877,8 +877,8 @@ const InboxScreen = () => {
             >
               Calls
             </AppText>
-            <View className="px-[5px] py-px rounded-[6px] bg-[rgba(0,0,0,0.1)]">
-              <AppText type="bold" className="text-[9px] text-[#1A1A1A] tracking-[0.3px]">
+            <View className={`px-[5px] py-px rounded-[6px] ${!isMessagesTab ? "bg-[rgba(0,0,0,0.1)]" : "bg-surface-alt"}`}>
+              <AppText type="bold" className={`text-[9px] tracking-[0.3px] ${!isMessagesTab ? "text-[#1A1A1A]" : "text-text-muted"}`}>
                 BETA
               </AppText>
             </View>
