@@ -396,7 +396,7 @@ const AuthPage = () => {
 
   // Fixed Date Change Handler for Android
   const onDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
-    if (Platform.OS === "android") {
+    if (Platform.OS !== "ios") {
       setShowDatePicker(false);
     }
     if (event.type === "set" && selectedDate) {

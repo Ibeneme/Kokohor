@@ -541,7 +541,7 @@ const CreatePostPage = () => {
               {showDeadlinePicker && (
                 <ThemedDateTimePicker
                   value={deadline}
-                  mode={Platform.OS === "ios" ? "datetime" : "date"}
+                  mode={Platform.OS === "android" ? "date" : "datetime"}
                   onChange={(_, selected) => {
                     if (Platform.OS !== "ios") setShowDeadlinePicker(false);
                     if (selected) setDeadline(selected);
@@ -638,7 +638,7 @@ const CreatePostPage = () => {
               {showEndDatePicker && (
                 <ThemedDateTimePicker
                   value={endDate}
-                  mode={Platform.OS === "ios" ? "datetime" : "date"}
+                  mode={Platform.OS === "android" ? "date" : "datetime"}
                   minimumDate={new Date()}
                   onChange={(_, selected) => {
                     if (Platform.OS !== "ios") setShowEndDatePicker(false);

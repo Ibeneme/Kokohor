@@ -25,7 +25,7 @@ import {
   BookOpen,
 } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
-import DropDownPicker from "react-native-dropdown-picker";
+import { SelectField } from "@/src/ui/Select";
 import { AppText } from "@/src/ui/AppText";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { ThemeColors } from "@/src/theme/tokens";
@@ -148,21 +148,6 @@ const createStyles = (c: ThemeColors) =>
       padding: 3,
     },
     emptyGallery: { color: c.textMuted, fontSize: 13, marginTop: 8 },
-    dropdown: {
-      backgroundColor: c.inputBackground,
-      borderColor: c.border,
-      borderRadius: 12,
-      borderWidth: 1.5,
-    },
-    dropdownMenu: {
-      backgroundColor: c.modalBackground,
-      borderColor: c.border,
-      borderRadius: 12,
-    },
-    dropdownText: {
-      color: c.text,
-      fontSize: 15,
-    },
   });
 
 type FieldType = "text" | "textarea" | "dropdown" | "number" | "url";
@@ -283,7 +268,6 @@ const ContentFormPage = () => {
   const [formValues, setFormValues] = useState<Record<string, any>>({ visibility: "family" });
   const [selectedImages, setSelectedImages] = useState<{ uri: string; isRemote?: boolean; mimeType?: string }[]>([]);
   const [loading, setLoading] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const fields = useMemo(() => getFormFieldsForType(contentType), [contentType]);
@@ -440,35 +424,23 @@ const ContentFormPage = () => {
     }
   };
 
-  const renderField = (field: FormField, index: number) => {
+  const renderField = (field: FormField) => {
     const value = formValues[field.key];
     const error = errors[field.key];
-    // Lower fields sit under earlier dropdown menus when they open.
-    const zIndex = (fields.length - index) * 100;
 
     return (
-      <View key={field.key} style={{ marginTop: 16, zIndex, elevation: openDropdown === field.key ? 5 : 0 }}>
+      <View key={field.key} style={{ marginTop: 16 }}>
         <AppText type="bold" style={styles.label}>
           {field.label.toUpperCase()}
         </AppText>
         {field.type === "dropdown" ? (
-          <DropDownPicker
-            open={openDropdown === field.key}
+          <SelectField
+            label={field.label}
             value={value ?? (field.key === "visibility" ? "family" : null)}
-            items={field.options || []}
-            setOpen={(next: any) => {
-              const isOpen = typeof next === "function" ? next(openDropdown === field.key) : next;
-              setOpenDropdown(isOpen ? field.key : null);
-            }}
-            setValue={(cb: any) => setValue(field.key, typeof cb === "function" ? cb(value) : cb)}
-            listMode="SCROLLVIEW"
+            options={field.options || []}
+            onChange={(v) => setValue(field.key, v)}
             placeholder={`Select ${field.label.toLowerCase()}`}
-            theme={isDark ? "DARK" : "LIGHT"}
-            style={[styles.dropdown, !!error && styles.inputError]}
-            dropDownContainerStyle={styles.dropdownMenu}
-            textStyle={styles.dropdownText}
-            placeholderStyle={{ color: colors.placeholder }}
-            zIndex={zIndex}
+            style={!!error && styles.inputError}
           />
         ) : (
           <TextInput

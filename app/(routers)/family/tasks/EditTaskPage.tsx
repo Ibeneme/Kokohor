@@ -80,6 +80,7 @@ const EditTaskPage = () => {
       }
     } else {
       setDate(currentDate);
+      if (Platform.OS === "web") setShowPicker(false);
     }
   };
 
@@ -163,7 +164,7 @@ const EditTaskPage = () => {
         {showPicker && (
           <ThemedDateTimePicker
             value={date}
-            mode={Platform.OS === "ios" ? "datetime" : pickerMode}
+            mode={Platform.OS === "android" ? pickerMode : "datetime"}
             onChange={onDateChange}
           />
         )}

@@ -48,7 +48,7 @@ const CreatePollPage = () => {
 
   const onDateChange = (event: any, selectedDate?: Date) => {
     // Android requires specific handling for the rolling view
-    if (Platform.OS === "android" && event.type === "set") {
+    if (Platform.OS === "web" || (Platform.OS === "android" && event.type === "set")) {
       setShowSlider(false);
     }
 

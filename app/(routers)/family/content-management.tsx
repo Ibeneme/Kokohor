@@ -32,7 +32,7 @@ import {
   Clock,
 } from "lucide-react-native";
 import * as ImagePicker from "expo-image-picker";
-import DropDownPicker from "react-native-dropdown-picker";
+import { SelectField } from "@/src/ui/Select";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { ThemedDateTimePicker } from "@/src/ui/ThemedDateTimePicker";
 import { AppText } from "@/src/ui/AppText";
@@ -200,9 +200,6 @@ const ContentManagementPage = () => {
   const [selectedItem, setSelectedItem] = useState<FamilyContent | null>(null);
   const [formValues, setFormValues] = useState<Record<string, any>>({});
   const [selectedImages, setSelectedImages] = useState<any[]>([]);
-  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>(
-    {}
-  );
 
   // Date picker states
   const [pickerField, setPickerField] = useState<string | null>(null);
@@ -554,40 +551,13 @@ const ContentManagementPage = () => {
 
     if (field.type === "dropdown") {
       return (
-        <View
-          style={{
-            marginTop: 12,
-            zIndex: 1000 - formFields.indexOf(field) * 10,
-          }}
-        >
+        <View style={{ marginTop: 12 }}>
           <AppText style={styles.label}>{field.label}</AppText>
-          <DropDownPicker
-            open={openDropdowns[field.key] || false}
-            value={value ?? null}
-            items={field.options || []}
-            setOpen={(open) =>
-              setOpenDropdowns((prev) => ({ ...prev, [field.key]: open }))
-            }
-            setValue={(callback) => {
-              const newValue = callback(value);
-              setFormValues((prev) => ({ ...prev, [field.key]: newValue }));
-            }}
-            placeholder="Select..."
-            style={{
-              backgroundColor: "#F9FAFB",
-              borderColor: "#E5E7EB",
-              borderRadius: 12,
-            }}
-            dropDownContainerStyle={{
-              borderColor: "#E5E7EB",
-              borderRadius: 12,
-              backgroundColor: "#FFFFFF",
-              zIndex: 9999,
-            }}
-            textStyle={{ color: "#111827", fontSize: 16 }}
-            listItemLabelStyle={{ color: "#111827" }}
-            selectedItemLabelStyle={{ color: "#EAB308", fontWeight: "600" }}
-            zIndex={1000}
+          <SelectField
+            label={field.label}
+            value={value}
+            options={field.options || []}
+            onChange={(v) => setFormValues((prev) => ({ ...prev, [field.key]: v }))}
           />
         </View>
       );
@@ -682,6 +652,7 @@ const ContentManagementPage = () => {
               mode="datetime"
               display="inline"
               onChange={(_, selectedDate) => {
+                if (Platform.OS === "web") setPickerField(null);
                 if (selectedDate) {
                   setFormValues((prev: any) => ({
                     ...prev,

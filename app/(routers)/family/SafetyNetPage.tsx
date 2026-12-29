@@ -37,8 +37,6 @@ import {
   Mic,
   Video,
   Trash2,
-  Search,
-  Check,
   ChevronDown,
   User,
   Calendar,
@@ -69,6 +67,7 @@ import { isVaultUnlocked, markVaultUnlocked } from "@/src/services/vaultLock";
 import { makeThemedStyles } from "@/src/theme/themed";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { KeyboardAvoider } from "@/src/ui/KeyboardAvoider";
+import { SelectModal } from "@/src/ui/Select";
 import {
   AttachmentsPanel,
   Attachments,
@@ -234,7 +233,6 @@ const SafetyNetPage = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [userSelectorVisible, setUserSelectorVisible] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [date, setDate] = useState(new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [pickerMode, setPickerMode] = useState<"date" | "time">("date");
@@ -275,14 +273,6 @@ const SafetyNetPage = () => {
   });
 
   // Derived state (useMemo hooks)
-  const filteredMembers = useMemo(() => {
-    return familyMembers.filter((m: any) =>
-      `${m.firstName} ${m.lastName}`
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase()),
-    );
-  }, [familyMembers, searchQuery]);
-
   const visibleCreatedNets = useMemo(() => {
     return (safetyNets || []).filter((item: any) => {
       if (item?.deletedAt) return false;
@@ -409,7 +399,7 @@ const SafetyNetPage = () => {
   };
 
   const onChangeDate = (event: any, selectedDate?: Date) => {
-    if (Platform.OS === "android") setShowPicker(false);
+    if (Platform.OS !== "ios") setShowPicker(false);
     if (selectedDate) {
       setDate(selectedDate);
     }
@@ -1004,72 +994,18 @@ const SafetyNetPage = () => {
             </ScrollView>
           </SafeAreaView>
 
-          {/* User selector modal */}
-          <Modal
+          <SelectModal
             visible={userSelectorVisible}
-            animationType="fade"
-            transparent
-            onRequestClose={() => setUserSelectorVisible(false)}
-          >
-            <KeyboardAvoider sheet>
-              <View style={styles.dropdownOverlay}>
-                <SafeAreaView style={styles.dropdownContent}>
-                  <View style={styles.dropdownHeader}>
-                    <AppText type="bold" style={{ fontSize: 16 }}>
-                      Select Beneficiaries
-                    </AppText>
-                    <TouchableOpacity
-                      onPress={() => setUserSelectorVisible(false)}
-                    >
-                      <X size={24} color={tc.text} />
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={styles.searchContainer}>
-                    <Search size={18} color={tc.placeholder} />
-                    <TextInput
-                      style={styles.searchInput}
-                      placeholder="Search members..."
-                      value={searchQuery}
-                      onChangeText={setSearchQuery}
-                      placeholderTextColor={tc.placeholder}
-                    />
-                  </View>
-
-                  <FlatList
-                    data={filteredMembers}
-                    keyExtractor={(item) => item._id}
-                    renderItem={({ item }) => (
-                      <TouchableOpacity
-                        style={styles.userRow}
-                        onPress={() => toggleUser(item._id)}
-                      >
-                        <View style={styles.userAvatar}>
-                          <User size={20} color={tc.textMuted} />
-                        </View>
-                        <AppText style={styles.userName}>
-                          {item.firstName} {item.lastName}
-                        </AppText>
-                        {selectedUsers.includes(item._id) && (
-                          <Check size={20} color={tc.success} />
-                        )}
-                      </TouchableOpacity>
-                    )}
-                    contentContainerStyle={{ paddingHorizontal: 20 }}
-                  />
-
-                  <TouchableOpacity
-                    style={styles.doneBtn}
-                    onPress={() => setUserSelectorVisible(false)}
-                  >
-                    <AppText type="bold" style={{ color: tc.background }}>
-                      Done
-                    </AppText>
-                  </TouchableOpacity>
-                </SafeAreaView>
-              </View>
-            </KeyboardAvoider>
-          </Modal>
+            onClose={() => setUserSelectorVisible(false)}
+            title="Select Beneficiaries"
+            multiple
+            options={familyMembers.map((m: any) => ({
+              value: m._id,
+              label: `${m.firstName} ${m.lastName}`,
+            }))}
+            value={selectedUsers}
+            onSelect={toggleUser}
+          />
         </KeyboardAvoider>
       </Modal>
 
@@ -1520,64 +1456,6 @@ const useStyles = makeThemedStyles((c) => {
       marginTop: 40,
     },
     empty: { alignItems: "center", marginTop: 120 },
-    dropdownOverlay: {
-      flex: 1,
-      backgroundColor: "rgba(0,0,0,0.5)",
-      justifyContent: "flex-end",
-    },
-    dropdownContent: {
-      backgroundColor: c.card,
-      height: "85%",
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
-    },
-    dropdownHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      padding: 24,
-      borderBottomWidth: 1,
-      borderBottomColor: c.border,
-    },
-    searchContainer: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: c.surfaceAlt,
-      margin: 20,
-      paddingHorizontal: 16,
-      borderRadius: 14,
-    },
-    searchInput: {
-      flex: 1,
-      paddingVertical: 14,
-      marginLeft: 10,
-      fontSize: 15,
-      color: c.text,
-    },
-    userRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingVertical: 15,
-      borderBottomWidth: 1,
-      borderBottomColor: c.card,
-    },
-    userAvatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: c.surfaceAlt,
-      justifyContent: "center",
-      alignItems: "center",
-      marginRight: 15,
-    },
-    userName: { flex: 1, fontSize: 15, color: c.text, fontWeight: "500" },
-    doneBtn: {
-      backgroundColor: c.text,
-      margin: 24,
-      padding: 20,
-      borderRadius: 18,
-      alignItems: "center",
-    },
     // Delete modal
     deleteOverlay: {
       flex: 1,

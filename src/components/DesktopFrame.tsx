@@ -21,6 +21,7 @@ import {
 import logoLight from "@/assets/home/logo-light.png";
 import logoDark from "@/assets/home/logo-dark.png";
 import { AppText } from "@/src/ui/AppText";
+import { SelectModal } from "@/src/ui/Select";
 import { TextInput } from "@/src/ui/TextInput";
 import { appAlert } from "@/src/ui/Dialog";
 import { FamilyAvatar } from "@/src/ui/FamilyAvatar";
@@ -39,6 +40,7 @@ import { useSocket } from "@/src/contexts/SocketProvider";
 import { useTheme } from "@/src/contexts/ThemeProvider";
 import { makeThemedStyles } from "@/src/theme/themed";
 import { directChatRoomId } from "@/src/utils/directCall";
+import { routeForModule } from "@/src/utils/familyModules";
 import { fullName } from "@/src/utils/personName";
 
 // Keep these numbers in step with public/index.html.
@@ -241,6 +243,19 @@ function SideNav() {
   const user = useSelector((state: RootState) => state.user.user) as any;
   const unreadMessages = Object.values(useUnreadByPerson()).reduce((sum, n) => sum + n, 0);
   const alerts = useSelector((state: RootState) => state.notifications.unreadCount);
+  const families = useSelector((state: RootState) => state.family.families) as any[];
+  const [choosingFamily, setChoosingFamily] = useState(false);
+
+  // A Safety Net belongs to one family, so the page needs to know which.
+  const openSafetyNet = (family: any) =>
+    router.push(routeForModule("safety", family, !!family.isOwner, user?._id));
+  const openPage = (path: string) => {
+    if (pathname === path) return;
+    if (path !== "/family/SafetyNetPage") router.push(path as any);
+    else if (families.length === 1) openSafetyNet(families[0]);
+    else if (families.length) setChoosingFamily(true);
+    else router.dismissTo("/(tabs)/families" as any);
+  };
 
   const tabs = [
     { path: "/home", label: "Home", Icon: Home },
@@ -315,8 +330,15 @@ function SideNav() {
 
       <SectionTitle label="MORE" />
       <View style={styles.card}>
-        {pages.map((p, i) => row(p, i === 0, () => pathname !== p.path && router.push(p.path as any)))}
+        {pages.map((p, i) => row(p, i === 0, () => openPage(p.path)))}
       </View>
+      <SelectModal
+        visible={choosingFamily}
+        onClose={() => setChoosingFamily(false)}
+        title="Which family?"
+        options={families.map((f) => ({ value: f._id, label: f.familyName }))}
+        onSelect={(id) => openSafetyNet(families.find((f) => f._id === id)!)}
+      />
     </ScrollView>
   );
 }

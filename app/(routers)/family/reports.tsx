@@ -11,6 +11,7 @@ import {
   ScrollView,
 } from "react-native";
 import { Modal } from "@/src/ui/AppModal";
+import { SelectModal } from "@/src/ui/Select";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -579,7 +580,7 @@ const ReportsPage = () => {
               <AppText style={[styles.inputLabel, { color: colors.text }]}>Shared With</AppText>
               <TouchableOpacity
                 style={[styles.dropdownTrigger, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
-                onPress={() => setMemberDropdownVisible(!memberDropdownVisible)}
+                onPress={() => setMemberDropdownVisible(true)}
               >
                 <View style={styles.rowCenter}>
                   <UserPlus size={18} color={colors.textMuted} />
@@ -591,37 +592,17 @@ const ReportsPage = () => {
                 </View>
                 <ChevronDown size={20} color={colors.textMuted} />
               </TouchableOpacity>
-              {memberDropdownVisible && (
-                <View style={[styles.dropdownContent, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  {members
-                    .filter((m: any) => m._id !== currentUserId)
-                    .map((m: any) => {
-                      const isSelected = form.sharedWith.includes(m._id);
-                      return (
-                        <TouchableOpacity
-                          key={m._id}
-                          style={[styles.dropdownItem, { borderBottomColor: colors.divider }]}
-                          onPress={() => toggleMemberSelection(m._id)}
-                        >
-                          <AppText style={[styles.memberItemText, { color: colors.text }]}>
-                            {m.firstName} {m.lastName}
-                          </AppText>
-                          <View
-                            style={[
-                              styles.checkbox,
-                              { borderColor: colors.border },
-                              isSelected && { backgroundColor: colors.text, borderColor: colors.text },
-                            ]}
-                          >
-                            {isSelected && (
-                              <CheckCircle2 size={16} color={colors.background} />
-                            )}
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-                </View>
-              )}
+              <SelectModal
+                visible={memberDropdownVisible}
+                onClose={() => setMemberDropdownVisible(false)}
+                title="Shared With"
+                multiple
+                options={members
+                  .filter((m: any) => m._id !== currentUserId)
+                  .map((m: any) => ({ value: m._id, label: `${m.firstName} ${m.lastName}` }))}
+                value={form.sharedWith}
+                onSelect={toggleMemberSelection}
+              />
               <View style={styles.chipContainer}>
                 {members
                   .filter((m: any) => form.sharedWith.includes(m._id))
@@ -916,28 +897,6 @@ const styles = StyleSheet.create({
   },
   rowCenter: { flexDirection: "row", alignItems: "center", gap: 10 },
   dropdownPlaceholder: { fontSize: 14 },
-  dropdownContent: {
-    borderWidth: 1,
-    borderRadius: 12,
-    marginBottom: 20,
-    overflow: "hidden",
-  },
-  dropdownItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 15,
-    borderBottomWidth: 1,
-  },
-  memberItemText: { fontSize: 14 },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 2,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   chipContainer: {
     flexDirection: "row",
     flexWrap: "wrap",

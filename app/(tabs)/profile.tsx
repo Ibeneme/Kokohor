@@ -1108,9 +1108,9 @@ const EditProfileModal = ({ visible, onClose, user, loading }: any) => {
             </View>
             {showDatePicker && (
               <ThemedDateTimePicker
-                value={
-                  form.dateOfBirth ? new Date(form.dateOfBirth) : new Date()
-                }
+                // Midday, so the saved day is the picked one in every time zone.
+                value={new Date(`${(form.dateOfBirth || "2000-01-01").slice(0, 10)}T12:00:00`)}
+                maximumDate={new Date()}
                 mode="date"
                 display="spinner"
                 onChange={(e, d) => {

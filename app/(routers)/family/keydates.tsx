@@ -538,18 +538,23 @@ const KeyDatesPage = () => {
                 </Pressable>
 
                 {Platform.OS !== "android" && showIOSPicker && (
-                  <View style={styles.iosPickerBox}>
+                  <View style={Platform.OS === "ios" && styles.iosPickerBox}>
                     <ThemedDateTimePicker
                       value={eventDate}
                       mode="datetime"
                       display="inline"
-                      onChange={(_, d) => d && setEventDate(d)}
+                      onChange={(_, d) => {
+                        if (d) setEventDate(d);
+                        if (Platform.OS === "web") setShowIOSPicker(false);
+                      }}
                     />
+                    {Platform.OS === "ios" && (
                     <TouchableOpacity style={styles.iosDoneBtn} onPress={() => setShowIOSPicker(false)}>
                       <AppText type="bold" style={{ color: colors.primary }}>
                         Done
                       </AppText>
                     </TouchableOpacity>
+                    )}
                   </View>
                 )}
 

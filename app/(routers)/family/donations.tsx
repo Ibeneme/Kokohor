@@ -13,6 +13,7 @@ import {
   Platform,
 } from "react-native";
 import { Modal } from "@/src/ui/AppModal";
+import { SelectModal } from "@/src/ui/Select";
 import { TextInput } from "@/src/ui/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -582,31 +583,14 @@ const DonationCampaignPage = () => {
           </TouchableOpacity>
         )}
 
-        <Modal visible={currencyModalVisible} transparent animationType="fade">
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
-            onPress={() => setCurrencyModalVisible(false)}
-          >
-            <View style={styles.currencyDropdown}>
-              {CURRENCIES.map((item) => (
-                <TouchableOpacity
-                  key={item.code}
-                  style={styles.currencyOption}
-                  onPress={() => {
-                    setCurrency(item);
-                    setCurrencyModalVisible(false);
-                  }}
-                >
-                  <AppText style={{ fontSize: 20 }}>{item.flag}</AppText>
-                  <AppText type="bold" style={{ marginLeft: 10 }}>
-                    {item.code}
-                  </AppText>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </TouchableOpacity>
-        </Modal>
+        <SelectModal
+          visible={currencyModalVisible}
+          onClose={() => setCurrencyModalVisible(false)}
+          title="Currency"
+          options={CURRENCIES.map((c) => ({ value: c.code, label: `${c.flag}  ${c.code}` }))}
+          value={currency.code}
+          onSelect={(code) => setCurrency(CURRENCIES.find((c) => c.code === code)!)}
+        />
 
         {/* CREATE MODAL */}
         <Modal
@@ -1065,21 +1049,6 @@ const useStyles = makeThemedStyles((c) => {
     backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "center",
     alignItems: "center",
-  },
-  currencyDropdown: {
-    backgroundColor: c.card,
-    borderRadius: 12,
-    padding: 8,
-    width: 160,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-  currencyOption: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: c.border,
   },
   modalHeader: {
     flexDirection: "row",
