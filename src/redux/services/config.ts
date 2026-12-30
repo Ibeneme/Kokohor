@@ -1,7 +1,6 @@
 import Constants from "expo-constants";
 
 interface AppExtra {
-  apiBaseUrl?: string;
   shareBaseUrl?: string;
   socketUrl?: string;
   googleClientId?: string;
@@ -18,24 +17,21 @@ type AppConfig = {
 
 const extra = (Constants.expoConfig?.extra || {}) as AppExtra;
 
-// app.json's `extra` block currently defines neither `apiBaseUrl` nor
-// `socketUrl` (only `router` and `eas.projectId`), so both fall back to this
-// default. This project's own git history (the single "initial commit") has
-// this exact host as both BASE_SOCKET and the apiBaseUrl fallback — the
-// working tree had it swapped to 'http://localhost:5005' uncommitted, which
-// would have silently broken every real device/build pointed at this code.
-// Set EXPO_PUBLIC_API_BASE_URL / app.json's extra.apiBaseUrl (and optionally
-// extra.socketUrl) for local development against a different host.
-// The live server: reachable from any Android phone or emulator, and the
-// one every installed APK uses, so calls between devices meet on the same
-// server. `localhost` only works on this Mac (an emulator needs
-// `adb reverse tcp:5005 tcp:5005`, a real phone cannot reach it at all).
-// For local server testing set EXPO_PUBLIC_API_BASE_URL instead of editing
-// this line.
+// The server address comes from the EAS environment variable
+// EXPO_PUBLIC_API_BASE_URL (expo.dev → project → Environment variables), or a
+// local .env file. It is baked in when a build or update is made, so a change
+// reaches users with the next `npm run update:prod` or store build.
+// "https://host" and "https://host/api/v1" both work; a missing or malformed
+// value falls back to DEFAULT_HOST so a typo can't leave the app without a server.
 const DEFAULT_HOST = 'https://kindred-server.onrender.com'
 
+const envUrl = (process.env.EXPO_PUBLIC_API_BASE_URL || "").trim();
+const serverHost = /^https?:\/\/[^\s/]+/.test(envUrl)
+  ? envUrl.replace(/\/+$/, "").replace(/\/api\/v1$/, "")
+  : DEFAULT_HOST;
+
 export const config: AppConfig = {
-  apiBaseUrl: extra.apiBaseUrl || process.env.EXPO_PUBLIC_API_BASE_URL || `${DEFAULT_HOST}/api/v1`,
+  apiBaseUrl: `${serverHost}/api/v1`,
   googleClientId: extra.googleClientId,
   googleIosId: extra.googleIosId,
   googleAndroidId: extra.googleAndroidId,

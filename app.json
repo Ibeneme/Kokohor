@@ -260,8 +260,7 @@
       "eas": {
         "projectId": "2fd816d8-3a52-468a-8214-feaafe2ed91c"
       },
-      "shareBaseUrl": "https://www.kokohorcircle.com",
-      "apiBaseUrl": "https://kindred-server.onrender.com/api/v1"
+      "shareBaseUrl": "https://www.kokohorcircle.com"
     },
     "owner": "benson-eas-team",
     "runtimeVersion": {
